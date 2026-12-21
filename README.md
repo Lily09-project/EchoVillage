@@ -8,19 +8,40 @@
   <a href="https://lily09-project.github.io/EchoVillage/"><img alt="在瀏覽器試玩" src="https://img.shields.io/badge/%E5%9C%A8%E7%80%8F%E8%A6%BD%E5%99%A8%E8%A9%A6%E7%8E%A9-GitHub%20Pages-e7aa4c?style=flat-square&labelColor=102332"></a>
   <a href="https://github.com/Lily09-project/EchoVillage/releases/tag/v1.4.0"><img alt="Windows 版 v1.4.0" src="https://img.shields.io/badge/Windows-v1.4.0-79b786?style=flat-square&labelColor=102332"></a>
   <img alt="Godot 4.5.2" src="https://img.shields.io/badge/Godot-4.5.2-5c9fb2?style=flat-square&labelColor=102332">
+  <img alt="137 項自動測試" src="https://img.shields.io/badge/%E8%87%AA%E5%8B%95%E6%B8%AC%E8%A9%A6-137%20passed-79b786?style=flat-square&labelColor=102332">
   <a href="https://github.com/Lily09-project/EchoVillage/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Lily09-project/EchoVillage/actions/workflows/ci.yml/badge.svg?branch=master"></a>
   <a href="https://github.com/Lily09-project/EchoVillage/actions/workflows/web.yml"><img alt="Web" src="https://github.com/Lily09-project/EchoVillage/actions/workflows/web.yml/badge.svg?branch=master"></a>
+  <a href="https://github.com/Lily09-project/EchoVillage/actions/workflows/nightly-soak.yml"><img alt="Nightly Soak" src="https://github.com/Lily09-project/EchoVillage/actions/workflows/nightly-soak.yml/badge.svg?branch=master"></a>
 </p>
 
 你做的每件事都會被某位居民記住，再被轉述成越傳越走樣的傳聞，改變村民之間的關係，最後變成他們主動找你幫忙的委託。全部由本地規則驅動，可離線遊玩，不需要 API 金鑰。
 
-<p align="center"><a href="https://lily09-project.github.io/EchoVillage/"><b>在瀏覽器直接試玩</b></a>　·　<a href="https://github.com/Lily09-project/EchoVillage/releases/tag/v1.4.0"><b>下載 Windows 版 v1.4.0</b></a></p>
+<p align="center"><a href="https://lily09-project.github.io/EchoVillage/"><b>在瀏覽器直接試玩</b></a>　·　<a href="https://github.com/Lily09-project/EchoVillage/releases/tag/v1.4.0"><b>下載 Windows 版 v1.4.0</b></a>　·　<a href="docs/architecture.md"><b>技術架構</b></a></p>
 
 > [!NOTE]
 > 網頁版首次載入約 10 MB（壓縮後），請使用桌機的 Chrome、Edge 或 Firefox，並以鍵盤遊玩；手機可以開啟，但無法移動角色。
 
 ![傳聞網路：艾莉絲目擊的事件被轉述給其他村民，虛線代表走樣的版本](docs/screenshots/rumor-network.png)
 <p align="center"><sub>傳聞網路（<code>U</code>）：艾莉絲目擊的事件被轉述給其他村民，虛線代表走樣的版本。</sub></p>
+
+## 目錄
+
+- [有什麼特別](#有什麼特別)
+- [30 秒上手](#30-秒上手)
+- [完整操作](#完整操作)
+- [畫面](#畫面)
+- [村子裡的人與地方](#村子裡的人與地方)
+- [主要系統](#主要系統)
+- [技術亮點](#技術亮點)
+- [版本與發行狀態](#版本與發行狀態)
+- [本機開發](#本機開發)
+- [測試與品質](#測試與品質)
+- [打包與部署](#打包與部署)
+- [專案結構](#專案結構)
+- [延伸文件](#延伸文件)
+- [參與貢獻](#參與貢獻)
+- [安全性](#安全性)
+- [授權與致謝](#授權與致謝)
 
 ---
 
@@ -38,13 +59,32 @@
 2. 用 `WASD` 或方向鍵走到居民旁，按 `E` 選取，再按 `G` 送麵包或 `X` 偷麵包。
 3. 按 `2`／`5`／`0` 加快時間，讓村子過一陣子後按 `U` 看你的事蹟怎麼被傳開、按 `K` 接下村民的委託。
 
+## 完整操作
+
 | 按鍵 | 功能 | 按鍵 | 功能 |
 | --- | --- | --- | --- |
-| `WASD`／方向鍵 | 移動 | `E` | 選取附近居民 |
-| `C`／`Q` | 交談／詢問 | `G`／`T`／`X` | 送麵包／交易／偷取 |
-| `U` | 傳聞網路 | `K` | 任務與委託 |
-| `V` | 村落日誌 | `L`／`J`／`Y` | 今日回音／村落編年／關係歷程 |
-| `1` `2` `5` `0` | 時間 1×／2×／5×／10× | `F1`／`Esc` | 導覽／暫停 |
+| `WASD`／方向鍵 | 移動 | `E` | 選取附近居民並交談 |
+| `C`／`Q` | 再次交談／詢問 | `G`／`T`／`X` | 送麵包／交易／偷取 |
+| `U` | 傳聞網路 | `K` | 任務日誌與村民委託 |
+| `V` | 村落日誌 | `O` | 故事線與分支選擇 |
+| `J`／`L`／`Y` | 村落編年／今日回音／關係歷程 | `P` | 村落手札（聲望與成就） |
+| `I` | 背包與製作 | `M` | 世界地圖 |
+| `1` `2` `5` `0` | 時間 1×／2×／5×／10× | `F5`／`F9` | 存檔／讀檔 |
+| `F1` | 重開導覽 | `F3` | Utility AI 診斷面板 |
+| `Esc` | 關閉視窗或暫停 | | |
+
+<details>
+<summary>展示用事件鍵</summary>
+
+想快速看到村子對事件的反應，可以直接觸發世界事件：
+
+| 按鍵 | 事件 | 按鍵 | 事件 |
+| --- | --- | --- | --- |
+| `R` | 下雨 | `F` | 祭典 |
+| `H` | 糧食短缺（麵包漲價、飢餓權重提高） | `B` | 突發危險（膽小的逃、勇敢的幫忙） |
+| `N` | 居民受傷 | | |
+
+</details>
 
 ## 畫面
 
@@ -65,29 +105,181 @@
     <td align="center"><sub><b>居民的決策依據</b></sub></td>
     <td align="center"><sub><b>關係歷程</b>（<code>Y</code>）</sub></td>
   </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/trade.png" alt="交易"></td>
+    <td width="50%"><img src="docs/screenshots/accessibility.png" alt="無障礙設定"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>交易</b>（<code>T</code>）</sub></td>
+    <td align="center"><sub><b>無障礙設定</b></sub></td>
+  </tr>
 </table>
+
+## 村子裡的人與地方
+
+| 居民 | 職業 | 居民 | 職業 |
+| --- | --- | --- | --- |
+| 艾莉絲 | 雜貨店老闆 | 鮑伯 | 農夫 |
+| 查理 | 酒館老闆 | 黛安娜 | 療癒師 |
+| 艾瑞克 | 伐木工 | | |
+
+每位居民都有自己的住宅、工作地點、作息、性格（社交、善良、貪心、勇氣、自律）與彼此之間的關係。村子分成兩個區域：有廣場、酒館、商店、農場與醫館的村落廣場，以及可以採集草藥的森林邊緣。時間從黎明走到深夜，光線、天空與居民行為都會跟著變化。
 
 ## 主要系統
 
-- NPC 需求、性格、排程與 Utility AI 自主決策
-- 有來源脈絡的記憶、傳聞與關係變化
-- 可完成的任務、交易、製作與故事分支
-- 可追溯的村落日誌、存檔遷移與備份復原
-- 色盲友善配色、文字縮放與可調整動態效果
+| 系統 | 內容 |
+| --- | --- |
+| NPC 自主決策 | 需求、性格、排程與 Utility AI 在十種行動（用餐、睡眠、工作、社交、採買、回家、逃離、協助、休息、閒逛）之間選擇，狀態機負責執行與逾時復原 |
+| 記憶與關係 | 記憶有重要度與情緒，低重要度的會隨時間淡化；關係分為好感、信任、恐懼、尊重四個面向 |
+| 傳聞網路（2.0） | 信任夠高才會轉述，每次轉述強度 ×0.72、可信度 ×0.88，30% 機率走樣；固定種子可重現 |
+| 村民委託（2.0） | 依飢餓、爭執與走樣傳聞產生送麵包、調解、澄清流言三類委託 |
+| 對話與日誌（2.0） | 文法組句的對話只引用居民知道的事；每天結束寫成村落日誌，可回翻 30 天 |
+| 任務與故事 | 可完成的任務、三條有分支的故事線（失竊的麵包、森林的回聲、秋日祭典）與因果歷程追溯 |
+| 經濟與製作 | 依關係議價的雙向交易、背包、配方製作；交易與製作失敗不會消耗資源 |
+| 進展 | 五級村落聲望與六項成就 |
+| 存檔 | v4 存檔格式、自動存檔、舊版存檔遷移、`.tmp` 原子寫入與 `.bak` 備份復原 |
+| 無障礙 | 色盲友善配色、100／115／130% 字級、可關閉動態效果、完整鍵盤路徑與 WCAG AA 對比 |
 
-## 發行狀態
+## 技術亮點
 
-Windows 最新正式版本為 [Echo Village v1.4.0](https://github.com/Lily09-project/EchoVillage/releases/tag/v1.4.0)。網頁版會隨主分支自動部署，包含 v1.4.0 之後尚未正式發布的 2.0 功能（傳聞、委託、日誌）；未正式發布的建置不代表穩定 Windows 版。
+- **資料驅動**：居民、事件、任務、配方、地點、故事與對話文法都放在 `data/` 的 JSON 裡，載入時由服務層驗證。
+- **服務邊界清楚**：UI 不直接改世界狀態，所有變更都經過 `GameManager` 與各 domain service，再透過 `EventBus` 通知畫面。
+- **可解釋的 AI**：每次決策都留下最高分、次選與原因，玩家和開發者都看得到。
+- **失敗可復原**：交易、製作、任務、故事選擇與存檔都是先驗證、再一次提交；損壞的存檔會自動退回上一份有效備份。
+- **可重現**：傳聞與委託使用固定種子，同樣的輸入得到同樣的結果，方便測試。
+- **只更新有變動的畫面**：同一幀的狀態事件會合併，只刷新受影響的介面區塊，暫停閒置時不額外運算。
+- **AI 介面保留但可選**：`AIService` 預留給未來的語言模型，只能產生文字，不能改寫遊戲狀態；目前預設不使用任何外部服務。
 
----
+完整架構與資料流見 [docs/architecture.md](docs/architecture.md)。
 
-## 本機執行與驗證
+## 版本與發行狀態
 
-需求：Godot 4.5.2 stable。
+| 管道 | 版本 | 內容 |
+| --- | --- | --- |
+| [Windows 正式版](https://github.com/Lily09-project/EchoVillage/releases/tag/v1.4.0) | v1.4.0（2026-08-20） | 關係與故事歷程追溯，免安裝 portable 版 |
+| [網頁版](https://lily09-project.github.io/EchoVillage/) | `master` 最新版 | 合併到 `master` 後自動部署，包含尚未正式發行的 2.0 功能（傳聞、委託、日誌） |
+
+網頁版是跟著主分支更新的預覽，不代表穩定的 Windows 版本。各版本的變更內容見 [CHANGELOG.md](CHANGELOG.md)。
+
+## 本機開發
+
+### 需求
+
+- Windows 10／11 64 位元
+- [Godot 4.5.2 stable](https://github.com/godotengine/godot-builds/releases/tag/4.5.2-stable)（使用 GL Compatibility 渲染器）
+- Git
+- PowerShell 5.1 以上（測試與稽核腳本）
+- 選用：Node.js（網頁版冒煙測試）、Python（重新產生字型子集）
+
+### 設定 Godot
+
+腳本會依序尋找 Godot：
+
+1. 環境變數 `GODOT_EXECUTABLE`
+2. `tools\godot\Godot*.exe`（這個資料夾的 exe 不會被提交）
+3. 系統 PATH 裡的 `Godot4.exe`／`Godot.exe`／`godot.exe`
+
+### 執行
 
 ```powershell
+git clone https://github.com/Lily09-project/EchoVillage.git
+cd EchoVillage
+.\run_echo_village.bat
+```
+
+也可以用 Godot 編輯器開啟 `project.godot`，主場景是 `scenes/main/Main.tscn`。
+
+## 測試與品質
+
+```powershell
+# 結構與 JSON 資料驗證
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\validate_project.ps1
+
+# 完整測試：結構驗證 → 安全稽核 → 腳本解析檢查 → 137 項 Godot 測試
 .\run_echo_village.bat --test
+
+# 發行驗收（長時間驗證改用 nightly）
 powershell -NoProfile -ExecutionPolicy Bypass -File quality\run_acceptance.ps1 release
 ```
 
-網頁版建置與驗收方式見 [架構](docs/architecture.md)、[驗收標準](docs/ACCEPTANCE.md)及[安全政策](SECURITY.md)。正式版下載與 SHA-256 驗證方式請查看 [GitHub Releases](https://github.com/Lily09-project/EchoVillage/releases)。
+| 檢查 | 標準 |
+| --- | --- |
+| 自動測試 | `137 passed / 0 failed`，沒有 `SCRIPT ERROR`、腳本載入失敗或物件洩漏 |
+| 安全稽核 | `tools/security_audit.ps1` 掃描所有納入版控的檔案，`finding_count=0` |
+| 視覺 QA | 19 張 1280×720 實機截圖；另可用 `tools\run_visual_qa_matrix.ps1` 檢查多種解析度 |
+| 長時間穩定 | 每晚模擬 90 個遊戲日，檢查需求範圍、存檔大小、記憶體成長與效能漂移 |
+
+測試會把存檔寫進 `ECHO_VILLAGE_TEST_STORAGE_ROOT` 或 `.test-data/`，不會覆蓋你自己的遊戲存檔。
+
+GitHub Actions：
+
+| Workflow | 觸發 | 內容 |
+| --- | --- | --- |
+| [CI](.github/workflows/ci.yml) | push／PR | Windows 上的完整測試、安全稽核、金鑰掃描與多解析度視覺 QA |
+| [Web](.github/workflows/web.yml) | push／PR | 匯出網頁版、Chromium 冒煙測試，合併到 `master` 後部署 GitHub Pages |
+| [Nightly Soak](.github/workflows/nightly-soak.yml) | 每天台北時間 02:30／手動／修改模擬相關檔案的 PR | 90 日長時間模擬 |
+
+完整測試範圍見 [docs/test_plan.md](docs/test_plan.md) 與 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)。
+
+## 打包與部署
+
+### Windows 免安裝版
+
+```powershell
+.\build_release.bat
+```
+
+會依序執行完整測試、匯出 `EchoVillage.pck`、組裝執行檔與說明文件，最後啟動成品做冒煙測試。輸出在 `release\EchoVillage\`，玩家直接雙擊 `EchoVillage.exe` 就能玩，不需要安裝 Godot。打包需要 Godot 的 Windows 執行檔：放在 `tools\godot\Godot_v4.5.2-stable_win64.exe`，或用 `GODOT_RUNTIME` 指定。
+
+### 網頁版
+
+`export_presets.cfg` 的 `Web` 預設使用單執行緒模板，不需要特殊伺服器標頭，可以直接放在 GitHub Pages。載入畫面是自訂的 `web/shell.html`；瀏覽器存檔寫在使用者端的 IndexedDB。平常由 [Web workflow](.github/workflows/web.yml) 自動建置與部署，本機建置方式見 [docs/architecture.md](docs/architecture.md#網頁版)。
+
+## 專案結構
+
+```text
+EchoVillage/
+├─ scenes/          主場景與各介面面板（.tscn）
+├─ scripts/         GDScript：core、ai、actions、rumor、quests、dialogue、journal、save、ui…
+├─ data/            JSON 內容：居民、事件、物品與配方、任務、故事、地點、對話文法、成就
+├─ assets/          字型子集（Noto Sans TC）、色票、封面
+├─ web/             網頁版載入外殼 shell.html
+├─ tests/           測試場景、測試套件、soak runner 與視覺 QA 截圖
+├─ quality/         發行驗收 runner 與測試 manifest
+├─ tools/           驗證、安全稽核、視覺 QA、字型子集、網頁冒煙測試腳本
+├─ docs/            架構、設計、測試計畫、驗收標準與截圖
+├─ run_echo_village.bat   執行遊戲／跑測試
+├─ build_release.bat      打包 Windows 免安裝版
+└─ export_presets.cfg     Windows Portable 與 Web 匯出設定
+```
+
+## 延伸文件
+
+| 文件 | 內容 |
+| --- | --- |
+| [架構](docs/architecture.md) | 執行流程、核心模組、資料契約、擴充方式 |
+| [遊戲設計](docs/game_design.md) | 玩法迴路與展示情境 |
+| [NPC 系統](docs/npc_system.md)／[記憶系統](docs/memory_system.md)／[故事系統](docs/story_system.md) | 各系統的規則細節 |
+| [UI／UX 設計理由](docs/ui_ux_rationale.md)／[視覺方向](docs/visual_direction.md) | 介面與美術決策 |
+| [測試計畫](docs/test_plan.md)／[驗收標準](docs/ACCEPTANCE.md)／[發行檢查清單](docs/release_checklist.md) | 品質與發行流程 |
+| [工程案例](docs/engineering_case_study.md) | 開發過程中的工程取捨 |
+
+## 參與貢獻
+
+歡迎提出 Issue 或 Pull Request。開始之前請先讀 [CONTRIBUTING.md](CONTRIBUTING.md)，重點是：
+
+- 內容放 `data/`、規則放 service、畫面放 `scripts/main.gd` 與 `scripts/ui/`。
+- 新行為先補會失敗的測試，再實作。
+- 送 PR 前跑過 `.\run_echo_village.bat --test`，並照 [PR 範本](.github/pull_request_template.md) 附上結果。
+- 不要提交 `.env`、金鑰、真實存檔、`.godot/`、`release/` 或引擎執行檔。
+
+## 安全性
+
+發現安全問題請依 [SECURITY.md](SECURITY.md) 透過 GitHub 的私下回報管道通知，不要在公開 Issue 貼出細節。
+
+## 授權與致謝
+
+- 本專案目前尚未附上授權條款（LICENSE）。
+- [Godot Engine](https://godotengine.org/)：MIT 授權，Windows 版隨附的引擎授權見 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)。
+- [Noto Sans TC](https://fonts.google.com/noto/specimen/Noto+Sans+TC)：SIL Open Font License 1.1，見 [assets/fonts/OFL.txt](assets/fonts/OFL.txt)。
+- 網頁版載入畫面的版面與字體規則參考 awesome-design-md（MIT）。
