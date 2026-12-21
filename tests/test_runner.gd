@@ -297,6 +297,17 @@ func save_backup_preservation_test() -> bool:
 	var primary := root.path_join("echo_village_save.json")
 	var backup := primary + ".bak"
 	if not FileAccess.file_exists(backup): return false
+	var primary_before := FileAccess.get_file_as_string(primary)
+	var backup_before := FileAccess.get_file_as_string(backup)
+	GameManager.player["coin"] = "invalid"
+	var invalid_saved := SaveManager.save_game("auto")
+	GameManager.player["coin"] = 123
+	GameManager.player["padding"] = "村".repeat(SaveManager.MAX_SAVE_BYTES / 3 + 1)
+	var oversized_saved := SaveManager.save_game("auto")
+	GameManager.player.erase("padding")
+	if invalid_saved or oversized_saved or SaveManager.last_save_kind != "manual": return false
+	if FileAccess.get_file_as_string(primary) != primary_before or FileAccess.get_file_as_string(backup) != backup_before: return false
+	if FileAccess.file_exists(primary + ".tmp") or FileAccess.file_exists(backup + ".tmp"): return false
 	var first_corruption := FileAccess.open(primary,FileAccess.WRITE)
 	if first_corruption == null: return false
 	var invalid_world := GameManager.serialize()
