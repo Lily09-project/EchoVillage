@@ -54,7 +54,7 @@
 
 ### 存檔 recovery
 
-`SaveManager.save_game()` 將 payload 先寫入 `echo_village_save.json.tmp` 並 flush／close，然後把目前 primary 複製為 `.bak`，最後替換 primary。`load_game()` 先驗證 primary；若 JSON、envelope 或 world state 不合法，會嘗試 `.bak`，成功後把最後有效資料重新提升為 primary，並以 `get_save_recovery_status()` 暴露 `available`、`using_backup` 與 `reason`。載入候選資料前不會呼叫 `GameManager.deserialize()`，因此損壞檔案不會造成部分 runtime 套用。
+`SaveManager.save_game()` 將 payload 先寫入 `echo_village_save.json.tmp` 並 flush／close，再依讀檔流程檢查 4 MiB 上限、版本遷移和世界狀態。驗證失敗時刪除暫存檔並保留主檔與備份。通過後才暫存有效的舊主檔，替換 primary，最後更新 `.bak`。`load_game()` 先驗證 primary；若 JSON、envelope 或 world state 不合法，會嘗試 `.bak`，成功後把最後有效資料重新提升為 primary，並以 `get_save_recovery_status()` 暴露 `available`、`using_backup` 與 `reason`。載入候選資料前不會呼叫 `GameManager.deserialize()`，因此損壞檔案不會造成部分 runtime 套用。
 
 ### 首次旅程導覽狀態
 

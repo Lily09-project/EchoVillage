@@ -64,7 +64,8 @@ func _write_save_atomically(path: String, payload: String) -> bool:
 	file.flush()
 	var write_error := file.get_error()
 	file.close()
-	if write_error != OK:
+	# Only rotate the last good saves if the staged file can be loaded.
+	if write_error != OK or not bool(_read_save_candidate(temporary_path).get("ok",false)):
 		if FileAccess.file_exists(temporary_path): DirAccess.remove_absolute(temporary_path)
 		return false
 	var current_save_is_valid := false
