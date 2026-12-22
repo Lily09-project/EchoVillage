@@ -6,7 +6,10 @@ async function start(t,options={}) {
  await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve))
  const stop=()=>app.listening?new Promise(resolve=>app.close(resolve)):undefined
  t.after(stop)
- const url='http://127.0.0.1:'+app.address().port+'/api'
+ return {...clientsFor(app.address().port),stop}
+}
+function clientsFor(port){
+ const url='http://127.0.0.1:'+port+'/api'
  async function request(op,data={},token='',expected=200) {
   const res=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({op,...data})})
   const result=await res.json()
@@ -17,7 +20,7 @@ async function start(t,options={}) {
   const {id,token}=await request('register')
   return Object.assign((op,data,status)=>request(op,data,token,status),{id,token})
  }
- return {create,request,stop}
+ return {create,request}
 }
 test('isolates accounts, validates cloud revision and limits public views',async t=>{
  const {request,create}=await start(t)
@@ -129,7 +132,24 @@ test('load gates reject equality on latency and excess memory',()=>{
 })
 test('isolated load, 100 rooms, 1200 distinct players, 3 polls each', {skip:process.env.HARBOR_LOAD!=='yes'}, async t=>{
  const {create}=await start(t,{limit:20000})
- const clients=[],baseline=process.memoryUsage().rss
+ await exerciseRooms(create,()=>process.memoryUsage().rss,'LOAD_RESULT')
+})
+test('separate process server RSS and latency', {skip:process.env.HARBOR_LOAD!=='yes'}, async t=>{
+ const {fork}=require('node:child_process')
+ const {once}=require('node:events')
+ const child=fork(require.resolve('./load-child.cjs'),[],{stdio:['ignore','ignore','inherit','ipc']})
+ t.after(async()=>{
+  if(child.exitCode===null&&!child.signalCode){child.kill();await once(child,'exit')}
+ })
+ const [port]=await once(child,'message')
+ await exerciseRooms(clientsFor(port).create,async()=>{
+  const reply=once(child,'message')
+  child.send('rss')
+  return (await reply)[0]
+ },'SERVER_RESULT')
+})
+async function exerciseRooms(create,usage,label){
+ const clients=[],baseline=await usage()
  for(const count of [1,10,100]){
   while(clients.length<count*12){
    const people=await Promise.all(Array.from({length:12},()=>create()))
@@ -148,12 +168,12 @@ test('isolated load, 100 rooms, 1200 distinct players, 3 polls each', {skip:proc
   }
   delays.sort((a,b)=>a-b)
   const percentiles=[.5,.95,.99].map(p=>delays[Math.ceil(p*delays.length)-1])
-  const rssIncrease=process.memoryUsage().rss-baseline
-  console.log('LOAD_RESULT '+JSON.stringify({rooms:count,samples:delays.length,percentiles,rssIncrease,delays}))
+  const rssIncrease=(await usage())-baseline
+  console.log(label+' '+JSON.stringify({rooms:count,samples:delays.length,percentiles,rssIncrease,delays}))
   assert.equal(delays.length,count*36)
   checkLoad(percentiles[1],percentiles[2],rssIncrease)
  }
-})
+}
 test('recovery rotates login once, old codes expire and account progress survives',async t=>{
  const {create,request}=await start(t)
  const a=await create()

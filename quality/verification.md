@@ -2,7 +2,7 @@
 
 在 EchoVillage 根目錄執行 `python -X utf8 quality/system.py`。只驗證 Tide、企劃與 PR 規則可加 `--web-only`。每次輸出在 reports/acceptance 下獨立目錄，包含繁中報告、原始日誌、畫面與輸入雜湊。任何一關失敗即回傳非零。測試副本保留在 .test-data 下以便查錯。
 
-Windows 需 PowerShell 7、Windows PowerShell、Git、Node 24、Edge、Python 3.12，先執行 `python -m pip install -r quality/requirements.txt`。完整測試需在 tools/godot 放入 Godot 4.5.2 主程式與 console 執行檔。首次完整測試會從官方來源抓取經固定雜湊驗證的 Web 範本和 npm 鎖檔套件。請在可信任的本機工作目錄執行。
+Windows 需 PowerShell 7、Windows PowerShell、Git、Node 24、Edge、Python 3.12，先執行 `python -m pip install -r quality/requirements.txt` 及 `python -m playwright install firefox`。若設定 PLAYWRIGHT_BROWSERS_PATH，安裝和執行時應使用相同路徑。完整測試需在 tools/godot 放入 Godot 4.5.2 主程式與 console 執行檔。首次完整測試會從官方來源抓取經固定雜湊驗證的 Web 範本和 npm 鎖檔套件。請在可信任的本機工作目錄執行。
 
 |項目|判定方式|
 |---|---|
@@ -29,3 +29,15 @@ CI 的 Tide 工作執行快速模式。原版由既有 Windows、Linux 視覺、
 ### 本次新增案例
 
 journey 將 20 組議會狀態逐一存檔、重載、檢查年鑑及截圖，並對 12 組待議補投。rooms 使用兩個獨立 Edge 工作階段，涵蓋復原、備份、加入房間、共用船位及協力點燈。expansion 另驗證 112 日改班與退貨、期限、重複結算、維護期間帳號可用、復原碼撤銷與過期船位拒絕。這些測試使用隔離資料，不接觸線上帳號。
+
+## 跨瀏覽器、故障與雙程序負載
+
+網頁與完整模式都會執行 transfer、recovery 和獨立程序負載。transfer 以隔離 Edge 第五天舊檔匯出，再以 Firefox 在三槽全滿時匯入，逐欄比對新槽、原檔、IndexedDB、拒絕過期上傳、斷線後重返同一房。它只測桌面瀏覽器。
+
+recovery 先停用對外監聽，用臨時資料強制中止伺服器和未提交交易的寫入程序。完好的檔案要能重啟，主庫截斷後以備份和最新紀錄還原至新目錄。要求拒絕不同來源、版本倒退、缺檔、損壞、重用輸出路徑，撤銷仍然生效，雲端檔逐欄相同、郵戳僅一份。以毫秒記錄從截斷主庫到重啟並查核完成的時間，要求低於一小時。小型合成資料未涵蓋跨機房硬體故障。
+
+load.json 為同程序結果，server-load.json 為獨立程序結果。兩組使用相同門檻與記憶體 SQLite，報告顯示第二組伺服器 RSS。測試只綁定本機，不向公開站發送壓力或故障流量。
+
+### 跨年家園操作
+
+year 以全新、離線的 Edge 設定檔進行。只有玩家操作可改變遊戲狀態，程式讀取日數、體力、庫存、貨幣和家具座標作為比對。前十天每天取木六次，第十一天以每兩份 12 貝幣賣完 60 份。期初 60 加上 360，扣掉 300 擴建後應餘 120。三套布局各放置一件家具，收納再撤銷，下載並驗證 PNG 標頭。第 1、29、57、85、113 天重載檢查季節，最後核對三套布局與餘額。輸出 year.log、year-*.png。這是自動操作，真人辨識與實機手感另行記錄。

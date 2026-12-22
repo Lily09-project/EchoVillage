@@ -13,6 +13,8 @@ WORK.mkdir(parents=True)
 (OUT/'.gdignore').touch()
 print(OUT,flush=True)
 ENV=os.environ.copy()
+if (ROOT/'.test-data/browsers').is_dir():
+    ENV.setdefault('PLAYWRIGHT_BROWSERS_PATH',str(ROOT/'.test-data/browsers'))
 ENV.update(PYTHONUTF8='1',PYTHONDONTWRITEBYTECODE='1')
 for key in ['TEMP','TMP','APPDATA','LOCALAPPDATA','ECHO_VILLAGE_TEST_STORAGE_ROOT']:
     dest=WORK/key
@@ -98,6 +100,12 @@ def rules():
     match=re.search(r'rules.js\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)',log)
     need(match and re.search(r'pass 16\b',log),'coverage or test count')
     return '16/16，規則行、分支、函式覆蓋率 '+ ' / '.join(match.groups())+' %，100 島 × 112 日'
+def recovery():
+    log=run('recovery',['node','--test','server/recovery.test.cjs'])
+    elapsed=re.search(r'restore-ms ([0-9.]+)',log)
+    need(elapsed and float(elapsed[1])<3600000 and re.search(r'pass [2-9]',log),'restore evidence missing')
+    return f'隔離中斷、毀損副本、還原、撤銷與郵戳核對，還原 {elapsed[1]} ms'
+
 def expansion():
     log=run('expansion',['node','--test','Tide/arch.test.cjs','Tide/home.test.cjs','Tide/world.test.cjs','server/harbor.test.cjs'],env={**ENV,'HARBOR_LOAD':'yes'})
     result=re.search(r'pass (\d+)',log)
@@ -108,7 +116,13 @@ def expansion():
     delays=sorted(loads[-1]['delays'])
     rss=loads[-1]['rssIncrease']
     need(len(delays)==3600 and delays[3419]<250 and delays[3563]<500 and rss<=256*1024**2,'100 room budget')
-    return result[1]+f' 項通過，100 房 3600 次 P95 {delays[3419]:.2f} ms、P99 {delays[3563]:.2f} ms、同程序 RSS 增量 {rss} B'
+    isolated=[json.loads(line.split('SERVER_RESULT ',1)[1]) for line in log.splitlines() if 'SERVER_RESULT ' in line]
+    need([r['rooms'] for r in isolated]==[1,10,100],'missing process measurements')
+    dump(OUT/'server-load.json',isolated)
+    delays=sorted(isolated[-1]['delays'])
+    rss=isolated[-1]['rssIncrease']
+    need(len(delays)==3600 and delays[3419]<250 and delays[3563]<500 and rss<=256*1024**2,'isolated 100 room budget')
+    return result[1]+f' 項通過，獨立程序 100 房 3600 次 P95 {delays[3419]:.2f} ms、P99 {delays[3563]:.2f} ms、服務 RSS 增量 {rss} B'
 def browser():
     run('browser',[sys.executable,'quality/browser.py',str(OUT)])
     d=read(OUT/'latency.json')
@@ -176,6 +190,7 @@ def main():
     gate('pages-contract',lambda:run('pages-contract',[sys.executable,'quality/pages_test.py']).strip().splitlines()[-1])
     gate('rules',rules)
     gate('expansion',expansion)
+    gate('recovery',recovery)
     if '--web-only' not in sys.argv:
         gate('godot',godot)
         gate('soak',soak)
@@ -186,6 +201,8 @@ def main():
     gate('journey',lambda:run('journey',[sys.executable,'quality/archipelago.py',str(OUT)]).strip())
     if '--web-only' not in sys.argv:
         gate('odyssey',lambda:run('odyssey',[sys.executable,'quality/odyssey.py',str(OUT)],seconds=420).strip().splitlines()[-1])
+    gate('year',lambda:run('year',[sys.executable,'quality/year.py',str(OUT)],seconds=420).strip().splitlines()[-1])
+    gate('transfer',lambda:run('transfer',[sys.executable,'quality/transfer.py'],seconds=300).strip().splitlines()[-1])
     gate('rooms',lambda:run('rooms',[sys.executable,'server/smoke.py']).strip().splitlines()[-1])
     gate('play',lambda:screens(False))
     gate('plan',lambda:screens(True))

@@ -1,1 +1,8 @@
 /private/
+
+/drill-*/
+/test-*/
+*.db
+*.db-*
+*.db.partial
+*.db.sha256

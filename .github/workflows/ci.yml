@@ -211,6 +211,8 @@ jobs:
         run: |
           py -3.12 -m pip install --disable-pip-version-check -r quality/requirements.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          py -3.12 -m playwright install firefox
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           py -3.12 -X utf8 quality/system.py --web-only
       - name: Archive isolated reports
         if: always()

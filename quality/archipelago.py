@@ -101,10 +101,25 @@ with sync_playwright() as pw:
   outcomes.add(text.splitlines()[0])
   p.screenshot(path=out/('council-'+''.join('XAB'[v+1] for v in votes)+'.png'))
   p.keyboard.press('Escape')
+  for k,v in enumerate(votes):
+   p.evaluate('i=>Letters.port(i)',7+k*2)
+   expected_label=['公共渡輪','貨運專線','漁場輪休','保育站','授權署名','匿名典藏'][2*k+v] if v>=0 else '待議'
+   assert '議會 · '+expected_label in p.inner_text('#body')
+   p.keyboard.press('Escape')
   if -1 in votes:
    assert p.evaluate('k=>Arch.vote(arch,s.day,k,0)&&commitVoyage()',votes.index(-1))
    p.reload()
    assert p.evaluate('arch.policy')==[max(0,v) for v in votes]
+ for day,season,festival,zone in [(1,'春','花船',0),(29,'夏','夜潛',3),(57,'秋','豐收宴',2),(85,'冬','冬燈會',1),(113,'春','花船',0)]:
+  assert p.evaluate('day=>{s.day=day;return commitVoyage()}',day)
+  p.reload()
+  click('✉ 群島')
+  assert season+'季 1 日' in p.inner_text('#body')
+  p.keyboard.press('Escape')
+  p.evaluate('i=>Letters.port(i)',zone)
+  assert festival in p.inner_text('#body')
+  p.screenshot(path=out/f'season-{day}.png')
+  p.keyboard.press('Escape')
  assert len(outcomes)==20
  assert not errors,errors
  print('PASS legacy day 5, exploration error + solve, cargo, promise, home UI, import cancel/confirm, conflicting edit, 20 council outcomes and 12 follow-ups')
