@@ -12,7 +12,7 @@ if ([string]::IsNullOrWhiteSpace($ReportPath)) {
 }
 
 $findings = New-Object System.Collections.Generic.List[object]
-$tracked = @(& git -C $root ls-files)
+$tracked = @(& git -C $root -c core.quotepath=false ls-files)
 if ($LASTEXITCODE -ne 0) { throw "Unable to enumerate tracked files under $root" }
 
 function Add-Finding([string]$rule, [string]$path) {
@@ -20,7 +20,7 @@ function Add-Finding([string]$rule, [string]$path) {
 }
 
 $forbiddenExtensions = @('.exe','.dll','.zip','.pck','.pem','.key','.p12','.pfx')
-$textExtensions = @('.bat','.cfg','.gd','.json','.md','.ps1','.txt','.yml','.yaml','.example')
+$textExtensions = @('.bat','.cfg','.gd','.json','.md','.ps1','.txt','.yml','.yaml','.example','.html','.js','.mjs','.cjs','.py','.in','.toml')
 $secretPatterns = [ordered]@{
 	private_key = '-----BEGIN (RSA|OPENSSH|EC|DSA) PRIVATE KEY-----'
 	github_token = '(?i)\b(?:ghp_|github_pat_)[A-Za-z0-9_]{20,}\b'

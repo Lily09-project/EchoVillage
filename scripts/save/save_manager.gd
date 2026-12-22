@@ -13,6 +13,13 @@ var last_recovery_reason := ""
 var _test_storage_root := ""
 
 func _ready() -> void:
+	# Test autoloads run before the scene can configure its own storage.
+	var isolated_root := OS.get_environment("ECHO_VILLAGE_TEST_STORAGE_ROOT").strip_edges()
+	if OS.is_debug_build() and not isolated_root.is_empty():
+		if not configure_test_storage(isolated_root):
+			push_error("Cannot initialize isolated test storage.")
+			get_tree().quit(1)
+			return
 	load_preferences()
 	if not GameTime.day_changed.is_connected(_on_day_changed): GameTime.day_changed.connect(_on_day_changed)
 

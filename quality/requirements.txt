@@ -1,0 +1,6 @@
+beautifulsoup4==4.12.3
+greenlet==3.5.6
+mistune==3.4.0
+playwright==1.65.2
+PyYAML==6.0.1
+soupsieve==2.5

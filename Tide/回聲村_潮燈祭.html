@@ -1,0 +1,2455 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>回聲村 • 群島來信</title>
+<style>
+*{box-sizing:border-box;user-select:none}
+body{margin:0;background:#102d39;display:grid;place-items:center;height:100dvh;color:#fff6d6;font-family:"Microsoft JhengHei",sans-serif}
+main{--paper:#fff3cc;--ink:#323348;width:min(100vw,177.7778dvh);aspect-ratio:16/9;position:relative;container-type:inline-size;overflow:hidden;touch-action:none}
+canvas,#tags{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#tags{pointer-events:none}
+header,footer,nav,.row{display:flex;align-items:center;gap:.65cqw}
+header,footer{position:absolute;left:1.7%;right:1.7%;justify-content:space-between;pointer-events:none}
+header{top:3%}footer{bottom:3%}
+button,.panel,#tags span,#toast{background:#203c49f5;border:.18cqw solid #142e3c;box-shadow:inset 0 0 0 .12cqw #ffffff38,0 .26cqw #132d385e;border-radius:.72cqw;color:inherit;font:bold 1.34cqw/1.5 "Microsoft JhengHei",sans-serif;padding:.55cqw 1.04cqw;white-space:nowrap}
+button{pointer-events:auto;cursor:pointer}
+button:hover,button:focus-visible{color:#183748;background:#ffdb81;outline:none}
+button:active{transform:translateY(2px)}
+strong{color:#ffda7c}
+#tags span{position:absolute;transform:translate(-50%,-100%);font-size:1.14cqw;line-height:1.45;padding:.11cqw .59cqw;border-radius:.45cqw}
+#tags span:after{content:"";border:.4cqw solid transparent;border-top-color:#203c49;position:absolute;left:43%;top:100%}
+#tags .self{color:#ffef87;box-shadow:none;background:none;border:0;text-shadow:0 2px #843d2f;font-size:1.65cqw}
+#tags .self:after{display:none}
+#goal{background:#fff1c8;color:#413244;border-color:#623e35}
+#goal b{color:#bd502e}
+#toast{position:absolute;bottom:13%;left:50%;transform:translateX(-50%);pointer-events:none;white-space:normal;text-align:center}
+[hidden]{display:none!important}
+#shade{position:absolute;inset:0;background:#0c203752;display:grid;place-items:center}
+article{width:45%;background:var(--paper);color:var(--ink);border:.32cqw solid #54353a;box-shadow:inset 0 0 0 .4cqw #ffdd98,0 .56cqw #17202e68;border-radius:1.25cqw;padding:2.2cqw 2.6cqw;font-size:1.55cqw;line-height:1.75}
+h1{font-size:2.35cqw;letter-spacing:.12cqw;margin:0;color:#963f2d}
+p{white-space:pre-line;margin:1cqw 0 1.7cqw}
+article button{color:#fff6d6;padding:.68cqw 1.35cqw}
+article button:last-child:not(:first-child){background:#e8cb94;color:#483841}
+#choices{display:flex;gap:.7cqw;flex-wrap:wrap}
+#fish{height:1.35cqw;background:#a45741;position:relative;margin-bottom:2cqw;border-radius:1cqw}
+#fish:before{content:"";position:absolute;left:30%;width:40%;height:100%;background:#399568}
+#fish i{position:absolute;top:-30%;height:160%;width:1%;background:#142d43}
+#fish.active{box-shadow:0 0 1cqw #ffb638}
+#status{position:absolute;top:13%;left:50%;transform:translateX(-50%);background:#763328;padding:5px 10px;font-size:14px;pointer-events:none}
+@media(orientation:portrait){
+ main{width:100%;height:100dvh;aspect-ratio:auto;display:flex;flex-direction:column;justify-content:center;gap:1.5dvh}
+ canvas,header,footer,#tags{position:relative;inset:auto;height:auto;width:100%}
+ header{order:-1;flex-wrap:wrap;justify-content:center}
+ footer{flex-direction:column-reverse}
+ canvas{aspect-ratio:16/9}
+ #tags{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:0 4%}
+ #tags span:not(.self){position:static;transform:none;text-align:center;font-size:15px;min-height:44px;display:grid;place-items:center;border-radius:8px}
+ #tags span:after,#tags .self{display:none}
+ .panel,button,#toast{font-size:clamp(12px,3.55cqw,17px);padding:6px;border-radius:7px}
+ button{min-height:44px;min-width:44px}
+ article{width:92%;font-size:16px;max-height:92dvh;overflow:auto;padding:20px;touch-action:pan-y}
+ h1{font-size:21px}#choices{gap:6px}#fish{height:14px;margin:20px 0}
+ #toast,#status{top:20%;bottom:auto;width:90%;text-align:center}
+ #status{top:9%}
+}
+@media(orientation:portrait) and (max-height:620px){
+ main{justify-content:start;overflow-y:auto;touch-action:pan-y}
+ main>*{flex-shrink:0}#shade{position:fixed}
+}
+body{background:radial-gradient(ellipse at center,#255466,#092937)}
+header button,footer button,.panel{border-radius:1.15cqw;border-color:#102f40;box-shadow:inset 0 0 0 1px #fceeba59,0 3px #09273680}
+#sail{background:#ffcf70;color:#453223;border-color:#804426}
+#sail:hover{background:#fff1af}
+#voyage{display:flex;align-items:center;justify-content:space-around;padding:1.6cqw;margin-bottom:1.4cqw;border-radius:.8cqw;background:repeating-radial-gradient(ellipse at 50% 170%,#307780 0 12px,#398b91 13px 15px,#266172 16px 28px)}
+#voyage span{background:#1e4051;border:3px solid #f9df95;border-radius:50%;width:3em;text-align:center;line-height:2.7em;font-weight:900;color:white;box-shadow:0 5px #112e44}
+#voyage .lit{color:#392e36;background:#ffd471;box-shadow:0 0 18px #ffd572}
+article{background:linear-gradient(125deg,#fff9dd,#ffeac2);border-radius:1.4cqw}
+@media(orientation:portrait){header nav{gap:6px}header{flex-direction:column}#tags span:not(.self){background:linear-gradient(#254c5c,#173a49)}}
+@media(orientation:landscape) and (max-height:500px){article{width:60%;font-size:14px;max-height:94dvh;overflow:auto;touch-action:pan-y}button{font-size:13px;min-height:32px}}
+
+#atlas{background:#13685f;border-color:#0d444a;color:#fff3c8}
+#atlas:hover,#atlas:focus-visible{background:#ffe390;color:#133b49}
+article{max-height:92dvh;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+article h1{border-bottom:2px dashed #dbb573;padding-bottom:.3em}
+#choices button{white-space:normal;text-align:left}
+@media(orientation:portrait){header nav{justify-content:center;flex-wrap:wrap}#choices button{min-height:44px}}
+#portName{color:#ffe593;letter-spacing:.09em}
+#letterbox{position:absolute;top:13%;left:1.7%;color:#684430;background:#fff1c5;border-color:#793f2f;font-size:1.14cqw;transform:rotate(-2deg);border-left:.55em solid #d65336}
+#letterbox:hover{background:#ffcf67;transform:none}
+#shade{z-index:8;background:#061c2d8a}
+article{box-shadow:inset 0 0 0 4px #ffdc99,0 12px 0 #16273559}
+article[data-mode=chart]{width:min(94%,760px);padding:16px 22px}
+#chartView{background:#11526a;border:3px solid #18394a;border-radius:12px;overflow:hidden;margin:8px 0}
+#chartView svg{display:block;width:100%;max-height:42dvh}
+#chartView g[tabindex]{cursor:pointer}
+#chartView g:focus text,#chartView g:hover text{fill:#ffdc7f}
+#chartView g:focus{outline:none}
+#chartView g:focus .shore{stroke:white;stroke-width:4}
+article[data-mode=chart] #choices button{min-height:42px;font-size:clamp(14px,1.2cqw,19px)}
+article[data-mode=chart] p{font-size:clamp(15px,1.2cqw,18px);margin:4px 0}
+@media(orientation:portrait){#letterbox{position:relative;order:-1;top:auto;left:auto;transform:none;font-size:14px;align-self:center;padding:5px 18px}article[data-mode=chart]{padding:12px}}
+@media(orientation:landscape) and (max-height:500px){#letterbox{font-size:12px;top:16%}#chartView svg{max-height:64dvh}}
+#portrait{position:static;float:left;width:clamp(60px,7cqw,104px);height:auto;margin:0 14px 6px 0;background:#7bcacd;border:3px solid #523b3e;border-radius:14px}
+#choices{clear:both}
+@media(orientation:landscape){header nav{gap:.42cqw}#letterbox{top:15%}}
+</style>
+<main>
+<canvas width="480" height="270" aria-label="回聲村海島"></canvas>
+<div id="tags"></div>
+<header>
+<div class="panel row"><strong id="portName">群島來信</strong> <span id="day"></span> <strong id="power"></strong></div>
+<nav><button id="atlas">✉ 群島</button><button id="sail">⚓ 出航</button><button id="sound" aria-label="音效開關">♫ 開</button><button id="book">手札</button><button id="menu">選單</button></nav>
+</header>
+<button id="letterbox" aria-label="打開港口郵袋">✉ <span id="envelope">霧笛礁來信</span></button>
+<footer><button id="goal"></button><div class="panel" id="bag"></div></footer>
+<div id="status" role="status" hidden></div>
+<div id="toast" hidden role="status"></div>
+<div id="shade" hidden><article role="dialog" aria-labelledby="title">
+<canvas id="portrait" width="40" height="42" hidden aria-hidden="true"></canvas><h1 id="title"></h1><p id="body"></p>
+<div id="chartView" hidden></div><div id="voyage" hidden></div><div id="fish" hidden><i></i></div><div id="choices"></div>
+</article></div>
+</main>
+<script>
+const Tide=(()=>{
+ const start=()=>({version:4,mail:[],sailed:0,dials:[0,0,0],built:[false,false,false],bread:0,friends:[0,0,0],gifts:[0,0,0],festival:-1,day:1,energy:6,crop:0,bag:[0,0,0],votes:[-1,-1,-1],end:-1})
+ const result=s=>s.votes.includes(-1)?-1:Number(s.votes.reduce((a,b)=>a+b)>=2)
+ const range=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max
+ function read(raw){
+  try{
+   if(typeof raw!=='string'||raw.length>65536)return null
+   const s=JSON.parse(raw)
+   if(!s||!['day','energy','crop','bag','votes','end'].every(k=>Object.hasOwn(s,k)))return null
+   const triple=(a,min,max)=>Array.isArray(a)&&a.length===3&&a.every(v=>range(v,min,max))
+   if(s.version===1){s.bread??=0;s.friends??=[0,0,0];s.gifts??=[0,0,0];s.festival??=-1;s.version=2}
+   if(s.version===2){s.version=3;s.built=[false,false,false]}
+   if(s.version===3){s.version=4;s.mail=[];s.sailed=0;s.dials=[0,0,0]}
+   if(s.version===4&&Array.isArray(s.mail)&&s.mail.length<=2&&new Set(s.mail).size===s.mail.length
+    &&s.mail.every(v=>range(v,0,1))&&range(s.sailed,s.mail.length,s.day)
+    &&(s.mail.length>0||s.sailed===0)&&triple(s.dials,0,2)&&Array.isArray(s.built)&&s.built.length===3
+    &&s.built.every((b,i)=>b===false||(b===true&&s.festival>=0&&s.friends[i]>0))
+    &&triple(s.friends,0,3)&&triple(s.gifts,0,s.day)&&range(s.bread,0,1e10)
+    &&(s.festival===-1||(s.end===-1&&s.festival===result(s)))&&range(s.day,1,1e9)&&range(s.energy,0,6)&&range(s.crop,0,s.day)
+    &&triple(s.bag,0,1e10)&&triple(s.votes,-1,1)&&(s.end===-1||s.end===result(s)))return Object.fromEntries(Object.keys(start()).map(k=>[k,s[k]]))
+  }catch{}
+  return null
+ }
+ const projects=[
+  {name:'花田水車',cost:[0,0,2],perk:'收成後自動播種',wish:'把溪水引進田裡吧。明年春天，整片田埂都會開花。'},
+  {name:'雙帆漁船',cost:[0,2,0],perk:'每次釣起兩條銀魚',wish:'帶兩條銀魚去跟船匠換一張新帆，我們就能駛到外海了。'},
+  {name:'樹下長桌',cost:[0,1,1],perk:'每次烘烤多一個麵包',wish:'拿銀魚換爐磚，松木做張長桌。咱們一起揉麵，還能多烤一個。'}
+ ]
+ function canBuild(s,i){
+  return range(i,0,2)&&s.festival!==-1&&!s.built[i]&&s.friends[i]>0
+   &&projects[i].cost.every((n,k)=>s.bag[k]>=n)
+ }
+ function act(s,action,i,v){
+  if(s.day>=1e9&&(action==='sleep'||action==='continue'))return false
+  if(s.end!==-1){
+   if(action!=='continue')return false
+   s.festival=s.end;s.end=-1;s.day++;s.energy=6
+   return true
+  }
+  switch(action){
+   case 'signal':
+    if(s.sailed===s.day||s.mail.length===2||!range(i,0,2))return false
+    s.dials[i]=(s.dials[i]+1)%3;break
+   case 'land':
+    if(s.sailed===s.day||!range(i,0,1)||s.mail.includes(i)||s.dials.join('')!=='121')return false
+    if(i===0){
+     if(s.bread>1e10-2)return false
+     s.bread+=2
+    }else{
+     if(s.bag[2]>1e10-2)return false
+     s.bag[2]+=2
+    }
+    s.mail.push(i);s.sailed=s.day;s.dials=[0,0,0];break
+   case 'build':
+    if(!canBuild(s,i))return false
+    projects[i].cost.forEach((n,k)=>s.bag[k]-=n)
+    s.built[i]=true;break
+   case 'bake':
+    if(s.bag[0]<2||!s.energy||s.bread+(s.built[2]?4:3)>1e10)return false
+    s.bag[0]-=2;s.bread+=s.built[2]?4:3;s.energy--;break
+   case 'gift':
+    if(!range(i,0,2)||!s.bread||s.gifts[i]===s.day||s.friends[i]>=3)return false
+    s.bread--;s.friends[i]++;s.gifts[i]=s.day;break
+   case 'sleep': s.day++;s.energy=6;break
+   case 'give':
+    if(!range(i,0,2)||!range(v,0,1)||s.votes[i]!==-1||s.bag[i]<2)return false
+    s.bag[i]-=2;s.votes[i]=v;break
+   case 'light':
+    if(s.festival!==-1||result(s)===-1)return false
+    s.end=result(s);break
+   case 'farm':case 'fish':case 'wood':
+    if(!s.energy)return false
+    if(action==='farm'&&s.crop&&s.bag[0]+2>1e10)return false
+    if(action==='fish'&&s.bag[1]+(s.built[1]?2:1)>1e10)return false
+    if(action==='wood'&&s.bag[2]>=1e10)return false
+    if(action==='farm'){
+     if(s.crop===s.day)return false
+     if(s.crop){s.bag[0]+=2;s.crop=s.built[0]?s.day:0}
+     else s.crop=s.day
+    }else if(action==='fish')s.bag[1]+=s.built[1]?2:1
+    else s.bag[2]++
+    s.energy--;break
+   default:return false
+  }
+  return true
+ }
+ function heard(s,i){
+  const neighbor=(i+2)%3
+  return s.gifts[neighbor]===s.day?neighbor:-1
+ }
+ return {start,read,act,heard,projects,canBuild}
+})()
+if(typeof module!=='undefined')module.exports=Tide
+
+</script><script>
+// Pixel map. Coordinates are in the 480 × 270 logical world.
+const c=document.querySelector('canvas').getContext('2d')
+const {sin,cos,floor,abs}=Math
+let seed=312
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+function box(x,y,w,h,col){
+ c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))
+}
+function oval(x,y,w,h,col){
+ for(let j=-h;j<=h;j++){
+  let r=Math.round(w*Math.sqrt(1-j*j/h/h))
+  box(x-r,y+j,2*r+1,1,col)
+ }
+}
+function line(x,y,u,v,col,w=1){
+ const n=Math.max(1,Math.ceil(Math.hypot(x-u,y-v)))
+ for(let i=0;i<=n;i++)box(x+(u-x)*i/n,y+(v-y)*i/n,w,w,col)
+}
+const ink='#393451',wood='#884536',cream='#fff2ba'
+function shadow(x,y,r){oval(x+2,y,r,Math.ceil(r/3),'#283f543d')}
+function shore(x,y){
+ return Math.hypot((x-239)/197,(y-131)/106)+sin(x*.063+y*.031)*.039+cos(y*.12-x*.042)*.043+sin(x*.19+y*.15)*.011
+}
+function terrain(){
+ seed=64
+ const colors=['#2484a6','#299eb3','#3cb7be','#74d9ce','#e3ffdc','#ecaa69','#ffdc92','#fff0ae','#b7ce65','#94c65d']
+ for(let y=0;y<270;y++)for(let x=0;x<480;x++){
+  let d=shore(x,y)
+  let i=[1.31,1.19,1.1,1.05,1.024,1.002,.94,.9,.871].findIndex(t=>d>t)
+  box(x,y,1,1,colors[i<0?9:i])
+ }
+ for(let i=0;i<3000;i++){
+  let x=rand()*480,y=rand()*270,d=shore(x,y)
+  if(d<.855){
+   oval(x,y,1+floor(rand()*6),1+floor(rand()*2),rand()<.5?'#a6cf60':'#87bf59')
+   if(rand()<.28)line(x,y,x-1,y-2,'#589956')
+  }else if(d<1)box(x,y,2,1,'#edb671')
+ }
+ for(let [x,y,u,v] of [[75,142,231,136],[231,136,348,145],[345,145,356,88],[332,143,366,184],[150,138,145,81],[150,138,163,181],[231,136,237,72],[231,136,233,212]]){
+  for(let i=0;i<=100;i++)oval(x+(u-x)*i/100+sin(i*.13),y+(v-y)*i/100+sin(i*.09),9+floor(rand()*3),7+floor(rand()*2),'#eaba73')
+  line(x-6,y-6,u-6,v-6,'#ffd991',13)
+ }
+ for(let i=0;i<1400;i++){
+  let x=rand()*480,y=rand()*270
+  if(shore(x,y)<.82)box(x,y,1+rand()*2,1,rand()<.5?'#fff1a763':'#98724b36')
+ }
+ for(let x=25;x<96;x+=7){
+  box(x,134,7,19,ink);box(x,132,6,18,wood)
+  box(x,132,6,16,'#d88a51');box(x,132,2,16,'#ffbd71')
+  box(x+3,134+rand()*7,1,5,'#ba6343')
+ }
+ for(let x=26;x<90;x+=21)for(let y of [132,151]){
+  box(x,y-6,5,9,wood);box(x,y-6,5,2,cream)
+ }
+ for(let [x,y,n] of [[105,105,3],[168,98,4],[259,87,5],[283,183,4],[114,189,3],[319,112,2]]){
+  for(let k=0;k<2;k++)box(x,y-7+k*4,n*10,3,wood)
+  for(let i=0;i<=n;i++){box(x+i*10,y-10,4,12,wood);box(x+i*10,y-10,3,9,'#efab5f');box(x+i*10,y-10,4,2,cream)}
+ }
+ for(let i=0;i<160;i++){
+  let x=rand()*480,y=rand()*270
+  if(shore(x,y)<.68||shore(x,y)>.85)continue
+  box(x,y,1,4,'#518443');box(x-1,y-1,3,2,['#fffddd','#ff8263','#ffd555'][i%3])
+ }
+}
+function tree(x,y,r,type=0){
+ shadow(x,y,r)
+ box(x-3,y-17,7,17,ink);box(x-2,y-17,4,16,wood);box(x-2,y-9,1,7,'#cd7544')
+ let palette=type?['#844046','#c25b39','#f58c39','#ffcc58']:['#245557','#25745b','#4f9e4e','#9ac945']
+ for(let [a,b,z] of [[0,0,1],[-.62,-.22,.64],[.58,-.36,.66],[0,-.8,.78]]){
+  let i=x+r*a,j=y-r-7+r*b,h=Math.round(z*r)
+  oval(i,j,h,h,palette[0]);oval(i-1,j-2,h-1,h-1,palette[1])
+  oval(i-2,j-4,h-2,h-3,palette[2])
+  for(let k=0;k<10;k++)oval(i-2+(rand()-.5)*h*1.2,j-h*.65+rand()*5-3,2,1,palette[3])
+ }
+}
+function cottage(x,y,color){
+ shadow(x,y,33)
+ box(x-25,y-30,51,31,ink);box(x-23,y-29,47,27,'#f6b369')
+ box(x-23,y-20,47,16,'#ffdf99')
+ for(let j of [-22,-6,5,21])box(x+j,y-24,2,23,wood)
+ box(x-4,y-16,9,16,wood);box(x-3,y-14,6,14,'#a3573f');box(x+1,y-8,2,2,cream)
+ for(let a of [-15,14]){
+  box(x+a-5,y-17,11,11,ink);box(x+a-4,y-16,9,8,'#ffab49')
+  box(x+a-4,y-16,9,4,cream);box(x+a,y-16,1,8,wood);box(x+a-6,y-7,13,2,wood)
+ }
+ box(x+13,y-50,8,16,wood);box(x+12,y-50,10,3,'#fdbe86')
+ for(let j=0;j<24;j++){
+  let w=19+floor(j*.57)
+  box(x-w,y-46+j,2*w+1,3,ink)
+  box(x-w+2,y-46+j,2*w-3,1,color[j%6===0?0:j%6===1?2:1])
+  for(let z=-w+6;z<w-2;z+=8)box(x+z,y-46+j,1,1,color[0])
+ }
+ box(x-19,y-48,39,3,color[2])
+ box(x-8,y,17,3,wood);box(x-8,y,17,1,cream)
+}
+function beacon(x,y){
+ shadow(x,y,22)
+ for(let j=0;j<43;j++){
+  let w=9+floor(j/7)
+  box(x-w,y-42+j,2*w+1,1,ink)
+  box(x-w+1,y-42+j,2*w-1,1,j%24<12?'#fff2cd':'#ee5943')
+  box(x+w-5,y-42+j,5,1,j%24<12?'#c09a92':'#ac3543')
+ }
+ box(x-5,y-13,10,14,ink);box(x-3,y-11,6,12,wood)
+ box(x-3,y-33,6,7,ink);box(x-2,y-32,3,5,'#88dfdc')
+ box(x-15,y-45,31,4,ink);box(x-10,y-58,21,14,ink)
+ for(let j of [-8,-2,4])box(x+j,y-56,5,10,'#ffc452')
+ for(let i=0;i<11;i++)box(x-i-2,y-68+i,5+i*2,1,i<8?'#df493b':ink)
+ box(x,y-76,1,10,wood);box(x+1,y-76,9,5,'#ff6b45')
+}
+function person(x,y,i,step){
+ const style=i===3?Home.look(arch.home.colors):null
+ const coat=style?.coat??['#ec6b49','#437fa7','#99539a','#128a83'][i],hair=style?.hair??['#9f4734','#494660','#753c32','#543341'][i]
+ shadow(x,y,8)
+ for(let k of [-1,1])box(x+k*3-1,y-5,3,5+(step*k),ink)
+ y-=abs(step)
+ box(x-6,y-11,13,9,ink);box(x-5,y-11,11,7,coat)
+ box(x-4,y-10,2,6,cream);box(x+4,y-7,2,3,'#ffbe85')
+ box(x-7,y-20,15,11,ink);box(x-5,y-17,11,8,style?.skin??'#ffcc93')
+ for(let k of [-3,2])box(x+k,y-14,2,3,ink)
+ box(x-6,y-20,13,4,hair);box(x-5,y-22,10,3,hair);box(x-6,y-18,2,6,hair)
+ box(x-2,y-18,4,3,hair);box(x+5,y-19,2,6,hair)
+ if(i===3){
+  box(x-10,y-19,21,3,wood);box(x-9,y-19,19,2,'#ffdd78')
+  box(x-6,y-24,13,5,'#ffb941');box(x-4,y-25,9,2,cream);box(x-6,y-21,13,2,'#e24a36')
+  box(x-6,y-10,11,2,style.bag)
+ }
+ if(i===1){box(x-7,y-21,15,4,'#eff5d5');box(x-4,y-24,9,4,'#eff5d5');box(x-6,y-18,13,2,ink)}
+ if(i===0)box(x+4,y-21,4,4,cream)
+ if(i===2)oval(x+4,y-22,4,4,hair)
+}
+terrain()
+const background=document.createElement('canvas')
+background.width=480;background.height=270
+background.getContext('2d').drawImage(c.canvas,0,0)
+function improvements(s,t){
+ if(s.built[0]){
+  // Irrigation wheel and flower border
+  box(153,195,39,5,'#396875');box(153,196,39,3,'#5aded2')
+  for(let n=0;n<9;n++){
+   const x=151+4*n,y=195-n%3
+   box(x,y-3,1,4,'#368553')
+   oval(x,y-3,1,1,['#f56f69',cream,'#ffb535'][n%3])
+  }
+  const x=188,y=186
+  box(x-4,y,9,12,wood)
+  for(let k=0;k<10;k++){
+   const a=t*.85+k*Math.PI/5
+   const u=x+cos(a)*10,v=y+sin(a)*10
+   line(x,y,u,v,ink,2)
+   line(u,v,x+cos(a+.63)*10,y+sin(a+.63)*10,wood,3)
+   box(u,v,3,2,'#ffc071')
+   box(155+(k*6+t*9)%35,197,2,1,cream)
+  }
+  oval(x,y,3,3,ink);oval(x,y,2,2,cream)
+ }
+ if(s.built[1]){
+  const x=43,y=181+Math.round(sin(t*2))
+  oval(x,y+6,22,3,'#17536a77')
+  line(31,151,x-14,y,wood)
+  for(let k=0;k<7;k++)box(x-21+k,y+k,42-k*2,1,[ink,'#ffbc65',wood,wood,'#9f4c37',ink,ink][k])
+  box(x-2,y-27,2,27,ink)
+  const sailColor=Home.look(arch.home.colors).sail
+  for(let n=0;n<21;n++){
+   let w=1+floor(n*.74)
+   box(x-2-w,y-25+n,w,1,n>15?'#ec5d3c':sailColor)
+   if(n>4)box(x+1,y-25+n,w-2,1,n>15?'#df6442':'#ffcc88')
+  }
+  box(x,y-27,8,4,'#ff6448')
+ }
+ if(s.built[2]){
+  for(let x of [262,283])box(x,192,4,9,wood)
+  for(let y of [181,199]){box(254,y,38,4,wood);box(255,y,36,2,'#f4ac5e')}
+  box(252,185,42,11,ink);box(253,185,40,9,'#cb723d')
+  box(268,185,10,11,cream)
+  for(let x of [259,286]){oval(x,189,4,2,cream);oval(x,188,3,1,'#eb9137')}
+  oval(273,188,2,3,'#399687');oval(273,183,3,2,'#ff7758')
+ }
+}
+const steady=matchMedia('(prefers-reduced-motion: reduce)')
+function coast(s,t,actor){
+ const season=Letters.season(),weather=Letters.weather()
+ if(arch.home.cat){
+  const x=arch.following?actor.x-13:125+floor(sin(t*.45)*14),y=arch.following?actor.y+5:96
+  oval(x,y+2,6,2,'#48303a66');oval(x,y-2,5,3,'#bd593b')
+  box(x-4,y-8,2,4,ink);box(x+1,y-8,2,4,ink)
+  box(x-4,y-6,7,6,'#ffb463');box(x-3,y-4,1,2,ink);box(x+1,y-4,1,2,ink)
+  line(x+3,y-1,x+8,y-4+sin(t*4)*2,'#e97c38',2)
+ }
+ // First return extends the fishing pier with a small floating post office.
+ if(!(arch.visited&2)){
+  const y=113+Math.round(sin(t*2))
+  oval(43,y+9,18,3,'#12426388')
+  for(let j=0;j<6;j++)box(27+j,y+j,32-j*2,1,[ink,'#ffd272','#c25236',wood,wood,ink][j])
+  box(42,y-23,2,23,wood)
+  for(let k=0;k<18;k++)box(44,y-21+k,k*.68,1,k<13?cream:'#da4e3a')
+  box(36,y-24,7,4,'#ec5848')
+  box(33,y-8,9,7,ink);box(34,y-7,7,5,cream);box(36,y-5,3,2,'#d14337')
+ }else{
+  const y=115+Math.round(sin(t))
+  for(let x=28;x<=56;x+=4)box(x,y+8,3,12,'#aa6541')
+  box(32,y-6,20,17,ink);box(33,y-5,18,15,'#e76345')
+  for(let j=0;j<6;j++)box(35-j,y-11+j,14+2*j,1,j%2?'#225863':'#387578')
+  box(36,y-2,12,8,cream);line(36,y-2,42,y+2,wood);line(42,y+2,47,y-2,wood)
+ }
+ for(let k=0;k<12;k++)if(arch.projects&(1<<k)){
+  const x=181+k*10
+  box(x,210,1,9,wood);box(x,210,7,4,['#db4e34','#336ba7','#f2bf47'][k%3])
+ }
+ if(arch.stories[0]%4===3){
+  const communal=arch.stories[0]===7
+  box(128,184,11,9,wood);box(129,185,9,5,communal?'#7cb35e':'#cb4832');box(132,186,3,3,cream)
+ }
+ if(arch.policy[0]===0)box(60,128,7,4,cream)
+ if(arch.policy[1]===1)for(let k=0;k<3;k++)oval(380+15*k,224+sin(t+k)*3,3,1,'#ffbe76')
+ if(arch.policy[2]>=0){box(327,81,9,9,wood);box(328,82,7,6,cream);if(!arch.policy[2])box(329,84,5,1,ink)}
+ if(season===1)box(0,0,480,270,'#ffb43d14')
+ if(season===2)box(0,0,480,270,'#ca65252b')
+ if(season===3)box(0,0,480,270,'#bedfff44')
+ if(weather==='海霧')for(let i=0;i<6;i++)oval((i*107+t*4)%620-70,47+i*32,104,10,'#f7fcff39')
+ for(let j=0;j<44;j++){
+  const x=(97*j+t*(weather==='東風'?14:5))%480
+  if(weather==='陣雨')line(x,(j*23+t*85)%270,x-2,(j*23+t*85)%270+5,'#d4f2ffac')
+  else if(season!==1)box(x,(j*73+t*9)%270,2,season===3?2:1,['#ffcee4',cream,'#ffac37','#ffffff'][season])
+ }
+}
+function paint(s,p,t,npcs){
+ if(steady.matches)t=0
+ c.drawImage(background,0,0);seed=76
+ for(let i=0;i<420;i++){
+  const x=(rand()*480+t*3)%480,y=rand()*270
+  if(shore(x,y)>1.035&&(x>97||y<125||y>155))box(x,y,3+2*sin(t*2+i),1,sin(t+i)>.5?'#e4fff4':'#a0f8e87a')
+ }
+ for(let [x,y] of [[93,87],[114,74],[193,64],[211,62],[269,63],[310,70],[393,119],[409,144],[390,174],[99,176],[119,192],[197,211],[283,209],[312,201],[337,210]]){
+  if((s.built[0]&&x===197)||(s.built[2]&&x===283))continue
+  tree(x,y,11+x%5,x%4===1)
+ }
+ cottage(145,88,['#a3363d','#e65a3b','#ff9960'])
+ cottage(237,76,['#30536a','#327c86','#73c3aa'])
+ beacon(352,87)
+ // The two recovered objects stay in the village after returning home.
+ if(s.mail.includes(0)){
+  box(167,75,2,16,wood);box(159,73,18,13,ink);box(160,74,16,11,cream)
+  box(166,75,4,9,'#dc5033');box(163,78,10,3,'#dc5033')
+ }
+ if(s.mail.includes(1)){
+  for(const x of [319,335])box(x,80,3,18,wood)
+  box(317,78,23,4,ink);box(319,78,19,2,'#df9e56')
+  const swing=sin(t*3)*2
+  oval(328+swing,88,5,6,'#bb652f')
+  oval(327+swing,87,4,5,'#ffc652');box(320+swing,91,16,3,wood)
+  box(321+swing,91,14,2,cream);box(327+swing,94,3,2,ink)
+ }
+ for(let i=0;i<7;i++){
+  const h=(t*7+i*4)%26
+  oval(161+h*.48,37-h,2+floor(h/8),2,'#ffffee77')
+ }
+ for(let i=0;i<4;i++){
+  let a=t*.65+i*Math.PI/2
+  line(237,45,237+cos(a)*27,45+sin(a)*27,wood,2)
+  line(236+cos(a)*10,44+sin(a)*10,236+cos(a)*26,44+sin(a)*26,cream,4)
+ }
+ oval(237,45,4,4,wood);oval(237,45,2,2,cream)
+ for(let k=0;k<2;k++)for(let j=0;j<5;j++){
+  let x=136+j*10,y=170+k*10
+  box(x,y,10,10,wood);box(x,y,9,8,'#bc7042');box(x+1,y+1,7,1,'#f3a45a')
+  if(s.crop){
+   let h=s.crop<s.day?10:3
+   line(x+4,y+4,x+4,y+4-h,'#427e45',2)
+   for(let q of [-1,1])line(x+4,y+3,x+4+q*3,y,'#8acd4a',2)
+   if(h===10)oval(x+4,y-6,2,4,'#ffdb50')
+  }
+ }
+ for(let i=0;i<5;i++){
+  let x=352+i%3*8+floor(i/3)*4,y=185-floor(i/3)*7
+  box(x,y-3,15,8,wood);oval(x,y,4,4,ink);oval(x,y,3,3,'#ffc066');box(x-1,y-1,3,2,wood)
+ }
+ // Strings of festival flags and lamps
+ for(let x of [186,276]){
+  box(x,105,2,21,wood);box(x-1,104,4,3,cream)
+ }
+ for(let i=0;i<=90;i++){
+  let y=105+sin(i/90*Math.PI)*9
+  box(186+i,y,1,1,wood)
+  if(i%10===5)for(let k=0;k<4;k++)box(183+i+k,y+1+k,7-k*2,1,['#fe6650',cream,'#30999b'][floor(i/10)%3])
+ }
+ for(let i=0;i<3;i++)if(s.votes[i]>=0){
+  let x=210+i*20
+  box(x,113,1,6,wood);oval(x,120,4,5,s.votes[i]?'#ff8b46':'#62d6dd');box(x-1,117,3,6,cream)
+ }
+ improvements(s,t)
+ coast(s,t,p)
+ const people=npcs.map(([x,y,step],i)=>[x,y,i,step||0])
+ people.push([p.x,p.y,3,p.move?Math.round(sin(t*21)):0])
+ people.sort((a,b)=>a[1]-b[1]).forEach(a=>person(...a))
+ let night=s.end>=0
+ box(0,0,480,270,night?'#2020559c':s.energy<2?'#ef64462b':'#0000')
+ if(night){
+  for(let i=0;i<42;i++){
+   let x=rand()*480,y=(rand()*270+270-t*8%270)%270
+   oval(x,y,8,8,'#ffc74822');box(x-2,y-3,5,6,'#ff9749');box(x-1,y-2,3,4,cream)
+  }
+  for(let r of [32,21,12,6])oval(352,36,r,r,'#ffe96a50')
+  oval(352,36,5,5,cream)
+ }
+ for(let i=0;i<24;i++){
+  let x=rand()*480+sin(t+i)*10,y=rand()*270+cos(t+i)*6
+  if(sin(i+t*3)>.2)box(x,y,2,2,cream)
+ }
+}
+
+</script><script>
+'use strict'
+const Arch=(()=>{
+ const islands='回聲港 霧笛礁 松脂島 珊瑚灣 風箏丘 沉鐘城 白鹽港 紅帆埠 琥珀林 月鯨海 極光臺 無名驛'.split(' ')
+ // Name, discovery, promise A/B, permanent outcome A/B
+ const people=[
+ '小禾 失去署名的麥船 留種還給家人 種進公田 田埂掛起家徽 設立共享種子箱',
+ '阿湊 霧裡的三聲船笛 查船單 隨老水手重走航路 碼頭張貼尋人公告 夜航點亮了港灣',
+ '桑婆婆 長桌下的刻字 經同意後記名 私下保密 廣場設故事牌 私人剪貼簿留在樹下',
+ '溫岑 漂流郵袋的日期 投到新址 找原寄件人 郵局成立退件櫃 開設尋址站',
+ '稻生 鐘芯的缺口 代用零件 尋找原件 工坊掛上修鐘人的銅牌 鐘樓恢復了三重音',
+ '阿杭 失蹤的樹苗 補種 搭步道 第二代樹萌芽 林間架起觀察棧道',
+ '織夏 藥瓶上的鹽漬 教急救 建藥圃 診所開課了 窗邊晾滿草藥',
+ '海青 消失的海馬 公開觀察點 保留距離 居民輪值導覽 展館架起遠距鏡',
+ '梨子 斷線的風箏 競速賽 親子接力 山頂插上終點旗 山腳架起接力門',
+ '冬柏 缺一頁的食譜 照老方法烤 邀新移民改寫 宴席飄出麥香 秋收宴添了香料魚湯',
+ '墨叔 半沉的舊郵局 原地修復 拆遷重組 老城新增紀念房 漂浮展船靠岸了',
+ '南星 最後一張渡船票 恢復夜渡 保留晨班 船尾點亮夜燈 晨鐘響起時免費開船',
+ '晴川 祖池出現淡水腳印 修復祖池 改作教室 市集換售粗鹽 學生帶來第一批鹽花',
+ '谷雨 渠門卡住了船模 開公渠 裝蓄水桶 雨後可走水道 碼頭可以取水了',
+ '小嶼 船尾吃水過深 調成快遞班 配成混載班 碼頭升起快船旗 碼頭掛上雙色旗',
+ '茉茉 床位牌多出一個名字 岸上陪護 隨船輪值 候船室加床 船上新增補給架',
+ '蕨生 樹心發出空響 留枯木作巢 架支柱護樹 鳥群停在樹洞裡 鳥群回到高枝',
+ '棠棠 孩子的地圖繞過斷橋 試搭低棧道 架樹冠吊籃 開放無階步道 導覽從樹頂出發',
+ '禾音 水聽器收到兩次回聲 設安靜時段 搭觀察站 清晨可以聽到鯨歌 觀察站外出現鯨尾',
+ '老湛 空網裡有張觀察票 換低噪網 帶隊觀鯨 早餐攤供應魚湯 旅人帶走了紫菜飯糰',
+ '子夜 星盤慢了一格 公布校時表 增設報時燈 夜航船對準了時間 塔頂亮起時船就開了',
+ '鹿白 底片裡有第二道曙光 展出今昔照片 辦夜間導覽 臺頂增設觀景框 石階點起路燈',
+ '青瓦 無署名求救碼再次響起 設匿名信箱 設代轉櫃 回信只留郵戳 代轉員出發了',
+ '文舟 檔案裡有被剪掉的姓名 展出授權口述 保留空白名牌 展櫃傳來故人的聲音 牆上留下一方空白'
+ ].map(x=>x.split(' '))
+ const policy=[['公共渡輪','貨運專線'],['漁場輪休','保育站'],['授權署名','匿名典藏']]
+ const group=i=>i<3?0:Math.floor(i/2)
+ const between=(n,a,b)=>Number.isSafeInteger(n)&&a<=n&&n<=b
+ const vector=(a,n,lo,hi)=>Array.isArray(a)&&a.length===n&&a.every(x=>between(x,lo,hi))
+ const start=home=>({home:home.start(),visited:0,unlocked:2,stories:Array(24).fill(0),policy:[-1,-1,-1],
+  catBond:0,catDays:[0,0,0],following:false,partner:0,camp:null,news:null,careDay:0,habitats:0,history:[],projects:0,festivals:0,lastDay:0,trips:0,job:-1,sent:0,cargo:null,corrected:false,stampDay:0})
+ const has=(d,i)=>!!(d.visited&(1<<i))
+ function can(d,i){
+  if(!between(i,0,11))return false
+  if(i<2)return true
+  if(i<5)return has(d,1)
+  if(i===5)return [2,3,4].filter(j=>has(d,j)).length>=2
+  return has(d,i%2?i-1:5)
+ }
+ const count=d=>islands.filter((_,i)=>can(d,i)).length
+ function visit(d,i){
+  if(!can(d,i)||has(d,i))return false
+  d.visited|=1<<i;d.unlocked=count(d);return true
+ }
+ function story(d,i,branch){
+  if(!between(i,0,23)||!between(branch,0,1)||!has(d,group(i)))return false
+  const n=d.stories[i]
+  if(n%4===3)return false
+  d.stories[i]=n===1?2+4*branch:n+1
+  return true
+ }
+ function outcome(d){
+  return d.policy.filter(x=>x>=0).length<2?'':policy.map((v,i)=>v[d.policy[i]]||'待議').join(' · ')
+ }
+ const jobs='農田 碼頭 長桌 郵局 鐘坊 森林 診所 礁湖 風旗 食堂 水閘 渡船 鹽池 公渠 貨船 病房 樹洞 棧橋 鯨灣 漁網 星盤 暗房 電臺 展館'.split(' ')
+ function pet(d,s,kind){
+  if(!d.home.cat||!between(kind,0,2)||d.catDays[kind]>=s.day||(!kind&&!s.bag[1]))return false
+  if(!kind)s.bag[1]--
+  d.catDays[kind]=s.day
+  d.catBond=Math.min(7,d.catBond+1)
+  return true
+ }
+ function schedule(i,period,sky){
+  if(!between(i,0,23)||!between(period,0,2))return null
+  if(sky==='陣雨')return i%2?'候船室':'工坊'
+  return [jobs[i],i%2?jobs[i^1]:'市集',i%3?'碼頭':'公共長桌'][period]
+ }
+ function knows(d,i,day){
+  if(!d.news||!between(i,0,2))return false
+  const age=day-d.news[0]
+  return age>=[2,0,1][i]&&age<=3
+ }
+ function rescue(d,day,item){
+  if(d.news===null)d.news=[day,item]
+ }
+ function witness(d,day){
+  if(!d.news||day<d.news[0])return -1
+  return [1,2,0][Math.min(2,day-d.news[0])]
+ }
+ function migration(day){
+  if(!between(day,1,1e9))return null
+  return [[8,9,3],[2,3,1],[4,7,6],[8,11,3]][Math.floor((day-1)/28)%4]
+ }
+ function freight(d,s,op,index){
+  if(op==='load'){
+   if(d.cargo||!has(d,5)||!between(index,0,2)||s.bag[index]<2)return false
+   s.bag[index]-=2
+   d.cargo=[index,6+2*index,2]
+   return true
+  }
+  if(!d.cargo)return false
+  const [item,dest,n]=d.cargo
+  if(op==='redirect'){
+   if(!between(index,6,11)||index===dest||!can(d,index))return false
+   d.cargo[1]=index
+   return true
+  }
+  if(op==='cancel'){
+   if(s.bag[item]+n>1e10)return false
+   s.bag[item]+=n
+  }else if(op!=='deliver'||dest!==index||d.home.coins>1e12-n*12)return false
+  d.cargo=null
+  return op==='deliver'?12*n:true
+ }
+ function consistentVotes(d){
+  const last=[0,0,0],votes=[-1,-1,-1]
+  let day=0
+  for(const [t,k,v] of d.history){
+   if(t<day||Math.ceil(last[k]/28)>=Math.ceil(t/28))return false
+   day=last[k]=t
+   votes[k]=v
+  }
+  // Old saves may have no ledger. Only the last 90 entries are retained.
+  return votes.every((v,k)=>v===-1||v===d.policy[k])
+ }
+ function care(d,day,kind){
+  if(!between(day,1,1e9)||!between(kind,0,2)||d.careDay>=day||!has(d,[8,9,3][kind]))return false
+  d.careDay=day;d.habitats|=1<<kind;return true
+ }
+ function vote(d,day,k,choice){
+  if(!between(day,1,1e9)||!between(k,0,2)||!between(choice,0,1)||!has(d,7+2*k))return false
+  const last=d.history.findLast(v=>v[1]===k)
+  if(last&&Math.floor((last[0]-1)/28)>=Math.floor((day-1)/28))return false
+  d.policy[k]=choice;d.history.push([day,k,choice])
+  if(d.history.length>90)d.history.shift()
+  return true
+ }
+ function route(d,i,day){
+  if(!between(i,0,11)||!between(day,1,1e9))return null
+  const spent=d.lastDay===day?d.trips:0
+  const cost=i===0?0:i<6?1:2
+  const seed=(Math.imul(day,9301)+i*49297+spent*233)%233280
+  const roll=(seed+233280)%100
+  const event=!i?'港內':roll<60?'平靜':roll<75?'漂木':roll<90?'霧障':'求救'
+  return {cost,event,allowed:cost+spent<=3}
+ }
+ function validCamp(d){
+  if(d.camp===null)return true
+  if(!Array.isArray(d.camp)||d.camp.length!==4)return false
+  const [i,room,flags,moves]=d.camp
+  return can(d,i)&&between(room,0,2)&&between(flags,0,3)&&typeof moves==='string'
+   &&/^[012]{0,2}$/.test(moves)&&(!moves||(flags===3&&!room))
+ }
+ function read(raw,tide,home){
+  try{
+   if(typeof raw!=='string'||raw.length>262144||new TextEncoder().encode(raw).length>262144)return null
+   const data=JSON.parse(raw)
+   if(data.version!==5){
+    const base=tide.read(raw)
+    if(!base)return null
+    const arch=start(home)
+    if(base.mail.length)rescue(arch,base.sailed,base.mail[0])
+    return {version:5,base,rev:0,arch}
+   }
+   const base=tide.read(JSON.stringify(data.base)),d=data.arch
+   if(d&&typeof d==='object'&&!Object.hasOwn(d,'camp'))d.camp=null
+   if(base&&d&&typeof d==='object'){
+    if(!Object.hasOwn(d,'catDays')){d.catDays=[0,0,0];d.catBond=0;d.following=false}
+    if(!Object.hasOwn(d,'partner'))d.partner=0
+    if(!Object.hasOwn(d,'news'))d.news=null
+    if(!Object.hasOwn(d,'careDay')){d.careDay=0;d.habitats=0}
+    if(!Object.hasOwn(d,'history'))d.history=[]
+    if(d.news===null&&base.mail.length)rescue(d,base.sailed,base.mail[0])
+   }
+   if(!base||!vector(d.catDays,3,0,base.day)||!between(d.catBond,0,7)||typeof d.following!=='boolean'||
+     (d.following&&d.catBond<3)||(d.catBond&&!d.home.cat)||!between(d.partner,0,3)||!between(d.careDay,0,base.day)||!between(d.habitats,0,7)||
+     [8,9,3].some((zone,j)=>(d.habitats&(1<<j))&&!has(d,zone))||
+     !(d.news===null||(vector(d.news,2,0,base.sailed)&&d.news[0]>0&&d.news[1]===base.mail[0]))||
+     !Array.isArray(d.history)||d.history.length>90||
+     !d.history.every(e=>vector(e,3,0,Math.max(2,base.day))&&between(e[0],1,base.day)&&e[1]<=2&&e[2]<=1&&has(d,7+2*e[1]))||
+     !consistentVotes(d)||!validCamp(d)||(d.job!==-1&&!can(d,d.job))||(d.corrected&&!base.mail.length)||
+     d.home?.last>base.day||d.home?.shipment?.[0]>base.day||!between(data.rev,0,Number.MAX_SAFE_INTEGER-1)||!home.valid(d.home)||
+     !between(d.visited,0,4095)||d.unlocked!==count(d)||!between(d.projects,0,4095)||(d.projects&~d.visited)||
+     !between(d.festivals,0,15)||!between(d.lastDay,0,base.day)||!between(d.trips,0,3)||
+     !between(d.job,-1,11)||!between(d.sent,0,1e9)||typeof d.corrected!=='boolean'||
+     !between(d.stampDay,0,base.day)||!vector(d.stories,24,0,7)||!vector(d.policy,3,-1,1)||
+     d.stories.some((n,i)=>[4,5].includes(n)||(n&&!has(d,group(i))))||
+     d.policy.some((n,i)=>n>=0&&!has(d,7+2*i))||islands.some((_,i)=>has(d,i)&&!can(d,i))||
+     !(d.cargo===null||(vector(d.cargo,3,0,11)&&d.cargo[0]<3&&d.cargo[1]>=6&&d.cargo[2]===2&&can(d,d.cargo[1])))||
+     Object.keys(d).some(k=>!Object.hasOwn(start(home),k)))return null
+   return {version:5,rev:data.rev,base,arch:d}
+  }catch{return null}
+ }
+ return {migration,freight,pet,schedule,knows,route,rescue,witness,care,vote,islands,people,group,policy,start,read,visit,story,can,has,outcome}
+})()
+if(typeof module!=='undefined')module.exports=Arch
+
+</script><script>
+// The editor only commits a candidate after all rooms and paths validate.
+const Home=(()=>{
+ const skills='農作 海釣 木作 料理 領航 博物 船匠 自然照護 報務'.split(' ')
+ const goods=['金麥','銀魚','松木','麵包']
+ const themes='白浪 麥穗 星芒 松針 櫻花 船錨 魚群 月牙 海螺 郵戳'.split(' ')
+ const forms='矮凳 花盆 燈座 書桌 臥榻 屏風 壁櫃 魚缸 長椅 茶几 時鐘 音箱'.split(' ')
+ const items=Array.from({length:120},(_,i)=>{
+  const kind=i%12,theme=Math.floor(i/12)
+  const cost=kind<7||i===7||i===19?[theme%3,1+kind%3,(theme+1+kind%3)%4,1+Math.floor(kind/3)]:null
+  return {name:themes[theme]+forms[kind],kind,theme,cost,price:30+5*kind+2*theme}
+ })
+ const zeros=n=>Array(n).fill(0)
+ const start=()=>({coins:60,xp:zeros(9),owned:[0,1],expanded:false,hold:false,cat:false,
+  layouts:[[],[],[]],active:0,colors:zeros(5),special:zeros(9),shipment:null,last:0,name:'旅人'})
+ const num=(x,hi)=>Number.isSafeInteger(x)&&x>=0&&x<=hi
+ const list=(a,n,max)=>Array.isArray(a)&&a.length===n&&a.every(x=>num(x,max))
+ const size=(expanded,z)=>z?[10,8]:expanded?[12,9]:[8,6]
+ const wide=i=>[3,4,5,6,8].includes(i%12)
+ function cells([id,z,x,y,r]){
+  const n=x+16*y
+  return wide(id)?[n,n+[1,16,-1,-16][r]]:[n]
+ }
+ function validLayout(entries,expanded,owned){
+  if(!Array.isArray(entries)||entries.length>120)return false
+  const seen=new Set(),blocks=[new Set(),new Set()]
+  for(const a of entries){
+   if(!list(a,5,119))return false
+   const [id,z,x,y,r]=a
+   if(z>1||r>3||seen.has(id)||!owned.has(id))return false
+   const [w,h]=size(expanded,z)
+   if(x>=w||y>=h)return false
+   seen.add(id)
+   for(const n of cells(a)){
+    if(n<0||n%16>=w||n>=16*h||blocks[z].has(n))return false
+    blocks[z].add(n)
+   }
+  }
+  return blocks.every((b,z)=>{
+   const [w,h]=size(expanded,z),door=16*(h-1)+Math.floor(w/2)
+   if(b.has(door))return false
+   const reachable=new Set([door])
+   for(const p of reachable)for(const q of [p-1,p+1,p-16,p+16])
+    if(q>=0&&q%16<w&&q<16*h&&!b.has(q))reachable.add(q)
+   return reachable.has(0)&&reachable.has(w-1)
+  })
+ }
+ const fields=Object.keys(start())
+ function valid(h){
+  if(!h||typeof h!=='object'||Object.keys(h).length!==fields.length||!fields.every(k=>Object.hasOwn(h,k)))return false
+  const {owned,shipment}=h
+  return num(h.coins,1e12)&&list(h.xp,9,1e9)&&list(h.special,9,1)&&list(h.colors,5,3)
+   &&typeof h.name==='string'&&/^[\p{L}\p{N} ·]{1,12}$/u.test(h.name)&&!!h.name.trim()
+   &&[h.expanded,h.cat,h.hold].every(v=>typeof v==='boolean')&&num(h.active,2)
+   &&num(h.last,1e9)&&(shipment===null||(list(shipment,2,1e9)&&shipment[0]>0&&shipment[0]>=h.last&&shipment[1]===(shipment[0]-1)%4))
+   &&Array.isArray(owned)&&owned.length<=120&&owned.every(i=>num(i,119))&&new Set(owned).size===owned.length
+   &&Array.isArray(h.layouts)&&h.layouts.length===3&&h.layouts.every(l=>validLayout(l,h.expanded,new Set(owned)))
+ }
+ const rank=x=>1+[30,90,180,300].filter(n=>x>=n).length
+ const price=(day,i)=>Math.round([6,8,5,7][i]*[1,1.3,.8,1.1][(Math.floor((day-1)/3)*(i%2+1))%4])
+ const ask=i=>[10,13,8,11][i]
+ const stock=s=>[...s.bag,s.bread]
+ function act(h,s,day,op,i,n=1){
+  if(day!==s.day||s.end!==-1||!num(n,999)||n<1)return false
+  const bag=stock(s),next=structuredClone(h)
+  let energy=s.energy
+  const train=(i,x)=>next.xp[i]=Math.min(1e9,next.xp[i]+x)
+  switch(op){
+   case 'sell':case 'buy':
+    if(!num(i,3))return false
+    next.coins+=n*(op==='sell'?price(day,i):-ask(i))
+    bag[i]+=op==='sell'?-n:n
+    break
+   case 'expand':case 'hold':case 'cat':{
+    const key=op==='expand'?'expanded':op
+    if(h[key])return false
+    next[key]=true;next.coins-=op==='expand'?300:op==='hold'?180:25;break
+   }
+   case 'ship':{
+    if(h.shipment||h.last===day||day>=1e9)return false
+    const item=(day-1)%4
+    bag[item]-=2;next.shipment=[day,item];break
+   }
+   case 'cancel':case 'deliver':{
+    if(!h.shipment)return false
+    const [sent,item]=h.shipment
+    if(op==='deliver'){
+     if(day<=sent||day>sent+3)return false
+     next.coins+=35+(h.hold?10:0)+bonus(h);next.last=day;train(4,12);train(6,8)
+    }else bag[item]+=2
+    next.shipment=null;break
+   }
+   case 'craft':case 'furniture':{
+    if(!num(i,119)||h.owned.includes(i))return false
+    if(op==='craft'){
+     if(!items[i].cost||energy<1)return false
+     const [a,x,b,y]=items[i].cost
+     bag[a]-=x;bag[b]-=y;energy--;train(2,12);train(i%9,10)
+    }else next.coins-=items[i].price-discount(h)
+    next.owned.push(i);break
+   }
+   case 'practice':
+    if(!num(i,8)||energy<1)return false
+    energy--;train(i,10);break
+   case 'special':
+    if(!num(i,8)||rank(next.xp[i])<5)return false
+    next.special[i]^=1;break
+   default:return false
+  }
+  if(!valid(next)||bag.some(x=>!num(x,1e10)))return false
+  Object.assign(h,next);s.energy=energy;s.bag=bag.slice(0,3);s.bread=bag[3]
+  return true
+ }
+ const palette=[['#128a83','#b74437','#534599','#de923c'],['#543341','#c27338','#22223a','#eee2bd'],['#ffcc93','#e19967','#965d45','#693d37'],['#ff6545','#e9c459','#6ad7bd','#ab89ee'],['#fff0cc','#feb85d','#5a93cd','#e36351']]
+ function look(colors){
+  colors??=typeof arch!=='undefined'&&arch?.home?.colors||zeros(5)
+  return Object.fromEntries(['coat','hair','skin','bag','sail'].map((k,i)=>[k,palette[i][colors[i]]]))
+ }
+ const snapshot=()=>({expanded:arch.home.expanded,layout:structuredClone(arch.home.layouts[arch.home.active])})
+ const bonus=h=>h.xp.filter((xp,i)=>rank(xp)===5&&h.special[i]).length
+ const discount=h=>h.xp.filter((xp,i)=>rank(xp)===5&&!h.special[i]).length
+ // Pixel room shared by local edits, read-only visits and postcard export.
+ const shapes=[
+ ['0222220','2111112','2222222','0200020','0200020'],
+ ['0030300','0333330','0003000','2222222','0211120','0022200'],
+ ['0002000','0022200','0211120','2111112','2222222','0002000','0022200'],
+ ['2222222','2111112','2222222','2022202','2000002'],
+ ['0000000','0000000','2100012','2111112','2222222','0200020'],
+ ['0022200','2221222','2121212','2121212','2121212','2222222','2000002'],
+ ['2222222','2131212','2222222','2311312','2222222','2111112','2222222'],
+ ['2222222','2444442','2444142','2414442','2344432','2222222','0200020'],
+ ['2222222','2111112','2222222','0200020','2222222','2111112','0200020'],
+ ['0022200','0211120','2111112','0222220','0002000','0022200'],
+ ['0022200','0211120','2112112','2112212','2111112','0211120','0022200'],
+ ['2222222','2111112','2122212','2121212','2122212','2111112','2222222']
+ ]
+ const marks=['000011101','010111010','101010101','010010111','101111010','010101111','010111011','110100110','111101011','111101111']
+ function scene(c,entries,expanded,z,grid,cat){
+  const [w,h]=size(expanded,z)
+  c.width=w*16;c.height=h*16
+  const ctx=c.getContext('2d'),rect=(x,y,a,b,col)=>{ctx.fillStyle=col;ctx.fillRect(x,y,a,b)}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const X=x*16,Y=y*16
+   rect(X,Y,16,16,(z?['#8bb96b','#96c477']:['#dda064','#e6af71'])[(x+y)%2])
+   rect(X+3,Y+5,5,1,'#452d291f');rect(X+10,Y+12,3,1,'#ffecba70')
+   if(grid){rect(X,Y,16,1,'#462d3438');rect(X,Y,1,16,'#462d3438')}
+   if(y===0&&(x===0||x===w-1)||x===Math.floor(w/2)&&y===h-1){
+    rect(X+1,Y+1,14,14,'#503141')
+    ctx.fillStyle='#ffe8b2';ctx.font='11px sans-serif';ctx.fillText(y?'門':x?'倉':z?'井':'床',X+2,Y+12)
+   }
+  }
+  const dark='#412d3f'
+  for(const a of entries.filter(e=>e[1]===z)){
+   const {kind,theme}=items[a[0]],indices=cells(a)
+   const col=['#fbecd0','#ecc146','#f28766','#75c594','#efa9b9','#759eca','#65dfd1','#a69bd9','#fe9d74','#e16854'][theme]
+   const X=Math.min(...indices.map(n=>n%16))*16,Y=Math.min(...indices.map(n=>n>>4))*16
+   const dx=indices.some(n=>n%16!==a[2])?4:2,dy=indices.some(n=>n>>4!==a[3])?4:2
+   const tiles=[null,col,dark,'#497049','#90dbe3']
+   rect(X+2,Y+dy*7-1,dx*7,2,'#39223355')
+   shapes[kind].forEach((row,y)=>[...row].forEach((p,x)=>{
+    if(p!=='0')rect(X+1+x*dx,Y+1+y*dy,dx,dy,tiles[p])
+   }))
+   const x=a[2]*16+10,y=a[3]*16+1
+   rect(x-1,y-1,5,5,dark)
+   ;[...marks[theme]].forEach((p,i)=>{if(+p)rect(x+i%3,y+Math.floor(i/3),1,1,'#fff5bf')})
+  }
+  if(cat){
+   const x=Math.floor(w/2)*16,y=h*16-16
+   rect(x-4,y+4,9,7,dark);rect(x-4,y+2,2,2,dark);rect(x+3,y+2,2,2,dark)
+   rect(x-2,y+6,1,2,'#ffd748');rect(x+2,y+6,1,2,'#ffd748')
+  }
+ }
+ function visit(data){
+  if(typeof data?.expanded!=='boolean'||!validLayout(data.layout,data.expanded,new Set(items.keys())))return false
+  open(data);return true
+ }
+ function open(guest=null){
+  if(!guest&&s.end!==-1)return panel('燈火仍明','看完祭典後再回家吧。')
+  closePanel()
+  const d=document.createElement('dialog')
+  d.className='tide-home'
+  d.setAttribute('aria-label',guest?'訪客明信片':'海岸小屋')
+  d.innerHTML=`<style>
+   dialog.tide-home{width:min(780px,98vw);max-height:96dvh;overflow:auto;overscroll-behavior:contain;background:#fff2d1;border:4px solid #483247;border-radius:18px;color:#392c3c;padding:14px;font:16px/1.6 sans-serif}
+   .tide-home::backdrop{background:#122436bd}
+   .tide-home button,.tide-home select,.tide-home input{border-radius:9px;padding:6px 10px;min-height:44px;max-width:100%;font:bold 15px/1.45 sans-serif;white-space:normal}
+   .tide-home button{color:#fff5d6;background:#1d5260;border:2px solid #183744}
+   .tide-home button:hover,.tide-home button:focus-visible,.tide-home button[aria-pressed=true]{background:#ffd47a;color:#483247}
+   .tide-home canvas{position:static;width:min(100%,58dvh);height:auto;display:block;margin:10px auto;border:0;outline:3px solid #724346;cursor:crosshair}
+   .tide-home div{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
+   .tide-home output{display:block;color:#943620;min-height:26px}
+   .tide-home b{font-size:18px;margin-right:auto}
+  </style><div><b></b><button>回港</button></div><div></div><output role="status"></output><section></section>`
+  document.body.append(d)
+  const title=d.querySelector('b'),nav=d.querySelectorAll('div')[1],notice=d.querySelector('output'),body=d.querySelector('section')
+  d.querySelector('button').onclick=()=>d.close()
+  d.onclose=()=>d.remove()
+  d.onkeydown=e=>e.stopPropagation()
+  d.showModal()
+  let tab=0,z=0,id=0,rotation=0,page=0,undo=[],cursor=null
+  const el=(into,tag,text='')=>{
+   const a=document.createElement(tag);a.textContent=text;into.append(a);return a
+  }
+  const button=(into,label,cb,active)=>{
+   const b=el(into,'button',label);b.onclick=cb
+   if(active!==undefined)b.setAttribute('aria-pressed',active)
+   return b
+  }
+  function save(fn){
+   const oldHome=structuredClone(arch.home),oldS=structuredClone(s)
+   if(!fn()||!valid(arch.home)||!commitVoyage()){
+    arch.home=oldHome;Object.assign(s,oldS)
+    notice.textContent='未完成，請檢查材料、體力、布局與存檔權限。'
+    return false
+   }
+   notice.textContent='已儲存'
+   return true
+  }
+  function draw(){
+   nav.replaceChildren();body.replaceChildren()
+   const h=guest?null:arch.home,day=s.day
+   title.textContent=guest?'拜訪朋友 · 唯讀':h.name+' 的家　◉ '+h.coins+'　✦ '+s.energy+'/6'
+   if(!guest)['家園','市集','工坊','專長','換裝'].forEach((n,i)=>button(nav,n,()=>{tab=i;notice.textContent='';draw()},i===tab))
+   const line=(text='')=>el(body,'div',text)
+   const trade=(row,text,op,i,n)=>button(row,text,()=>{
+    if(save(()=>act(h,s,day,op,i,n))){if(op==='craft'||op==='furniture')id=i;draw()}
+   })
+   if(tab===0){
+    const layout=guest?guest.layout:h.layouts[h.active],expanded=guest?guest.expanded:h.expanded
+    const tools=line()
+    ;['小屋','庭院'].forEach((n,k)=>button(tools,n,()=>{z=k;cursor=null;draw()},k===z))
+    if(!guest)h.layouts.forEach((_,i)=>button(tools,'布局 '+(i+1),()=>{
+     if(save(()=>{h.active=i;return true})){undo=[];cursor=null;draw()}
+    },h.active===i))
+    const c=el(body,'canvas')
+    scene(c,layout,expanded,z,!guest,h?.cat)
+    c.setAttribute('aria-label','家園配置，左上與右上為設施，下方為門')
+    if(guest)return
+    const [w,height]=size(expanded,z)
+    const select=el(tools,'select');select.setAttribute('aria-label','已擁有家具')
+    h.owned.forEach(i=>{const opt=el(select,'option',items[i].name+(layout.some(a=>a[0]===i)?' · 已擺':''))
+     opt.value=i;opt.selected=i===id})
+    if(!h.owned.includes(id))id=h.owned[0]
+    select.onchange=()=>{id=+select.value;cursor=null;draw()}
+    const row=line('選家具，再點格子預覽。門、床和倉庫須可通行。')
+    button(row,'轉向 '+['→','↓','←','↑'][rotation],()=>{rotation=(rotation+1)%4;draw()})
+    function change(entries){
+     if(save(()=>{h.layouts[h.active]=entries;return true})){
+      undo.push(layout);if(undo.length>30)undo.shift()
+      cursor=null;draw()
+     }
+    }
+    if(cursor&&id!==undefined){
+     const a=[id,z,...cursor,rotation],candidate=layout.filter(x=>x[0]!==id).concat([a])
+     if(validLayout(candidate,expanded,new Set(h.owned))){
+      scene(c,candidate,expanded,z,true,h.cat)
+      const ctx=c.getContext('2d');ctx.strokeStyle='#fff'
+      ctx.strokeRect(cursor[0]*16+.5,cursor[1]*16+.5,15,15)
+      button(row,'確定擺放',()=>change(candidate))
+     }else el(row,'span','無法放在這裡')
+    }
+    c.onclick=e=>{
+     const r=c.getBoundingClientRect()
+     cursor=[Math.floor((e.clientX-r.left)*w/r.width),Math.floor((e.clientY-r.top)*height/r.height)]
+     notice.textContent='';draw()
+    }
+    if(layout.some(a=>a[0]===id))button(row,'收納',()=>change(layout.filter(a=>a[0]!==id)))
+    if(undo.length)button(row,'撤銷',()=>{
+     if(save(()=>{h.layouts[h.active]=undo.at(-1);return true})){undo.pop();cursor=null;draw()}
+    })
+    button(row,'下載明信片 ↓',()=>{
+     const source=document.createElement('canvas'),card=document.createElement('canvas')
+     scene(source,layout,expanded,z,false,h.cat)
+     card.width=source.width*5+48;card.height=source.height*5+92
+     const ctx=card.getContext('2d')
+     ctx.fillStyle='#fff3cd';ctx.fillRect(0,0,card.width,card.height);ctx.imageSmoothingEnabled=false
+     ctx.drawImage(source,24,24,source.width*5,source.height*5)
+     ctx.fillStyle='#234955';ctx.font='bold 21px sans-serif';ctx.fillText('回聲港  /  第 '+day+' 天   •   '+(z?'庭院':'小屋'),24,card.height-25)
+     const a=document.createElement('a');a.href=card.toDataURL();a.download='群島來信.png';a.click()
+    })
+    if(!expanded)trade(row,'擴建 300','expand')
+    if(!h.cat)trade(row,'領養港貓 25','cat')
+    else{
+     const pets=line('港貓　♥ '+arch.catBond+'/7　'+(arch.catBond<3?'三次親近可跟隨':arch.catBond<7?'七次親近可拍合照':'可以合照了'))
+     ;['餵銀魚','陪玩','打盹'].forEach((name,j)=>{
+      if(arch.catDays[j]===day)return
+      button(pets,name,()=>{
+       const before=structuredClone(arch)
+       if(!save(()=>Arch.pet(arch,s,j))){arch=before;refresh();return}
+       draw()
+      })
+     })
+     if(arch.catBond>=3)button(pets,arch.following?'留在家':'跟著走',()=>{
+      arch.following=!arch.following
+      if(!commitVoyage())arch.following=!arch.following
+      draw()
+     })
+     if(arch.catBond>=7)button(pets,'下載港口合照',()=>{
+      d.close()
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+       const link=document.createElement('a')
+       link.download='港貓與我.png';link.href=document.querySelector('main>canvas').toDataURL();link.click()
+      }))
+     })
+    }
+   }
+   if(tab===1){
+    line('潮汐市集　每三天更新行情，距下次還有 '+(3-(day-1)%3)+' 天')
+    goods.forEach((name,i)=>{
+     const r=line(name+' × '+stock(s)[i])
+     trade(r,'買入 '+ask(i),'buy',i)
+     trade(r,'出售 '+price(day,i),'sell',i)
+     trade(r,'售兩份 '+price(day,i)*2,'sell',i,2)
+    })
+    if(h.shipment){
+     const [sent,k]=h.shipment
+     const r=line('第 '+sent+' 天出港 · '+goods[k]+' × 2　領款期限第 '+(sent+3)+' 天')
+     if(day>sent&&day<=sent+3)trade(r,'交貨 +'+((h.hold?45:35)+bonus(h)),'deliver')
+     trade(r,'退運取回','cancel')
+    }else if(h.last!==day)trade(line('明日起三天可交貨，逾期可退運。'),'運出 '+goods[(day-1)%4]+' × 2','ship')
+    else line('今日已交貨，明日再來')
+    if(!h.hold)trade(line('升級後每趟額外 10 貝幣'),'貨艙 180','hold')
+   }
+   if(tab===2){
+    const r=line('每次製作消耗 1 體力。各家具限一件。')
+    button(r,'上一頁',()=>{page=(page+19)%20;draw()})
+    el(r,'span',(page+1)+' / 20')
+    button(r,'下一頁',()=>{page=(page+1)%20;draw()})
+    items.slice(page*6,page*6+6).forEach(({name,cost,price},k)=>{
+     const i=page*6+k,r=line(name)
+     if(h.owned.includes(i))return button(r,'前往布置',()=>{id=i;tab=0;cursor=null;draw()})
+     trade(r,'購入 '+(price-discount(h)),'furniture',i)
+     if(cost){
+      const [a,x,b,y]=cost
+      trade(r,'製作 · '+goods[a]+'×'+x+' '+goods[b]+'×'+y,'craft',i)
+     }
+    })
+   }
+   if(tab===3){
+    line('練習一次消耗 1 體力、增加 10 經驗。五階可切換專精。')
+    skills.forEach((skill,i)=>{
+     const lv=rank(h.xp[i]),r=line(skill+' · '+lv+' 階　'+h.xp[i]+(lv===5?'':' / '+[0,30,90,180,300][lv]))
+     if(lv<5)trade(r,'練習','practice',i)
+     else trade(r,'專精 · '+(h.special[i]?'交貨加價':'工坊折扣'),'special',i)
+    })
+   }
+   if(tab===4){
+    const c=el(body,'canvas');c.width=96;c.height=36
+    const colors=h.colors.slice(),name=el(line('署名'),'input');name.value=h.name;name.maxLength=12
+    function preview(){
+     const ctx=c.getContext('2d'),a=look(colors)
+     const rect=(x,y,w,l,col)=>{ctx.fillStyle=col;ctx.fillRect(x,y,w,l)}
+     rect(0,0,96,36,'#6ebfc9');rect(0,22,96,14,'#387a96')
+     rect(0,24,47,12,'#dfa764');rect(12,25,18,2,'#ae673e')
+     rect(15,17,4,8,'#473047');rect(23,17,4,8,'#473047')
+     rect(15,15,12,8,a.coat);rect(14,6,14,10,a.skin)
+     rect(13,4,16,5,a.hair);rect(13,5,3,9,a.hair)
+     rect(18,11,2,3,'#392d42');rect(24,11,2,3,'#392d42')
+     rect(13,18,6,4,a.bag);rect(53,24,34,4,'#a65337');rect(56,28,28,2,'#6f4235')
+     rect(67,3,2,21,'#593846')
+     for(let j=0;j<17;j++)rect(70,j+5,j+1,1,a.sail)
+    }
+    preview()
+    const r=line()
+    ;['服裝','頭髮','膚色','郵袋','船帆'].forEach((n,i)=>button(r,n,()=>{colors[i]=(colors[i]+1)%4;preview()}))
+    button(line(),'儲存外觀',()=>{if(save(()=>{h.name=name.value.trim();h.colors=colors;return true}))draw()})
+    button(body,'取消',()=>draw())
+   }
+  }
+  draw()
+ }
+ return {start,valid,validLayout,act,price,ask,items,rank,look,snapshot,open:()=>open(),visit}
+})()
+if(typeof module!=='undefined')module.exports=Home
+
+</script><script>
+// Self-contained expedition. Only the caller can commit a trip to the player's save.
+const exploreIsland=(()=>{
+ const regions=[
+  ['回聲港','郵務局 尋址站','投遞舊信','老郵差指著一張名冊。按信封年份，由早到晚投遞。','找到三張舊郵戳','麥田・春 暖燈・冬 漁火・秋','舊址的信終於有了回音。','236f92 8bb75e 308654 ff794b','春與冬同年，秋比春早了一年。'],
+  ['霧笛礁','海蝕洞 船艙','校準浮標','兩側的光都迎著日出，中間的光照向南方。','打撈防水船單','↓ 南,→ 東,← 西','霧裡傳來三聲回笛，安全航線亮了。','365679 70969d 42667a ffbd56','依序指定西、中、東三盞燈的方向。'],
+  ['松脂島','伐木屋 榫卯坊','拼接棧橋','三道缺口只能各用一塊木板，第一道寬三格，末道最短。','借到三塊漂木','二格 三格 五格','新棧橋跨過了湍流，幼苗安然無恙。','205d68 90ae55 1b654c f09946','從近到遠鋪好十格棧橋。'],
+  ['珊瑚灣','潛水亭 水族館','海馬取景','下潛三米，先避開逆流，再對焦。每次調整後自動拍照。','裝上微距鏡','下潛 對焦 向右','照片裡，一雙海馬正把尾巴繞在一起。','107391 6fcabd dd656f ffada4','安全水道在右方。'],
+  ['風箏丘','製帆棚 風向屋','滑翔投遞','從地面起飛，三面風旗的高度依次是二、三、一。','繫緊安全索','升一 升二 降二','郵袋輕輕落在山丘的三戶人家。','487691 adc963 3e8756 f3665b','每經一面旗就投遞一次。'],
+  ['沉鐘城','鐘室 泵房','調整水閘','水深八格。舊照顯示鐘室的門檻在三格水位。','修好水閘轉柄','排三 引一 排一','石梯浮出水面，鐘室的門開了。','263c60 687c91 36667a e4a558','轉動三次，最後一次必須引水潤滑機關。'],
+  ['白鹽港','粗鹽倉 水利站','鹽田濃縮','池水現在有兩分鹽。入夜前蒸到六分，再引淡水降到五分。','領取鹽度計','引水−1 蒸發+2 開渠+1','池底結出一片晶白的鹽花。','3b91ae f2d5a3 55897e 59c8c4','共三次操作，第三次才能引水。'],
+  ['紅帆埠','配貨所 救護室','平衡船艙','左舷已有兩箱，右舷空著。兩箱物資分別重三、五。','領到兩箱藥與一副擔架','左裝 擔架 右裝','船身回正，救護船準時離港。','8b4558 d4935e 94434a f1533e','依序裝三、五，再將擔架放中央。'],
+  ['琥珀林','樹洞 屋頂教室','尋找幼鳥','巢裡的叫聲由低到高，最後是最清亮的一聲。','帶上觀察手冊','啾・中 啾・高 咕・低','親鳥越過林梢，飛回剛修好的巢。','824950 d8a54f ac542b f9c153','依次回應三聲，別驚動老樹。'],
+  ['月鯨海','觀測艙 水聽室','無聲觀鯨','先讓帆靜下來。水紋先在右，再往左，跟著水紋拍攝。','掛好水聽器','向左 收帆 向右','月光下，母鯨帶著幼鯨浮上海面。','171e4a 45678b 656cac f1d593','每次改向都會留下航跡。'],
+  ['極光臺','觀星室 暗房','星盤校時','現在指向十二點。連轉三次，先經四點，再到八點，最後停在六點。','取回底片','逆二 順三 順四','兩束極光交會，事故夜的時間重現。','16234c a7c6c7 5974a2 63e4bc','星盤以十二小時為一圈。'],
+  ['無名驛','收發室 文書庫','重接電纜','先是最短的信號，再接長音，最後接一段沉默。','取出兩封失散的信','短・ 長— 靜音','兩封信的郵戳終於拼成完整的圓。','372e54 b08287 674872 f6ae7a','按照線索接線，第三段之後會自動送出。']
+ ].map(([name,rooms,task,clue,tool,symbols,result,colors,hint])=>({
+  name,rooms:rooms.split(' '),task,clue,tool,symbols:symbols.split(symbols.includes(',')?',':' '),
+  result,palette:colors.split(' ').map(c=>'#'+c),hint
+ }))
+ function solve(i,moves){
+  if(!/^[012]{0,3}$/.test(moves))return {won:false,status:'無效操作'}
+  const n=moves.length
+  const sum=(start,values)=>[...moves].reduce((v,k)=>v+values[k],start)
+  let status=[...moves].map(k=>regions[i].symbols[k]).join(' · ')||'等待操作'
+  let correct=false
+  switch(i){
+   case 0: correct=moves==='201';break
+   case 1: correct=moves==='101';break
+   case 2: {
+    const span=sum(0,[2,3,5])
+    correct=span===10&&moves[0]==='1'&&moves[2]==='0'
+    status+='  ｜  '+span+' / 10 格';break
+   }
+   case 3:correct=moves==='021';break
+   case 4:status+='  ｜  高度 '+sum(0,[1,2,-2]);correct=moves==='102';break
+   case 5:status+='  ｜  水深 '+sum(8,[-3,1,-1]);correct=moves[2]==='1'&&sum(8,[-3,1,-1])===3;break
+   case 6:status+='  ｜  鹽度 '+sum(2,[-1,2,1]);correct=moves[2]==='0'&&sum(2,[-1,2,1])===5;break
+   case 7:{
+    const tilt=[...moves].reduce((v,k,j)=>v+[1,0,-1][k]*[3,5,0][j],2)
+    status+='  ｜  '+(!tilt?'平衡':(tilt>0?'左':'右')+'偏 '+Math.abs(tilt))
+    correct=tilt===0&&moves[2]==='1';break
+   }
+   case 8:correct=moves==='201';break
+   case 9:correct=moves==='120';break
+   case 10:status+='  ｜  '+((12+sum(0,[-2,3,4]))%12||12)+' 點';correct=moves==='220';break
+   case 11:correct=moves==='012';break
+  }
+  return {won:n===3&&correct,status,progress:n}
+ }
+ function stops(i,room){
+  if(room)return {start:[8,6],points:[[8,3],[8,7]],floor:(x,y)=>x>=4&&x<=12&&y>=3&&y<=7}
+  const a=3+i%3,b=13-((i*5)%3),h=3+(i%2)
+  const points=[[a,h],[b,7-h],[8,2]]
+  return {points,start:[8,7],floor(x,y){
+   if(x<1||x>15||y<1||y>7)return false
+   if(y===1&&Math.abs(x-8)>3||y===7&&Math.abs(x-8)>4)return false
+   if(y===6&&(x===a||x===b))return false
+   return points.slice(0,2).every(([u,v])=>Math.abs(u-x)>1||y>=v||y<v-2)
+  }}
+ }
+ function pathfind(map,start,end){
+  const queue=[[start,[]]],seen=new Set([String(start)])
+  for(let j=0;j<queue.length;j++){
+   const [[x,y],steps]=queue[j]
+   if(x===end[0]&&y===end[1])return steps
+   for(const next of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){
+    if(map.floor(...next)&&!seen.has(String(next))){
+     seen.add(String(next));queue.push([next,[...steps,next]])
+    }
+   }
+  }
+  return []
+ }
+ if(typeof module!=='undefined')module.exports={regions,stops,pathfind,solve}
+
+ // Render to a small offscreen chart, retaining crisp nearest-neighbour edges on all displays.
+ function painter(ctx){
+  const ink='#252940',paper='#fff4c4'
+  function rect(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+  function disk(x,y,rx,ry,col){
+   for(let k=-ry;k<=ry;k++){
+    const len=Math.round(rx*Math.sqrt(1-(k/ry)**2))
+    rect(x-len,y+k,len*2+1,1,col)
+   }
+  }
+  function tree(x,y,color,kind){
+   disk(x,y,11,3,'#19324155')
+   rect(x-2,y-16,5,16,ink);rect(x-1,y-16,2,15,'#a55a3a')
+   if(kind===1){
+    for(let k=0;k<3;k++)for(let v=0;v<10;v++){
+     rect(x-v,y-31+7*k+v,2*v+1,2,k?color:ink)
+     rect(x-v,y-31+7*k+v,v,1,'#fffdba66')
+    }
+   }else{
+    disk(x,y-16,12,10,ink);disk(x,y-19,12,10,color)
+    disk(x-2,y-23,9,6,'#fff2a336')
+    rect(x-5,y-25,4,2,'#fff2a395')
+   }
+  }
+  function building(x,y,color,k){
+   disk(x,y,29,6,'#1d274555')
+   rect(x-21,y-27,42,26,ink);rect(x-19,y-25,38,21,'#b25e43')
+   rect(x-18,y-23,36,16,'#ffc481')
+   for(const u of [x-16,x+7]){
+    rect(u,y-17,10,11,ink);rect(u+1,y-16,8,8,paper)
+    rect(u+4,y-16,1,8,'#ce855a')
+   }
+   rect(x-5,y-17,10,17,ink);rect(x-3,y-15,6,14,'#623846')
+   rect(x-6,y-2,12,3,paper)
+   for(let n=0;n<15;n++){
+    const w=(k?10:13)+n
+    rect(x-w-2,y-36+n,2*w+4,3,ink)
+    rect(x-w,y-36+n,2*w,1,color)
+    if(!(n%4))rect(x-w,y-36+n,2*w,1,'#fffcc95e')
+   }
+   rect(x-2,y-45,2,10,ink);rect(x,y-45,10,5,color);rect(x,y-45,10,1,paper)
+  }
+  function person(x,y,t){
+   disk(x,y,8,3,'#17293866')
+   const step=Math.round(1.5*Math.sin(t))
+   rect(x-4,y-5,3,5+step,ink);rect(x+1,y-5,3,5-step,ink)
+   rect(x-6,y-12,12,9,ink);rect(x-4,y-10,8,6,'#22b4ac')
+   rect(x-6,y-10,2,5,'#ffd699');rect(x+4,y-10,2,5,'#ffd699')
+   rect(x-7,y-20,14,11,ink);rect(x-5,y-18,10,8,'#ffcb9c')
+   rect(x-3,y-15,2,3,ink);rect(x+2,y-15,2,3,ink)
+   rect(x-6,y-24,12,6,'#ffae41');rect(x-5,y-24,9,2,paper)
+   rect(x-6,y-20,12,2,'#b74033');rect(x-9,y-18,18,2,'#ffca62')
+  }
+  function backdrop(map,i,room){
+   const [sea,grass,leaf,roof]=regions[i].palette
+   rect(0,0,340,180,sea)
+   if(room){
+    rect(0,0,340,180,'#14152cc9')
+    rect(72,12,196,156,ink);rect(76,16,188,148,leaf)
+    for(let y=20;y<60;y+=7)rect(78,y,184,6,'#fff3a534')
+    for(let j=0;j<10;j++){
+     rect(80,60+j*10,180,9,room===1?'#ae694c':'#86514c')
+     for(let x=80+(j%2)*15;x<259;x+=30)rect(x,60+j*10,1,10,'#653946')
+    }
+    rect(125,64,90,80,paper);rect(127,66,86,76,roof);rect(129,68,82,72,leaf)
+    for(const x of [85,220]){
+     rect(x,21,34,40,ink);rect(x+2,23,30,36,sea)
+     for(let n=0;n<18;n++){
+      const u=x+3+(n%6)*5,v=24+Math.floor(n/6)*11
+      if(room===1)rect(u,v+n%4,4,10-n%4,[roof,grass,paper][n%3])
+      else rect(u,v,4,9,n%3?grass:leaf)
+     }
+    }
+    rect(147,24,46,26,ink);rect(149,26,42,22,sea)
+    disk(173,38,11,5,grass);disk(174,38,6,3,leaf)
+    rect(144,49,52,13,ink);rect(145,50,50,8,'#c88660')
+    rect(160,50,20,7,paper);rect(169,50,2,7,'#9e5e48')
+    rect(159,157,22,10,paper)
+    return
+   }
+   for(let y=0;y<180;y++)for(let x=0;x<340;x++){
+    const d=Math.hypot((x-170)/162,(y-90)/84)+.02*Math.sin(y*.34+x*.08)+.022*Math.cos(x*.19)
+    if(d<1.17)rect(x,y,1,1,d<.92?grass:d<.98?'#ffce7f':d<1?'#fff0c6':d<1.035?'#bdfff4':'#63e0db73')
+   }
+   for(let y=1;y<8;y++)for(let x=1;x<16;x++){
+    if(!map.floor(x,y))continue
+    const u=x*20,v=y*20
+    if(x===8||y===5||map.points.slice(0,2).some(([a,b])=>x===a&&y>=b&&y<5)){
+     rect(u,v,20,20,grass);rect(u,v,20,20,'#ffda969e')
+    }else{
+     rect(u,v,20,20,grass)
+     for(let k=0;k<6;k++)rect(u+(k*9+x+y)%18,v+(y+k*7+x*k)%18,2,1,k%2?'#36384d2a':'#fffbb467')
+    }
+   }
+   for(let j=0;j<10;j++){
+    rect(155,143+j*4,30,4,ink);rect(156,143+j*4,28,3,'#e4a35f')
+   }
+   const [a,b]=map.points
+   for(const [x,y] of [[a[0]*20+10,132],[b[0]*20+10,132],[37,77],[303,89],[136,36],[204,36]]){
+    if([1,5,6,10].includes(i)){
+     disk(x,y,12,6,ink);disk(x-2,y-5,10,7,leaf);disk(x-5,y-8,6,3,grass)
+    }else tree(x,y,leaf,[2,4,8].includes(i)?1:0)
+   }
+   building(a[0]*20+10,a[1]*20+6,roof,0)
+   building(b[0]*20+10,b[1]*20+6,leaf,1)
+   // Regional landmarks at the final interaction point.
+   rect(166,16,8,32,ink);rect(168,16,4,32,paper)
+   disk(170,44,12,4,ink);disk(170,41,10,3,roof)
+   if(i===1){
+    for(let k=-1;k<=1;k++){rect(167+10*k,20,6,16,roof);rect(167+10*k,25,6,5,paper)}
+   }else if(i===10||i===5){
+    disk(170,22,11,11,ink);disk(170,22,9,9,roof)
+    rect(169,15,2,8,paper);rect(170,21,6,2,paper)
+   }else if(i===4||i===7){
+    for(let k=0;k<18;k++)rect(171,11+k,18-k,1,k<13?roof:paper)
+   }else{
+    rect(160,18,20,14,ink);rect(161,19,18,11,roof)
+    rect(164,21,12,2,paper);rect(169,26,2,2,paper)
+   }
+  }
+  function challenge(i,moves,t){
+   const [sea,grass,leaf,roof]=regions[i].palette
+   const {progress,won}=solve(i,moves)
+   rect(0,0,340,180,'#0e1936ab')
+   rect(32,31,276,118,ink);rect(34,33,272,114,paper)
+   rect(36,35,268,110,sea)
+   const gold='#ffcf69'
+   for(let j=0;j<3;j++){
+    const x=98+j*72,y=84,k=Number(moves[j]),set=j<progress
+    rect(x-27,126,54,5,ink);rect(x-26,127,52,2,set?(won?'#7fface':gold):leaf)
+    if(i===1){
+     const v=y+Math.round(Math.sin(t*2+j)*3)
+     rect(x-26,v+14,52,2,'#8ee4e7');rect(x-13,v+18,30,1,paper)
+     disk(x,v+10,13,5,ink);disk(x,v+8,12,4,roof)
+     rect(x-5,v-17,10,25,'#e05443');rect(x-5,v-6,10,7,paper)
+     rect(x-7,v-22,14,8,ink);rect(x-5,v-20,10,4,set?gold:grass)
+     if(set)for(let a=1;a<23;a++){
+      const u=Math.floor(a/5)
+      if(k===0)rect(x-u,v-18+a,2*u+1,1,gold)
+      else rect(x+(k===1?a:-a),v-18-u,1,2*u+1,gold)
+     }
+    }else if(i===2||i===7){
+     rect(x-30,y+19,60,6,leaf)
+     const h=i===2?[2,3,5][k]:[3,5,1][j]
+     if(set)for(let a=0;a<h;a++){
+      rect(x-23,y+10-a*10,46,10,ink)
+      rect(x-22,y+11-a*10,44,8,a%2?roof:'#ffbe77')
+      rect(x-19,y+14-a*10,38,1,ink)
+     }
+    }else if(i===4){
+     const h=set?[1,2,-2][k]*10:0
+     rect(x,y-h,1,30+h,paper)
+     for(let a=-13;a<=13;a++){
+      const w=13-Math.abs(a)
+      rect(x-w,y+a-h,w+1,1,set?roof:leaf);rect(x,y+a-h,w+1,1,paper)
+     }
+    }else if(i===5||i===6){
+     rect(x-22,y-24,44,50,ink)
+     const height=set?(i===5?[9,43,22]:[11,44,32])[k]:4
+     rect(x-20,y+24-height,40,height,i===5?'#49b9d4':grass)
+     for(let a=-18;a<=18;a+=6)rect(x-20,y+a,6,1,paper)
+    }else if(i===3||i===9||i===8){
+     const v=y+Math.round(Math.sin(t*2+j)*3)
+     const col=set?gold:leaf
+     for(let a=0;a<10;a++)rect(x-26+a,v-10+a,1,21-2*a,col)
+     disk(x,v,19,12,col);disk(x+2,v+6,14,5,paper);rect(x+9,v-4,4,4,ink)
+     if(i===8){disk(x+11,v-7,10,9,col);rect(x+9,v-9,3,4,ink);rect(x+18,v-5,9,3,gold)}
+     if(i===9)for(let a=-1;a<=1;a++)rect(x+5+a*4,v-24,2,9,paper)
+     if(i===3)for(let a=0;a<3;a++)disk(x+19-a*3,v-14-a*7,2,2,paper)
+    }else if(i===10){
+     disk(x,y,25,25,ink);disk(x,y,22,22,leaf)
+     for(let a=0;a<12;a++)disk(x+18*Math.sin(a*Math.PI/6),y-18*Math.cos(a*Math.PI/6),1,1,paper)
+     if(set)for(let a=0;a<17;a++)rect(x+a*Math.sin([ -2,3,4 ][k]*Math.PI/6),y-a*Math.cos([-2,3,4][k]*Math.PI/6),2,2,gold)
+    }else{
+     rect(x-23,y-15,46,30,ink);rect(x-22,y-14,44,28,set?paper:leaf)
+     for(let a=0;a<22;a++)rect(x-22+a*2,y-11+Math.abs(11-Math.abs(a-11)),2,2,ink)
+     disk(x,y+2,5,5,set?roof:ink)
+    }
+   }
+  }
+  return {backdrop,person,disk,rect,challenge}
+ }
+
+ return function exploreIsland(index,done,camp=null,checkpoint=()=>{}){
+  const r=regions[index]
+  if(!Number.isInteger(index)||!r||typeof done!=='function')throw new TypeError('Invalid expedition')
+  if(document.querySelector('dialog.expedition'))return
+  keys.clear();path=[];target=-1
+  const d=document.createElement('dialog')
+  d.className='expedition'
+  d.setAttribute('aria-label',r.name+'探索')
+  d.innerHTML=`<style>
+   .expedition{width:min(95vw,920px);max-height:96dvh;padding:clamp(8px,2vw,20px);border:2px solid #719eaa;background:linear-gradient(155deg,#1d4853,#102636);color:#fff5d4;border-radius:16px;box-shadow:0 12px 60px #04192999;font-size:16px;line-height:1.55}
+   .expedition::backdrop{background:#061a2ae6}
+   .expedition .heading,.expedition .actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+   .expedition .heading{justify-content:space-between;margin-bottom:8px}
+   .expedition canvas{display:block;position:static;width:100%;height:auto;aspect-ratio:340/180;border-radius:8px;touch-action:manipulation}
+   .expedition button{min-height:44px;min-width:44px;padding:6px 12px;border:1px solid #7fafa8;border-radius:8px;font-size:15px}
+   .expedition .actions button{flex:1}
+   .expedition button:disabled{opacity:.65;cursor:progress}
+   .expedition button.first,.expedition button:hover,.expedition button:focus-visible{background:#ffda87;color:#382932}
+   .expedition button:focus-visible{outline:3px solid white;outline-offset:1px}
+   .expedition .notice{margin:8px 0;color:#213945;border-radius:8px;background:#fbe9bd;padding:10px;white-space:pre-line}
+   .expedition small{display:block;margin-top:8px;color:#b8ded5}
+   @media(min-aspect-ratio:3/2) and (max-height:650px){
+    .expedition .deck{display:grid;grid-template-columns:56% 1fr;gap:10px}
+    .expedition .notice{margin-top:0}
+   }
+   dialog.expedition[open]{display:flex;flex-direction:column;justify-content:safe center;align-items:center;position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:clamp(8px,2vw,28px);border:0;border-radius:0;background:radial-gradient(ellipse at 50% 35%,#296578,#0b2432 78%);overflow:auto}
+   .expedition .heading,.expedition .deck{width:min(100%,max(620px,calc((100dvh - 250px)*1.88)));flex-shrink:0}
+   .expedition .heading strong{color:#ffe6a8;font-size:clamp(18px,2vw,26px)}
+   .expedition .deck canvas{box-shadow:0 4px 0 #031a2580,inset 0 0 0 2px #92e7dd}
+   .expedition .actions button{white-space:normal}
+   @media(max-width:500px){.expedition .heading,.expedition .deck{width:100%}.expedition .notice{margin:18px 0}.expedition .actions button{padding:6px 7px}}
+   @media(min-aspect-ratio:3/2) and (max-height:650px){.expedition .deck,.expedition .heading{width:100%}.expedition .deck{align-items:center}}
+  </style>
+  <div class="heading"><strong></strong><button type="button">回港</button></div>
+  <div class="deck"><canvas width="340" height="180" aria-label="探索地圖"></canvas>
+  <div><div class="notice" role="status"></div><div class="actions"></div>
+  <small>點地圖或選目的地　方向鍵移動 · E 互動 · Esc 返回</small></div></div>`
+  document.body.append(d)
+  const view=d.querySelector('canvas'),ctx=view.getContext('2d')
+  const base=document.createElement('canvas')
+  base.width=340;base.height=180
+  const art=painter(ctx),staticArt=painter(base.getContext('2d'))
+  const actions=d.querySelector('.actions'),notice=d.querySelector('.notice')
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  const flags=camp?.[2]||0
+  const visited=[!!(flags&1),!!(flags&2)]
+  let map,room=0,pos,steps=[],goal=-1,task=false,moves='',won=false,finished=false,frameId,last=0
+  const equal=(a,b)=>a[0]===b[0]&&a[1]===b[1]
+  const point=()=>map.points.findIndex(p=>equal(pos,p))
+  function finish(){
+   if(finished)return
+   finished=true
+   cancelAnimationFrame(frameId)
+   d.close();d.remove()
+   done(won)
+  }
+  function action(label,fn,primary=false){
+   const button=document.createElement('button')
+   button.textContent=label
+   if(primary)button.className='first'
+   button.onclick=fn
+   actions.append(button)
+  }
+  function open(next,at){
+   room=next;map=stops(index,room);pos=at||map.start;steps=[];goal=-1
+   staticArt.backdrop(map,index,room)
+   controls()
+  }
+  function leaveRoom(){open(0,stops(index,0).points[room-1])}
+  function controls(message=''){
+   if(!won)checkpoint([index,room,Number(visited[0])+Number(visited[1])*2,task&&moves.length<3?moves:''])
+   d.querySelector('strong').textContent=r.name+'　/　'+(room?r.rooms[room-1]:r.task)
+   actions.replaceChildren()
+   if(won){
+    notice.textContent='✦  '+r.result
+    action('完成探索，回港',finish,true)
+   }else if(task){
+    const {status}=solve(index,moves)
+    notice.textContent=r.clue+' '+r.hint+'\n'+status+(moves.length===3?'　未成功，再試一次。':'')
+    if(moves.length<3)r.symbols.forEach((label,k)=>action(label,()=>{
+     moves+=k
+     won=solve(index,moves).won
+     controls()
+    }))
+    action('重來',()=>{moves='';controls()})
+    action('回地圖',()=>{task=false;controls()})
+   }else if(room){
+    const found=visited[room-1]
+    notice.textContent=found?(room===1?r.clue:r.tool+'。'+r.hint):'走到桌前，調查發光的地方。'
+    if(!found)action(room===1?'查看線索':'取得工具',()=>walk(0),true)
+    action('走出'+r.rooms[room-1],()=>walk(1),found)
+   }else{
+    const next=visited.findIndex(v=>!v)
+    notice.textContent=message||(next<0?'已備齊線索與工具，前往北側的標記。':'先調查兩棟屋子，再前往北側的標記。')
+    r.rooms.forEach((name,j)=>action((visited[j]?'✓ ':'')+name,()=>walk(j),j===next))
+    action(r.task,()=>walk(2),next<0)
+   }
+   actions.querySelector('button').focus({preventScroll:true})
+  }
+  function interact(j){
+   if(j<0||task||won)return
+   if(room){
+    if(j===1)leaveRoom()
+    else{visited[room-1]=true;controls()}
+   }else if(j<2)open(j+1)
+   else if(!visited.every(Boolean))controls('你還需要兩棟屋子裡的線索和工具。')
+   else{task=true;controls()}
+  }
+  function busy(enabled){
+   for(const button of actions.children)button.disabled=enabled
+  }
+  function walk(j,end=map.points[j]){
+   if(task||won)return
+   steps=pathfind(map,pos,end);goal=j;busy(steps.length>0&&j>=0)
+   if(!steps.length&&j>=0&&equal(pos,end))interact(j)
+  }
+  function back(){
+   if(won)finish()
+   else if(task){task=false;controls()}
+   else if(room)leaveRoom()
+   else finish()
+  }
+  d.querySelector('button').onclick=finish
+  d.oncancel=e=>{e.preventDefault();back()}
+  d.onclose=finish
+  d.onkeydown=e=>{
+   e.stopPropagation()
+   const k=e.key.toLowerCase()
+   if(k==='escape'){e.preventDefault();if(!e.repeat)back();return}
+   if(task||won)return
+   if(k==='e'){
+    if(!e.repeat)interact(point())
+    return
+   }
+   const delta=new Map([['arrowup',[0,-1]],['arrowdown',[0,1]],['arrowleft',[-1,0]],['arrowright',[1,0]],
+    ['w',[0,-1]],['s',[0,1]],['a',[-1,0]],['d',[1,0]]]).get(k)
+   if(delta){
+    e.preventDefault();steps=[];goal=-1;busy(false)
+    const next=[pos[0]+delta[0],pos[1]+delta[1]]
+    if(map.floor(...next))pos=next
+   }
+  }
+  d.onkeyup=e=>e.stopPropagation()
+  view.onclick=e=>{
+   const b=view.getBoundingClientRect()
+   const x=(e.clientX-b.left)/b.width*17,y=(e.clientY-b.top)/b.height*9
+   const j=map.points.findIndex(([u,v])=>Math.abs(x-u-.5)<1.3&&y>v-1.9&&y<v+1.2)
+   if(j>=0)walk(j)
+   else walk(-1,[Math.floor(x),Math.floor(y)])
+  }
+  function render(ms){
+   if(finished)return
+   const dt=reduced?16:94
+   if(ms-last>=dt&&steps.length){
+    pos=steps.shift()
+    if(!steps.length){const dest=goal;goal=-1;busy(false);interact(dest)}
+    last=ms
+   }
+   if(!steps.length)last=ms
+   ctx.drawImage(base,0,0)
+   const t=reduced?0:ms/1000
+   if(!room)for(let n=0;n<30;n++){
+    const x=(n*43+t*7)%340,y=n%2?9+n%8:169+n%7
+    if(Math.abs(x-170)>92)art.rect(x,y,3+n%5,1,'#ffffda91')
+   }
+   map.points.forEach(([x,y],n)=>{
+    const lit=room?n===0&&!visited[room-1]:n<2?!visited[n]:visited.every(Boolean)
+    if(!lit||won)return
+    const u=x*20+10,v=y*20+7+Math.round(Math.sin(t*4)*2)
+    art.disk(u,v,6,6,'#3c3844')
+    art.rect(u-1,v-4,2,5,'#ffdf76');art.rect(u-1,v+2,2,2,'#ffdf76')
+   })
+   for(const [x,y] of steps)art.disk(x*20+10,y*20+14,2,2,'#fffcd0')
+   let [x,y]=pos
+   if(steps.length&&!reduced){
+    const f=Math.min(1,(ms-last)/dt)
+    x+=(steps[0][0]-x)*f;y+=(steps[0][1]-y)*f
+   }
+   art.person(x*20+10,y*20+16,steps.length?t*20:0)
+   if(task)art.challenge(index,moves,t)
+   frameId=requestAnimationFrame(render)
+  }
+  d.showModal()
+  if(camp?.[3]){task=true;moves=camp[3]}
+  open(camp?.[1]||0)
+  render(performance.now())
+ }
+})()
+
+</script><script>
+'use strict'
+// Keep slots independent. Never import over occupied slots.
+let slot=1,rev=0,lastRaw=null,arch=Arch.start(Home)
+try{slot=Number(localStorage.getItem('echo.selected'))||1}catch{}
+if(!Number.isSafeInteger(slot)||slot<1)slot=1
+const slotKey=n=>'echo.tide.'+n
+const saveKey=slotKey(slot),backupKey=saveKey+'.previous'
+const decode=raw=>Arch.read(raw,Tide,Home)
+function newer(raw){
+ try{return JSON.parse(raw)?.version>5}catch{return false}
+}
+// A failed browser transaction must never delete or replace the synchronous rescue copy.
+const VoyageVault=(()=>{
+ const enabled=/^https?:$/.test(location.protocol)
+ let opening,queue=Promise.resolve()
+ function open(){
+  if(!opening)opening=new Promise((resolve,reject)=>{
+   const op=indexedDB.open('EchoVillage.Tide',1)
+   op.onupgradeneeded=()=>op.result.createObjectStore('slots')
+   op.onerror=()=>reject(op.error)
+   op.onblocked=()=>reject(Error('database blocked'))
+   op.onsuccess=()=>{op.result.onversionchange=()=>{op.result.close();opening=null};resolve(op.result)}
+  })
+  return opening
+ }
+ async function transaction(n,raw){
+  const db=await open()
+  return new Promise((resolve,reject)=>{
+   const tx=db.transaction('slots',raw?'readwrite':'readonly')
+   const table=tx.objectStore('slots'),query=table.get(n)
+   let result=null
+   tx.onabort=()=>reject(tx.error||Error('invalid backup'))
+   tx.oncomplete=()=>resolve(result)
+   query.onsuccess=()=>{
+    const old=query.result
+    result=old?.current
+    if(!raw||result===raw)return
+    if(!decode(raw)||newer(result)||localStorage.getItem(slotKey(n))!==raw){tx.abort();return}
+    const before=decode(result)
+    if(before&&before.rev>=decode(raw).rev){tx.abort();return}
+    table.put({current:raw,previous:before?result:old?.previous},n)
+    const check=table.get(n)
+    check.onsuccess=()=>{if(check.result.current!==raw)tx.abort();else result=raw}
+   }
+  })
+ }
+ function record(n,raw){
+  if(!enabled)return
+  queue=queue.then(()=>{
+   if(localStorage.getItem(slotKey(n))===raw)return transaction(n,raw)
+  }).catch(()=>{
+   opening=null
+   if(n===slot)statusMessage('本機進度已留存，網站備份未更新。請下載存檔。')
+  })
+ }
+ async function latest(n){await queue;return transaction(n)}
+ return {enabled,record,latest}
+})()
+async function rescueBrowser(){
+ try{
+  const raw=await VoyageVault.latest(slot)
+  if(!decode(raw))return panel('無可用網站備份','可試用上一代或下載磁碟原文。')
+  panel('網站備份 · 槽 '+slot,describe(decode(raw)),[['另存到空槽',()=>previewImport(raw)],['下載備份',()=>downloadVoyage(raw)]])
+ }catch{panel('無法存取網站備份','請先下載本機進度。')}
+}
+function loadVoyage(){
+ try{
+  lastRaw=localStorage.getItem(saveKey)
+  let d=decode(lastRaw)
+  if(newer(lastRaw)){
+   locked=true;persistent=false;statusMessage('存檔版本較新，請用新版開啟。此處不會覆寫。');return
+  }
+  if(!d){
+   d=decode(localStorage.getItem(backupKey))
+   if(lastRaw!==null)localStorage.setItem(saveKey+'.damaged',lastRaw)
+   if(d)statusMessage('已載入上一份有效備份。')
+   else if(lastRaw!==null)statusMessage('未能讀取存檔，已另存原始資料。')
+  }
+  if(d){s=d.base;arch=d.arch;rev=d.rev}
+  if(decode(lastRaw))VoyageVault.record(slot,lastRaw)
+ }catch{persistent=false;statusMessage('無法儲存，進度僅保留在本頁。')}
+}
+function exportVoyage(){
+ return JSON.stringify({version:5,rev,base:s,arch})
+}
+function save(){
+ if(locked)return false
+ try{
+  const previous=localStorage.getItem(saveKey)
+  if(newer(previous)||newer(localStorage.getItem(backupKey))){
+   locked=true;persistent=false;statusMessage('存檔版本較新，已停止寫入。');return false
+  }
+  if(previous!==lastRaw){
+   persistent=false;statusMessage('另一分頁已變更進度。請匯出本頁後重新載入。');return false
+  }
+  const payload=JSON.stringify({version:5,rev:rev+1,base:s,arch})
+  if(!decode(payload))throw Error('invalid save')
+  if(decode(previous)){
+   if(JSON.parse(previous).version<5&&!localStorage.getItem(saveKey+'.legacy'))localStorage.setItem(saveKey+'.legacy',previous)
+   localStorage.setItem(backupKey,previous)
+  }
+  localStorage.setItem(saveKey,payload)
+  lastRaw=payload;rev++;VoyageVault.record(slot,payload);persistent=true;statusMessage('');return true
+ }catch{
+  persistent=false;statusMessage('無法存檔，請保留此頁並檢查儲存空間或權限。');return false
+ }
+}
+function commitVoyage(){
+ const ok=save();refresh();return ok
+}
+function downloadVoyage(raw){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}))
+ a.download='EchoVillage-'+slot+'-'+Date.now()+'.json'
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+}
+const describe=d=>'第 '+d.base.day+' 天 · 建設 '+d.base.built.filter(Boolean).length+'/3 · '+d.arch.unlocked+' 區'
+function previewImport(raw){
+ const data=decode(raw)
+ if(!data)return panel('未匯入','版本過新、內容不完整或檔案超過限制。原有存檔未變更。')
+ slots(data)
+}
+function slots(data=null){
+ try{
+  const choices=[]
+  const numbers=new Set([1,2,3,slot])
+  for(let i=0;i<localStorage.length;i++){
+   const match=/^echo\.tide\.([1-9]\d*)(?:\.|$)/.exec(localStorage.key(i))
+   if(match&&Number.isSafeInteger(+match[1]))numbers.add(+match[1])
+  }
+  const available=n=>n!==slot&&localStorage.getItem(slotKey(n))===null&&localStorage.getItem(slotKey(n)+'.previous')===null
+  if(data&&![...numbers].some(available)){
+   let next=4
+   while(numbers.has(next)||!available(next))next++
+   numbers.add(next)
+  }
+  for(const n of [...numbers].sort((a,b)=>a-b)){
+   const k=slotKey(n),old=localStorage.getItem(k),backup=localStorage.getItem(k+'.previous')
+   const d=decode(old),empty=old===null&&backup===null
+   if(data&&(!empty||n===slot))continue
+   const label='槽 '+n+'　'+(data?'另存於此':d?describe(d):empty?'空白': '待救援')
+   choices.push([label,()=>{
+    if(n===slot)return slots()
+    panel('切換到存檔 '+n,'目前進度會保留。'+(data?'將建立獨立副本。':'請確認已存檔。'),[['確認切換',()=>{
+     try{
+      if(data){
+       if(localStorage.getItem(k)!==null||localStorage.getItem(k+'.previous')!==null)return slots(data)
+       localStorage.setItem(k,JSON.stringify(data))
+      }
+      localStorage.setItem('echo.selected',String(n));location.reload()
+     }catch{panel('無法切換','請檢查儲存空間與權限。')}
+    }]],'取消')
+   }])
+  }
+  if(data)return panel('匯入預覽',describe(data)+(choices.length?'\n請選擇空槽。':'\n沒有其他空槽。請先匯出備份。'),choices,'取消')
+  if(VoyageVault.enabled)choices.push(['查看網站備份',rescueBrowser])
+  for(const [suffix,name] of [['.previous','上一代'],['.legacy','升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
+   const raw=localStorage.getItem(saveKey+suffix)
+   if(raw!==null)choices.push(['下載'+name,()=>downloadVoyage(raw)])
+  }
+  panel('存檔管理 · 槽 '+slot,'匯出可帶到另一台裝置。匯入僅寫入其他空槽。',choices.concat([['匯出目前進度',()=>downloadVoyage(exportVoyage())],['匯入檔案',pickFile]]))
+ }catch{panel('儲存權限不足','請先下載本頁的進度。',[['匯出目前進度',()=>downloadVoyage(exportVoyage())]])}
+}
+function pickFile(){
+ const input=document.createElement('input');input.type='file';input.accept='.json'
+ input.onchange=async()=>{
+  const file=input.files[0]
+  try{if(file)previewImport(file.size>262144?'':await file.text())}
+  catch{panel('無法讀取','請確認檔案可存取。')}
+ }
+ input.click()
+}
+
+</script><script>
+'use strict'
+const Letters=(()=>{
+ const {islands,people,group,has,can}=Arch
+ const partners=['獨航','阿湊 · 穿霧','溫岑 · 加急','織夏 · 救援']
+ const guilds=['郵務局','商船社','護潮會','記錄館']
+ const builds='郵筒碼頭 防霧浮橋 林間棧道 育魚池 風向塔 水閘 鹽渠 貨運吊臂 樹冠吊橋 水聽器 校時燈 記憶牆'.split(' ')
+ const tasks='尋回門牌 校準航標 拼合松木 追蹤海馬 借風送信 調節水位 疏通鹽田 配重靠岸 修補樹道 靜帆觀鯨 星盤校時 解讀電碼'.split(' ')
+ const season=()=>Math.floor((s.day-1)/28)%4
+ const weather=()=>['晴朗','海霧','東風','陣雨','晴朗','晴朗','西風'][(s.day*3+4)%7]
+ const stamp=()=>['花船','夜潛','豐收宴','冬燈會'][season()]
+ const left=()=>3-(arch.lastDay===s.day?arch.trips:0)
+ function hub(){
+  if(s.end>=0)return festival()
+  const text='春夏秋冬'[season()]+'季 '+((s.day-1)%28+1)+' 日  ·  '+weather()+'  ·  '+(s.day%2?'退潮':'漲潮')+
+   '  ·  '+arch.home.coins+' 貝幣\n'+(!has(arch,1)?'溫岑來信　「這只郵袋在海上漂了二十年。來霧笛礁找我，好嗎？」':
+    Arch.outcome(arch)||'海圖已展開 '+arch.unlocked+' 區。替居民完成心願，讓他們的故事留在島上。')
+  const resume=arch.camp?[['繼續探索 · '+islands[arch.camp[0]],()=>port(arch.camp[0])]]:[]
+  panel('群島來信　✦　回聲郵局',text,[...resume,['航海圖　'+left()+'／3',chart],['郵袋與貿易',post],['家園與工坊',()=>Home.open()],['居民通訊錄',directory],['年鑑與議會',book],['季節與保育',nature],['好友與共航',()=>onlineMenu()],['存檔管理',()=>slots()]])
+ }
+ function chart(){
+  const choices=[]
+  islands.forEach((n,i)=>{if(can(arch,i))choices.push([(has(arch,i)?'✓ ':'◇ ')+n,()=>port(i)])})
+  const clue=!has(arch,1)?'先去霧笛礁，收集航標拓印。':!can(arch,5)?'松脂島、珊瑚灣、風箏丘任兩區調查完成後可進沉鐘城。':!has(arch,5)?'前往沉鐘城，核對失蹤郵船的最後一筆簽收。':'外海三線　白鹽港、琥珀林、極光臺各有一條航路。'
+  panel('潮汐航圖　·　'+left()+' 趟',clue+'\n近海一格，遠洋兩格。回聲港與中途折返免費。',choices.concat([['回郵局',hub]]))
+  drawChart()
+ }
+ function drawChart(){
+  const frame=$('chartView')
+  frame.hidden=false
+  frame.parentElement.dataset.mode='chart'
+  const small=innerWidth<550
+  const coords=small?[[58,49],[180,49],[302,49],[58,134],[180,134],[302,134],[58,219],[58,304],[180,219],[180,304],[302,219],[302,304]]:
+   [[79,139],[69,42],[191,55],[185,222],[75,226],[245,137],[379,50],[539,45],[405,136],[549,141],[370,221],[526,230]]
+  const links=[[0,1],[1,2],[1,3],[1,4],[2,5],[3,5],[4,5],[5,6],[5,8],[5,10],[6,7],[8,9],[10,11]]
+  const colors=['#9cce66','#8499be','#4eae85','#48d3cb','#f2a452','#8193bf','#f8e9bc','#db7852','#cb8c43','#51b4c7','#a495ea','#ddabb3']
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(small?'360 352':'620 278')+'" aria-label="群島航線"><defs><pattern id="waves" width="46" height="22" patternUnits="userSpaceOnUse"><path d="M4 7l5 2 5-2 5 2 5-2" fill="none" stroke="#80d6cb" opacity=".25"/></pattern></defs><rect width="100%" height="100%" fill="url(#waves)"/>'
+  for(const [a,b] of links)svg+='<path d="M'+coords[a]+'L'+coords[b]+'" stroke="'+(can(arch,b)?'#ffd385':'#87afbf')+'" stroke-dasharray="5 5" stroke-width="2"/>'
+  coords.forEach(([x,y],i)=>{
+   const open=can(arch,i)
+   svg+='<g transform="translate('+x+' '+y+')" '+(open?'tabindex="0" role="link" aria-label="航向'+islands[i]+'"':'opacity=".62"')+'><path class="shore" d="M-39 3l7-10 14-3 8-10 15 3 8-4 17 11 9 13-10 10-31 4-27-4Z" fill="'+(open?colors[i]:'#42687b')+'" stroke="'+(open?'#ffe3a4':'#789cab')+'" stroke-width="3"/><path d="M-9 2v-15h18V2Z" fill="#fff1cd"/><path d="M-14-12l14-11 14 11Z" fill="'+(open?'#e86340':'#8298a5')+'"/><path d="M-2 2v-9h5v9Z" fill="#643f45"/><rect x="-47" y="10" width="94" height="24" rx="6" fill="#082f41"/><text y="28" font-size="16" text-anchor="middle" font-weight="bold" fill="#fff5d9">'+(has(arch,i)?'✓ ':open?'':'· ')+islands[i]+'</text></g>'
+  })
+  frame.innerHTML=svg+'</svg>'
+  frame.querySelectorAll('g').forEach((node,i)=>{
+   if(!can(arch,i))return
+   node.onclick=()=>port(i)
+   node.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();port(i)}}
+  })
+ }
+ function port(i){
+  const title=islands[i],done=has(arch,i),choices=[]
+  const festivalIsland=[0,3,2,1][season()]
+  let text=tasks[i]+(done?'　✓ 已蓋章':'　·　首通可得 20 貝幣')+'\n'
+  if(i===festivalIsland)text+='本季活動「'+stamp()+'」完成調查可收錄紀念章。\n'
+  const journey=Arch.route(arch,i,s.day)
+  if(i){
+   text+='航程 '+journey.cost+' 格　'+journey.event+'　'+partners[arch.partner]+'\n'
+   if(s.built[1])choices.push(['更換旅伴',()=>panel('同行名單','旅伴能在特定情境協助航行。',partners.map((name,k)=>[name,()=>{arch.partner=k;commitVoyage();port(i)}]))])
+   else text+='和阿湊造好雙帆漁船可邀旅伴。\n'
+  }
+  if(arch.camp&&arch.camp[0]!==i){
+   text+='另一個島上有未完成的探索，離開會放棄當次解謎進度。\n'
+   choices.push(['繼續原來航程',()=>port(arch.camp[0])],['放棄舊線索',()=>{arch.camp=null;commitVoyage();port(i)}])
+  }else if(journey.allowed)choices.push(['登岸探索',()=>exploreIsland(i,won=>{
+   if(!won)return port(i)
+   arch.camp=null
+   if(i){arch.trips=3-left()+journey.cost;arch.lastDay=s.day}
+   const fresh=Arch.visit(arch,i)
+   const pay=fresh?20:0
+   if(i===festivalIsland)arch.festivals|=1<<season()
+   const delivery=arch.job===i
+   if(delivery){arch.sent++;arch.job=-1}
+   const escort=i&&s.built[1]?arch.partner:0
+   const salvage=journey.event==='漂木'&&s.bag[2]<1e10
+   if(salvage)s.bag[2]++
+   const aid=journey.event==='求救'?(escort===3?15:5):journey.event==='霧障'&&(escort===1||s.mail.includes(1))?8:0
+   const earned=pay+(delivery?(escort===2?25:20):0)+aid
+   const credited=Math.min(1e12-arch.home.coins,earned)
+   arch.home.coins+=credited
+   const freight=Arch.freight(arch,s,'deliver',i)||0
+   arch.home.coins+=freight
+   const bonus=credited+freight
+   const notice=(credited<earned?' 錢包已滿。':'')+(arch.cargo?.[1]===i?' 運費無法全額入帳，貨物已留艙。':'')
+   const skill=[5,4,2,5,4,5,6,6,7,7,8,8][i]
+   arch.home.xp[skill]=Math.min(1e9,arch.home.xp[skill]+(fresh?30:5))
+   if(!commitVoyage())return panel('暫存於本頁','儲存失敗，請先下載目前進度。',[['存檔管理',()=>slots()]])
+   const result=i===5?'那艘船從未失約。最後一批乘客，是整座城的居民。三條外海航路已開放。':i===1?'濕透的郵袋裡夾著船單。阿湊正在等你選擇要打撈的貨物。':'郵戳已收入年鑑。'
+   panel(title+'　·　回港',result+notice+(salvage?' 漂木 +1':'')+(aid&&credited===earned?' 海上協助 +'+aid:'')+'\n本趟入帳 '+bonus+' 貝幣。',[[i===1?'查看失物':'拜訪居民',i===1?voyage:()=>port(i)],['航海圖',chart]])
+  },arch.camp?.[0]===i?arch.camp:null,next=>{
+   if(JSON.stringify(arch.camp)!==JSON.stringify(next)){arch.camp=next;save()}
+  })])
+  else text+='今日剩餘航程不足。回紅屋睡一晚再來。\n'
+  if(i===1)choices.push(['失物與船單',voyage])
+  if(done){
+   people.forEach(([n],j)=>{if(group(j)===i)choices.push([n+' '+(arch.stories[j]%4)+'/3',()=>letter(j)])})
+   if(arch.projects&(1<<i)){
+    text+=builds[i]+' 已完工，成為回郵站。\n'
+    if(arch.job===i&&arch.stampDay!==s.day)choices.push(['委託轉交 · 10 貝幣',()=>{
+     arch.sent++;arch.job=-1;arch.home.coins+=10;arch.stampDay=s.day;commitVoyage();post()
+    }])
+   }
+   else if(s.bag[2])choices.push(['建'+builds[i]+' · 松木 1',()=>{s.bag[2]--;arch.projects|=1<<i;commitVoyage();port(i)}])
+   else text+='備好一份松木可建'+builds[i]+'。\n'
+   if([7,9,11].includes(i)){
+    const k=(i-7)/2
+    Arch.policy[k].forEach((v,j)=>choices.push(['提案 · '+v,()=>{if(!Arch.vote(arch,s.day,k,j))return panel('議會休會','每條航線每季投票一次。下一季可以再議。')
+     commitVoyage();book()}]))
+   }
+  }
+  panel(title,text,choices.concat([['回航圖',chart]]))
+ }
+ function directory(){
+  const options=[]
+  people.forEach(([name],i)=>{
+   const zone=group(i)
+   if(has(arch,zone))options.push([name+'　'+Arch.schedule(i,shift(),weather()),()=>letter(i)])
+  })
+  panel('居民通訊錄','走訪各島完成第一次探索，就會收到當地居民的來信。\n已認識 '+options.length+'／24 位 · '+weather(),options.concat([['航海圖',chart]]))
+ }
+ function portrait(i){
+  const canvas=$('portrait'),g=canvas.getContext('2d')
+  canvas.hidden=false
+  const rect=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h)}
+  const tone=['#ffd1a2','#edb884','#cd875e','#f4c6a1'][i%4]
+  const dark='#27303f',coat=['#d75236','#3e77a2','#87477a','#197370','#99472a','#6b69aa'][i%6]
+  const hair=['#833722','#273348','#eee5d2','#4c3841','#443e44','#733a36'][i%6]
+  rect(0,0,40,42,['#9bddd0','#ffcf86','#a2c9dc','#f6b99a'][group(i)%4])
+  for(let k=0;k<18;k++)rect((k*11+i*3)%40,(k*17)%42,2,1,'#fff5cd77')
+  rect(5,31,30,11,dark);rect(7,33,26,9,coat);rect(15,33,10,3,'#fff3d9')
+  rect(8,9,24,23,dark);rect(10,12,20,18,tone)
+  rect(10,8,20,8,hair);rect(8,11,4,12+i%4,hair);rect(28,11,4,10+(i%3)*4,hair)
+  rect(13+i%7,15,5,4,hair)
+  for(const x of [14,24]){rect(x,20,3,5,dark);rect(x,20,1,2,'white');rect(x-2,25,5,2,'#e68164')}
+  rect(18,27,5,1,'#923f3a')
+  if(i%4===2){rect(13,3,14,6,dark);rect(14,4,12,6,hair)}
+  if(i%4===1){rect(8,6,24,7,coat);rect(5,11,30,3,dark);rect(18,7,4,4,'#ffda79')}
+  if(i%4===0){rect(26,10,7,4,'#ffec99');rect(28,8,3,8,'#fff2bc');rect(28,11,3,3,'#d35a33')}
+ }
+ function letter(i){
+  const row=people[i],stage=arch.stories[i],step=stage%4,b=stage>>2
+  const advance=j=>{if(Arch.story(arch,i,j)){if(step===2)arch.home.coins+=15;commitVoyage()}letter(i)}
+  const text=['「'+['我把每一筆都抄過，唯獨這件事對不上。','我想今天就出發。你願意陪我走一趟嗎？','如果把兩張舊照片疊在一起，會看到什麼呢？','這封信先別給別人看。等我查清楚再說。','說不定還來得及！一起想個辦法吧。','我在這裡等了很久。現在換你聽聽這段故事。'][i%6]+'」','「我想過兩條路。你覺得呢？」','「我們約好要'+row[2+b]+'。今天就動手吧。」',row[4+b]+'。\n這段回憶已收進年鑑。'][step]
+  const actions=[[['收下信件',()=>advance(0)]],[[row[2],()=>advance(0)],[row[3],()=>advance(1)]],[['履行承諾 · 15 貝幣',()=>advance(b)]],[]][step]
+  panel(row[0]+'　·　'+row[1],islands[group(i)]+' · '+Arch.schedule(i,shift(),weather())+'　'+['相遇','共事','約定','後日談'][step]+'\n'+text,actions.concat([['回'+islands[group(i)],()=>port(group(i))]]))
+  portrait(i)
+ }
+ function post(){
+  const actions=[]
+  let text='已寄 '+arch.sent+' 封  ·  指定地點完成探索可交件。\n'
+  if(arch.job>=0){
+   text+='收件地　'+islands[arch.job]+'\n'
+   actions.push(['前往投遞',()=>port(arch.job)],['取消信件',()=>{arch.job=-1;commitVoyage();post()}])
+  }else{
+   for(let i=1;i<12;i++)if(can(arch,i))actions.push([guilds[(i+s.day)%4]+' → '+islands[i],()=>{arch.job=i;commitVoyage();post()}])
+  }
+  if(arch.cargo){
+   const [item,dest,n]=arch.cargo
+   text+=things[item]+' × '+n+' 運往'+islands[dest]+'\n'
+   const update=(op,i)=>{
+    if(!Arch.freight(arch,s,op,i))return panel('貨艙未變更','請確認背包容量與可用航線。',[['返回',post]])
+    if(!commitVoyage())return panel('暫存於本頁','請先匯出進度。',[['存檔管理',()=>slots()]])
+    post()
+   }
+   actions.unshift(['改班',()=>panel('調度貨船','改往另一座已開放的遠洋港口，運費仍為 24 貝幣。',[
+    ...islands.flatMap((name,i)=>i>=6&&i!==dest&&can(arch,i)?[[name,()=>update('redirect',i)]]:[]),
+    ['維持原航線',post]
+   ])],['退回貨物',()=>update('cancel')])
+  }else if(has(arch,5))actions.unshift(['配貨出港',cargo])
+  if(arch.news&&s.day>arch.news[0]&&!arch.corrected){
+   text+=s.mail[0]?'診所缺藥，桑婆婆可以代收。':'稻生聽說你賣掉古鐘。阿湊的船單可以澄清。'
+   actions.unshift([s.mail[0]?'請桑婆婆代收':'出示船單',()=>{arch.corrected=true;commitVoyage();book()}])
+  }
+  panel('跨島郵務',text,actions.concat([['回郵局',hub]]))
+ }
+ function cargo(){
+  panel('運輸合約','每批兩份，抵達後結算 24 貝幣。取消可領回貨物。',things.flatMap((n,j)=>s.bag[j]<2?[]:[[n+' → '+islands[6+j*2],()=>{
+   if(Arch.freight(arch,s,'load',j))commitVoyage()
+   post()
+  }]]))
+ }
+ function nature(){
+  const seasonIndex=season(),zone=[0,3,2,1][seasonIndex]
+  const animals=['林鴞','月鯨','海馬'],habitat=[8,9,3],range=Arch.migration(s.day)
+  const text=['把紙花船送回舊址','到珊瑚灣拍夜潛照','拼好豐收宴的長桌','用東南東三盞燈送船回家'][seasonIndex]
+  const choices=[]
+  if(can(arch,zone))choices.push(['前往'+islands[zone],()=>port(zone)])
+  animals.forEach((animal,j)=>{
+   if(!has(arch,habitat[j]))return
+   choices.push([(arch.habitats&(1<<j)?'✓ ':'')+animal+' · '+islands[range[j]],()=>{
+    if(!has(arch,range[j]))return panel('追蹤遷徙',animal+' 已移居'+islands[range[j]]+'。先完成當地調查。',[[can(arch,range[j])?'前往調查':'查看航圖',()=>can(arch,range[j])?port(range[j]):chart()],['返回',nature]])
+    const scenarios=[
+     ['幼鳥停在樹根，親鳥還在上方呼喚。','留在遠處觀察','帶回旅店',0],
+     ['鯨群正穿過航線，水面浮出一道光。','開足馬力','降帆讓路',1],
+     ['海草上纏著一段斷線，海馬就在旁邊。','清理廢線','把海馬帶走',0]
+    ][j]
+    panel(animal+' · '+islands[range[j]],scenarios[0],scenarios.slice(1,3).map((label,k)=>[label,()=>{
+     if(k!==scenarios[3])return panel('再觀察一下','保持距離，試著讓牠留在原來的棲地。',[['返回',nature]],'')
+     if(!Arch.care(arch,s.day,j))return panel('護潮會','今日已巡護，明日再來。')
+     arch.home.xp[7]=Math.min(1e9,arch.home.xp[7]+20)
+     commitVoyage();panel('護潮會 · 自然照護 +20',animal+' 回到棲地。季節手冊多了一枚印記。')
+    }]))
+   }])
+  })
+  panel(stamp()+' · '+islands[zone],text+'。完成可得季節郵戳。\n在琥珀林、月鯨海與珊瑚灣調查後開放巡護。每日一次。\n已照護　'+(animals.filter((_,j)=>arch.habitats&(1<<j)).join('、')||'尚無'),choices.concat([['回郵局',hub]]))
+ }
+ function book(){
+  const text=[Arch.outcome(arch)||'外海三線有兩票即可結案，剩餘提案可日後補齊。',
+   ...arch.policy.map((v,k)=>v<0?'待議 · '+islands[7+2*k]:[
+    ['公共渡輪接回了末班船上的孩子。','紅帆埠的夜班工人接通了貨運專線。'],
+    ['漁場輪休，鯨群游回安靜的水道。','保育站的觀察員升起了藍旗。'],
+    ['文舟把同意署名的信件送進展館。','無名驛留下一排沒有署名的信箱。']
+   ][k][v]),
+   ...arch.history.slice(-6).map(([day,k,v])=>'第 '+day+' 天 · '+Arch.policy[k][v]),
+   arch.news?'船單紀錄 · '+(arch.news[1]?'優先取鐘':'先帶藥箱')+' · '+['阿湊親見','阿湊 → 桑婆婆','阿湊 → 桑婆婆 → 小禾'][Math.min(2,s.day-arch.news[0])]:'',
+   arch.corrected?(s.mail[0]?'桑婆婆簽收了草藥。':'稻生看過船單，收回了誤會。'):'',
+   ['花船','夜潛','豐收宴','冬燈會'].filter((_,i)=>arch.festivals&(1<<i)).join('　'),
+   ...people.map((r,i)=>arch.stories[i]%4===3?r[0]+'　'+r[4+(arch.stories[i]>>2)]:'')].filter(Boolean)
+  panel('村落年鑑',text.join('\n'),[['海圖',chart],['回郵局',hub]])
+ }
+ return {hub,chart,port,season,weather}
+})()
+
+</script><script>
+// Online play is explicitly enabled only by the same-origin harbor server.
+// Login credentials never enter game saves, query strings or local storage.
+const onlineMenu=(()=>{
+ let key='',me='',active='',serial=0
+ const icons=['☀ 日','☽ 月','★ 星']
+ function view(title,text,actions){
+  serial++
+  panel(title,text,actions)
+  $('body').style.overflowWrap='anywhere'
+  $('body').parentElement.style.maxHeight='90dvh'
+  $('body').parentElement.style.overflowY='auto'
+ }
+ function form(title,label,submit,secret=false){
+  const input=document.createElement('input')
+  input.type=secret?'password':'text'
+  input.maxLength=secret?64:12
+  input.placeholder=label
+  input.autocomplete='off'
+  input.setAttribute('aria-label',label)
+  input.style.cssText='font:inherit;width:100%;border:2px solid #327986;border-radius:6px;padding:.3em;user-select:text'
+  input.onkeydown=e=>{
+   e.stopPropagation()
+   if(e.key==='Enter'){e.preventDefault();closePanel();submit(input.value.trim())}
+   if(e.key==='Escape'){closePanel();menu()}
+  }
+  view(title,label,[['確認',()=>submit(input.value.trim())],['回大廳',menu]])
+  $('body').append(document.createElement('br'),input)
+  input.focus()
+ }
+ async function call(op,data,next,poll=false,auth=key){
+  if(!poll)view('港口電臺','正在連線…',[])
+  const ticket=serial
+  try{
+   const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth},
+    body:JSON.stringify({op,...data}),signal:AbortSignal.timeout(8000),redirect:'error',credentials:'omit'})
+   const result=await response.json()
+   if(ticket!==serial||$('shade').hidden)return
+   if(response.status===401){key='';active='';me=''}
+   if(!response.ok){
+    view('港口通知',result.error,[...(active?[['同步房間',sync]]:[]),['回大廳',menu]])
+    return
+   }
+   next(result)
+  }catch{
+   if(ticket===serial&&!$('shade').hidden)view('暫時離線','本機遊戲可以繼續。重新連線後先查閱雲端與房間狀態。',[
+    ...(active?[['同步房間',sync]]:[]),['重新連線',menu]])
+  }
+ }
+ function displayKey(title,message,value,label,done){
+  view(title,message,[[label,done]])
+  const box=document.createElement('input')
+  box.value=value;box.readOnly=true
+  box.style.cssText='width:100%;user-select:text;font:inherit'
+  box.setAttribute('aria-label',title)
+  box.onkeydown=e=>e.stopPropagation()
+  $('body').append(document.createElement('br'),box);box.select()
+ }
+ function credentials(){
+  displayKey('私人登入金鑰','請複製到私人密碼管理器。建議在帳號中另存一份復原碼。',key,'已保存，前往大廳',menu)
+ }
+ function recover(code){
+  const replacement=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('')
+  displayKey('新的登入金鑰','請先保存新金鑰。確認後舊金鑰與復原碼將一併失效。若回應中斷，先試用新金鑰登入。',replacement,'已保存，確認復原',()=>{
+   call('recover',{replacement},()=>{key=replacement;menu()},false,code)
+  })
+ }
+ function menu(){
+  if(!document.querySelector('meta[name="echo-harbor"]')){
+   view('港口電臺','目前是單機版。若有專案原始碼，請在專案根目錄執行 node server/harbor.cjs，再開啟 http://127.0.0.1:8787/。本機檔與網站間請用存檔匯出、匯入搬移。',[])
+   return
+  }
+  if(!key){
+   view('港口電臺','建立帳號將取得一組私人金鑰。只有主動備份或發布時才傳送村莊資料。',[
+    ['建立帳號',()=>call('register',{},r=>{key=r.token;credentials()})],
+    ['復原帳號',()=>form('復原帳號','貼上一次性復原碼',recover,true)],
+    ['金鑰登入',()=>form('私人登入','貼上私人金鑰',v=>{key=v;menu()},true)]])
+   return
+  }
+  call('profile',{},r=>{
+   me=r.id
+   view('港口電臺','好友碼 '+me+'　✉ '+r.pending.length+'　郵戳 '+r.stamps.length+'　回禮 '+r.gifts.length,[
+    ['雲端備份',()=>cloud(r)],['好友與家園',()=>friends(r)],['共航與港口',lobby],
+    ['紀念冊',()=>view('歸航紀念冊',r.stamps.map(a=>'✦ '+a.badge+'　'+a.code).join('\n')||'貢獻一盞燈並完成航程來取得郵戳。',[['回大廳',menu]])],
+    ['帳號',()=>view('帳號管理','請勿向他人透露登入金鑰。',[
+     ['產生復原碼',()=>view('更新復原碼','先前的復原碼會立即失效。',[
+      ['確認產生',()=>call('issueRecovery',{},x=>displayKey('一次性復原碼','請與登入金鑰分開保存。使用後需重新產生。',x.code,'已保存',menu))],['取消',menu]])],
+     ['查看金鑰',credentials],['登出',logout],['刪除帳號',()=>view('永久刪除？','將刪除帳號、連結、家園快照、雲端備份和紀念冊。',[['確認刪除',()=>call('delete',{},logout)]])]])]])
+  })
+ }
+ function logout(){key='';active='';me='';menu()}
+ function cloud(r){
+  view('雲端備份','目前版本 '+r.revision+'。備份將以目前進度取代此帳號的雲端檔。匯入前會先預覽。',[
+   ...(r.revision?[['預覽雲端檔',()=>call('cloud',{},x=>{closePanel();previewImport(x.raw)})]]:[]),
+   ['確認上傳',()=>call('backup',{revision:r.revision,raw:exportVoyage()},x=>view('備份成功','雲端版次 '+x.revision,[['回大廳',menu]]))],['回大廳',menu]])
+ }
+ function friends(r){
+  const link=(op,id)=>call(op,{id},menu)
+  const card=id=>view('好友 '+id,'互相邀請才能參觀。封鎖會移除彼此的好友關係。',[
+   ...(r.pending.includes(id)?[['接受',()=>link('invite',id)]]:[
+    ['唯讀參觀',()=>call('visit',{id},v=>view('第 '+v.day+' 天的港口',v.built.map((b,i)=>(b?'✓ ':'· ')+Tide.projects[i].name).join('\n'),[
+     ...(v.home?[['參觀家具',()=>Home.visit(v.home)]]:[]),['送一枚海星',()=>link('gift',id)]]))]]),
+   ['撤回關係',()=>link('revoke',id)],['封鎖',()=>link('block',id)],['檢舉',()=>link('report',id)]])
+  view('好友與家園','只分享日數、三項建設和家具位置。\n收到的海星 '+(r.gifts.join('、')||'尚無'),[
+   ['邀請好友',()=>form('邀請','貼上對方好友碼',id=>link('invite',id))],
+   ['發布目前快照',()=>call('publish',{day:s.day,built:s.built,home:Home.snapshot()},menu)],
+   ...(r.published?[['撤下快照',()=>call('unpublish',{},menu)]]:[]),
+   ...r.pending.map(id=>['✉ '+id,()=>card(id)]),...r.friends.map(id=>['⚑ '+id,()=>card(id)]),['回大廳',menu]])
+ }
+ function lobby(){
+  const create=port=>call('create',{port},x=>{active=x.code;sync()})
+  view('邀請房','燈滅之前　1–4 人，共同修復岸燈。\n萬帆歸港　8–12 人，辨旗、補給、投遞三回合。每人至少點亮一盞燈，完成後取得紀念郵戳。',[
+   ...(active?[['重返 '+active,sync]]:[]),['開房・燈滅之前',()=>create(false)],['開房・萬帆歸港',()=>create(true)],
+   ['加入邀請房',()=>form('登船','貼上房間邀請碼',code=>call('join',{code},r=>{active=code;room(r)}))],['回大廳',menu]])
+ }
+ function sync(){call('state',{code:active},room)}
+ function room(r,refresh=false){
+  const act=(op,extra={})=>call(op,{code:r.code,...extra},room)
+  const players=r.players.map(p=>(p.id===me?'我':p.id.slice(-4))+(p.id===r.host?'⚑':'')+(p.active?p.ready?'✓':'…':'○')).join(' ')
+  const title=(r.port?'萬帆歸港':'燈滅之前')+'　'+r.code
+  const slots=r.port?['引航','補給','修燈','記錄']:['海圖','岸燈','浮木','修船']
+  const step=r.port?['辨認旗號','修復補給','寄出信件'][r.stage]:'修復岸燈'
+  const actions=[]
+  if(!r.launched){
+   if(!r.players.find(p=>p.id===me)?.ready)actions.push(['準備',()=>act('ready')])
+   if(r.host===me)actions.push(['啟航',()=>act('launch')])
+  }else if(!r.done){
+   slots.forEach((name,station)=>{
+    if(!r.lights[station])actions.push([name,()=>view(name+'訊號','依旗譜選出第 '+(station+1)+' 格的訊號。',[
+     ...icons.map((icon,choice)=>[icon,()=>act('work',{station,choice,revision:r.revision,stage:r.stage})]),['重看旗譜',sync]])])
+   })
+  }
+  if(r.host===me)actions.push(['關房',()=>view('確定關房？','所有人將離開本次活動。',[['確認關閉',()=>call('close',{code:r.code},()=>{active='';menu()})],['取消',sync]])])
+  actions.push(['離隊',()=>call('leave',{code:r.code},()=>{active='';menu()})])
+  let navigation=''
+  if(r.launched&&!r.done&&r.ship){
+   const [x,y,turn]=r.ship
+   navigation='船位 '+(x+1)+'・'+(y+1)+'　'+(x===4&&y===2?'已抵燈塔':'繞過中央礁石，往東南燈塔')+'\n'
+   for(let j=0;j<3;j++){
+    for(let i=0;i<5;i++)navigation+=i===x&&j===y?'⛵':i===2&&j===1?'🪨':i===4&&j===2?'🏮':'🌊'
+    navigation+='\n'
+   }
+   ;['北','東','南','西'].forEach((name,direction)=>actions.push(['往'+name,()=>act('steer',{direction,turn})]))
+  }
+  const status=r.done?'港燈全亮！'+(r.earned?'郵戳已入冊。':'下次記得參與點燈。'):r.launched?step+'　'+r.puzzle.map((p,i)=>r.lights[i]?'✓':icons[p]).join(' · '):'分享房號，所有人按準備後由 ⚑ 啟航。'
+  const signature=JSON.stringify(r)
+  if(!refresh||$('body').dataset.room!==signature){
+   view(title,r.players.length+' 人　'+players+'\n'+navigation+status,actions)
+   $('body').dataset.room=signature
+  }
+  const ticket=serial
+  if(!r.done)setTimeout(()=>{
+   if(ticket===serial&&!$('shade').hidden&&$('title').textContent===title)call('state',{code:r.code},next=>room(next,true),true)
+  },1500)
+ }
+ return menu
+})()
+
+</script><script>
+'use strict'
+const $=id=>document.getElementById(id)
+
+let s=Tide.start(),persistent=true,locked=false
+
+function statusMessage(text){
+ $('status').textContent=text
+ $('status').hidden=!text
+}
+loadVoyage()
+let soundOn=true,audio
+function chime(notes=[523,659,784]){
+ if(!soundOn||!window.AudioContext)return
+ audio??=new AudioContext()
+ audio.resume()
+ notes.forEach((hz,i)=>{
+  const o=audio.createOscillator(),g=audio.createGain(),at=audio.currentTime+i*.1
+  o.frequency.value=hz;o.type='sine'
+  g.gain.setValueAtTime(.001,at);g.gain.exponentialRampToValueAtTime(.09,at+.02)
+  g.gain.exponentialRampToValueAtTime(.001,at+.65)
+  o.connect(g).connect(audio.destination);o.start(at);o.stop(at+.7)
+ })
+}
+const names=['小禾','阿湊','桑婆婆'],things=['金麥','銀魚','松木']
+const requests=[
+ '小時候，阿姊總把麥穗編成小船。風一吹，小船就沿著田埂跑。想幫我編一盞船燈嗎？',
+ '那年出海，阿爸說只要看見一點火光，就知道家在哪裡。帶兩條銀魚來吧，我用魚油做燈。',
+ '以前孩子們在我門前等故事。如今他們都長大了。要不要一起刻盞木燈，讓大夥再聚一次？'
+]
+const memories=[
+ ['你留下的麥船在田裡搖。阿姊回來，一定認得那條路。','你讓麥船下了水。我把阿姊的小名寫在船底了。'],
+ ['你說岸上也得有人等。我決定今晚陪阿爸吃飯。','聽你的，我把魚油燈繫在浮標上。海霧裡也看得見。'],
+ ['照你的意思，燈掛在老樹上。孩子們已經搬好小板凳了。','你挑了海。我把第一個故事刻在木燈上，讓它去找遠方的孩子。']
+]
+const p={x:235,y:147,move:false},keys=new Set()
+const sites=[[160,178],[51,142],[363,185],[145,88],[352,87],[201,110],[111,150],[294,146],[237,76]]
+let path=[],target=-1,timer,casting=false,reel=0,clock=0
+const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+function near(pos,hit=false){
+ let best=hit?30:24,id=-1
+ sites.forEach(([x,y],i)=>{
+  let d=distance(pos,[x,y])
+  if(hit)d=Math.min(d,distance(pos,[x,y-(i===4?32:i===3?20:10)]))
+  if(d<best){best=d;id=i}
+ })
+ return id
+}
+function walkable(x,y){
+ if(x>=27&&x<100&&y>=133&&y<=148)return true
+ return shore(x,y)<.98&&![[145,88,28],[237,76,26],[352,87,15]].some(([a,b,r])=>abs(a-x)<r&&y<b&&y>b-39)
+}
+// Search in four-pixel steps so a tap from across the island can go around buildings.
+// The walkable terrain never changes on this island. Cache grid neighbors once.
+const gridWidth=121,gridSize=gridWidth*69
+const neighbors=Array.from({length:gridSize},(_,k)=>{
+ const x=k%gridWidth*4,y=Math.floor(k/gridWidth)*4
+ const cells=[]
+ if(walkable(x+4,y))cells.push(k+1)
+ if(walkable(x,y+4))cells.push(k+gridWidth)
+ if(walkable(x-4,y))cells.push(k-1)
+ if(walkable(x,y-4))cells.push(k-gridWidth)
+ return cells
+})
+const queue=new Uint16Array(gridSize),parent=new Int16Array(gridSize)
+function route(x,y){
+ const start=Math.round(p.x/4)+Math.round(p.y/4)*gridWidth
+ parent.fill(-1)
+ queue[0]=start;parent[start]=start
+ let size=1,best=start,min=Infinity
+ for(let k=0;k<size;k++){
+  const u=queue[k],dx=u%gridWidth*4-x,dy=Math.floor(u/gridWidth)*4-y
+  const d=Math.hypot(dx,dy)
+  if(d<min){best=u;min=d}
+  if(min<3)break
+  for(const n of neighbors[u]){
+   if(parent[n]!==-1)continue
+   parent[n]=u;queue[size++]=n
+  }
+ }
+ const steps=[]
+ for(let n=best;n!==start;n=parent[n])steps.push([n%gridWidth*4,Math.floor(n/gridWidth)*4])
+ steps.push([start%gridWidth*4,Math.floor(start/gridWidth)*4])
+ return steps
+}
+function toast(text){
+ clearTimeout(timer);$('toast').textContent=text;$('toast').hidden=false
+ timer=setTimeout(()=>$('toast').hidden=true,3200)
+}
+function closePanel(){
+ $('chartView').hidden=true;$('chartView').replaceChildren()
+ $('shade').querySelector('article').removeAttribute('data-mode')
+ $('portrait').hidden=true
+ $('voyage').hidden=true;$('shade').hidden=true;casting=false;$('fish').hidden=true;$('fish').className=''
+}
+function panel(title,body,choices=[],back='返回'){
+ keys.clear();path=[];target=-1;closePanel()
+ $('toast').hidden=true;$('shade').hidden=false
+ $('shade').querySelector('article').scrollTop=0
+ $('title').textContent=title;$('body').textContent=body
+ $('choices').replaceChildren()
+ if(back)choices.push([back,closePanel])
+ for(const [text,fn] of choices){
+  const b=document.createElement('button');b.textContent=text
+  b.onclick=()=>{closePanel();fn()};$('choices').appendChild(b)
+ }
+ $('choices').firstChild.focus({preventScroll:true})
+}
+// Shifts follow the player's day, so closing a tab never advances the village.
+const shifts=[
+ [[194,173],[98,132],[308,171]],
+ [[201,110],[111,150],[294,146]],
+ [[188,142],[259,155],[309,130]]
+]
+function shift(){
+ return s.festival<0?1:s.energy>=5?0:s.energy>=2?1:2
+}
+function settle(){
+ shifts[shift()].forEach(([x,y],i)=>{sites[5+i]=[x,y]})
+}
+function walkToWork(dt){
+ if(s.festival<0||!$('shade').hidden)return
+ shifts[shift()].forEach(([x,y],i)=>{
+  const j=i+5,pos=sites[j],d=distance(pos,[x,y])
+  pos[2]=0
+  if(!d||target===j)return
+  const fraction=Math.min(1,dt*55/d)
+  pos[0]+=(x-pos[0])*fraction
+  pos[1]+=(y-pos[1])*fraction
+  pos[2]=Math.round(sin(clock*16))
+  const label=$('tags').children[j]
+  label.style.left=pos[0]/4.8+'%'
+  label.style.top=(pos[1]-25)/2.7+'%'
+ })
+}
+function villageTask(){
+ const ready=names.findIndex((_,i)=>Tide.canBuild(s,i))
+ if(ready>=0)return '找'+names[ready]+'動工'
+ if(s.built.every(Boolean))return s.friends.every(v=>v===3)?'全村摯友 ♥':'拜訪朋友'
+ if(s.friends.some((f,i)=>f&&!s.built[i]))return '查看建設材料'
+ return s.bread?'送麵包解鎖建設':'到磨坊烤麵包'
+}
+function materials(i){
+ return Tide.projects[i].cost.map((n,k)=>n?things[k]+' '+s.bag[k]+'/'+n:'').filter(Boolean).join('、')
+}
+function project(i){
+ const job=Tide.projects[i]
+ const choices=Tide.canBuild(s,i)?[['一起建造',()=>{
+  if(commit('build',i)){
+   chime([659,784,1047,1319])
+   panel(job.name+'完工了！',names[i]+'和你一起完成了'+job.name+'。'+job.perk+'。'+(s.built.every(Boolean)?'\n\n三項建設都完成了。去燈塔，看看大家留下的話吧。':''))
+  }
+ }]]:[]
+ panel(job.name+' ・ '+names[i],job.wish+'\n\n'+job.perk+'。\n'+(s.built[i]?'已完工':materials(i)+(s.friends[i]?'':'　先送一份麵包')),choices)
+}
+function refresh(){
+ $('envelope').textContent=arch.camp?'續航 · '+Arch.islands[arch.camp[0]]:arch.job>=0?'送往'+Arch.islands[arch.job]:arch.visited&2?'回聲郵局 · '+Letters.weather():'霧笛礁來信'
+ $('sail').textContent=s.mail.length===2?'⚓ 日誌':'⚓ 出航'
+ const lamps=s.votes.filter(v=>v!==-1).length
+ $('day').textContent='第 '+s.day+' 天 ・ '+(s.end>=0?'祭夜':s.energy>=5?'晨光':s.energy>=2?'午後':'黃昏')
+ $('power').textContent='✦ '+s.energy+'/6'
+ $('bag').textContent=things.map((t,i)=>t+' × '+s.bag[i]).join('　')+(s.bread?'　麵包 × '+s.bread:'')
+ const task=s.end>=0?'祭典之夜':s.festival>=0?villageTask():lamps===3?'前往燈塔點燈':s.votes.some((v,i)=>v<0&&s.bag[i]>=2)?'把材料送給村民':!s.energy?'回紅屋休息':s.votes[0]<0&&!s.crop?'點田地播種':s.votes[0]<0&&s.crop<s.day?'收成金麥':s.votes[1]<0?'到碼頭釣魚':s.votes[2]<0?'到木堆取材':'回紅屋過夜'
+ $('goal').innerHTML='<b>'+(s.festival<0?'潮燈 '+lamps+'/3':'建設 '+s.built.filter(Boolean).length+'/3')+'</b>　'+task+' ›'
+ const labels=[s.crop?(s.crop<s.day?'收成':'發芽中'):'播種','釣魚','取木','回家','燈塔',...names.map((n,i)=>n+(s.festival>=0?(Tide.canBuild(s,i)?' ⚒':s.built[i]?' ♥':''):s.votes[i]>=0?' ✓':s.bag[i]>=2?' ！':'')),'磨坊']
+ $('tags').replaceChildren()
+ for(let i=0;i<=sites.length;i++){
+  const tag=document.createElement('span')
+  tag.textContent=labels[i]||'▼'
+  if(i===sites.length)tag.className='self'
+  else{
+   tag.style.pointerEvents='auto';tag.style.cursor='pointer'
+   tag.onpointerdown=()=>travel(i,sites[i])
+   tag.style.left=(i===4?327:sites[i][0])/4.8+'%'
+   tag.style.top=(sites[i][1]-[13,15,16,53,45,25,25,25,59][i])/2.7+'%'
+  }
+  $('tags').appendChild(tag)
+ }
+}
+function commit(action,i,v){
+ if(!Tide.act(s,action,i,v))return false
+ if(action==='land')Arch.rescue(arch,s.day,i)
+ const skill=['farm','fish','wood','bake','land'].indexOf(action)
+ if(skill>=0)arch.home.xp[skill]=Math.min(1e9,arch.home.xp[skill]+5)
+ if(action==='sleep'||action==='continue')settle()
+ save();refresh();chime()
+ if(!persistent&&!locked)toast('無法存檔')
+ return true
+}
+function journal(){
+ if(s.festival>=0){
+  const jobs=Tide.projects.map((job,i)=>names[i]+' '+'♥'.repeat(s.friends[i])+'　'+(s.built[i]?'✓ '+job.perk:!s.friends[i]?'先送一份麵包':materials(i)))
+  return panel('共築手札','送麵包給村民，解鎖一起建造的機會。備好材料後點選工程，或直接拜訪村民。\n\n'+jobs.join('\n')+'\n\n磨坊用兩份金麥烤麵包，每人每天收一份。',Tide.projects.map((job,i)=>[job.name,()=>project(i)]))
+ }
+ panel('潮燈手札',(s.festival<0?'湊齊三盞燈，再到東北方的燈塔。每盞燈都能決定祭典的方向。':'到磨坊用兩份金麥烤三個麵包。每人每天收一份，送滿三次就成為摯友。')+'\n\n'+names.map((n,i)=>n+' '+('♥'.repeat(s.friends[i]))+'　'+(s.votes[i]===-1?things[i]+' × 2　'+['播種後回家睡一晚','西岸碼頭收竿','東邊木堆取材'][i]:['留在村裡','送往海上'][s.votes[i]]+'　✓')).join('\n')+'\n\n點地點或人物就會走過去。也能用方向鍵移動、E 互動、J 查看手札。')
+}
+function festival(){
+ panel(s.end?'歸航之夜':'燈下的長桌',s.end?'潮燈沿著浪紋漂出港口。霧裡傳來三聲船笛，小禾突然喊了一聲「姊！」，連鞋都沒穿好就衝下碼頭。':'村口的老樹掛滿了燈。桑婆婆才說了第一句，幾個白髮的老孩子就搶著把結尾說完了。誰都沒急著回家。', [['繼續生活',()=>{if(commit('continue'))toast('祭典後的早晨。去磨坊烤些麵包吧！')}],['看夜景',closePanel],['重新遊玩',restart]],'')
+}
+function restart(){
+ panel('重新啟程','確定要清除這座島的進度，從第一天開始嗎？',[['確定',()=>{
+  s=Tide.start();arch=Arch.start(Home);settle();p.x=235;p.y=147;save();refresh();toast('新的一天，從田地播種開始吧。')
+ }]],'取消')
+}
+function voyage(){
+ if(s.end>=0)return festival()
+ const labels=['藥箱','舊鐘']
+ const log=s.mail.map((n,i)=>'第'+(i+1)+'航　'+(n?'鐘樓重新報時，木匠送來松木 × 2。':'診所收到藥箱，村民送來麵包 × 2。')).join('\n')
+ if(s.mail.length===2||s.day===s.sailed){
+  return panel('航海日誌',log+'\n\n'+(s.mail.length===2?'兩件失物都已送達。回港找阿湊聽聽消息吧。':'潮水退了，睡一晚再來接回另一件。'),[['群島航圖',Letters.chart]])
+ }
+ if(s.dials.join('')==='121'){
+  panel('霧笛礁 ・ 失物招領','船艙只剩一格。藥箱要送到診所，舊鐘能為霧中的漁船指路。'+(s.mail.length?'':'明天可以再來一趟。'),
+   [0,1].filter(i=>!s.mail.includes(i)).map(i=>['帶回'+labels[i],()=>{
+    if(commit('land',i))voyage()
+    else toast('背包已滿，請先用掉一些物資。')
+   }]))
+  return
+ }
+ const symbols=['↑','→','↓']
+ panel('霧笛礁 ・ '+(s.mail.length?'返航取件':'第一封漂流信'),'「起霧時，讓兩側的光都朝東，中間那盞朝南。」\n點選下方的浮標，讓三道光指向信裡的方向。',
+  ['西','中','東'].map((n,i)=>[n+'標 '+symbols[s.dials[i]],()=>{if(commit('signal',i))voyage()}]).concat([['登岸探索',()=>Letters.port(1)]]))
+ $('voyage').hidden=false
+ $('voyage').replaceChildren()
+ s.dials.forEach((d,i)=>{
+  const mark=document.createElement('span')
+  mark.textContent=symbols[d]
+  mark.classList.toggle('lit',d===[1,2,1][i])
+  $('voyage').appendChild(mark)
+ })
+}
+function fish(){
+ panel('西岸碼頭','等游標進入綠色區域時收竿。失手不消耗體力。',[['收竿',()=>{
+  if(reel>=30&&reel<=70){if(commit('fish'))toast('釣到了！銀魚 +'+(s.built[1]?2:1))}
+  else{chime([262,196]);toast('魚游走了，再試一次吧。')}
+ }]])
+ $('fish').hidden=false;casting=true;reel=0
+}
+function interact(i){
+ if(s.end>=0)return festival()
+ if(i<0)return toast('走近村民，或直接點地圖上的地點。')
+ if(i<3&&!s.energy)return toast('今天累了，回紅屋睡一晚吧。')
+ if(i===8){
+  const ready=s.energy&&s.bag[0]>=2
+  return panel('風車磨坊','兩份金麥和一點體力，能烤出'+(s.built[2]?'四':'三')+'個麵包。每位村民每天可以收一份。'+(ready?'':'\n還需要金麥或體力。'),ready?[['烤麵包',()=>{if(commit('bake'))toast('熱騰騰的麵包 +'+(s.built[2]?4:3))}]]:[])
+ }
+ if(i===0){
+  const harvesting=!!s.crop
+  if(commit('farm'))toast(!harvesting?'播種完成，明天就能收成！':s.built[0]?'金麥 +2，水車已自動補種。':s.festival>=0?'金麥 +2，可以去磨坊了。':'收下金麥 +2，去找小禾吧。')
+  else toast('麥子還在發芽，睡一晚再來。')
+ }else if(i===1)fish()
+ else if(i===2){if(commit('wood'))toast('劈好了！松木 +1')}
+ else if(i===3)panel('海風小屋','睡一晚可以補滿體力，也會讓田裡的麥子成熟。',[['家園與工坊',()=>Home.open()],['睡到明天',()=>{if(commit('sleep'))toast('早安！'+(s.crop?'麥子熟了。':'今天想做什麼？'))}]])
+ else if(i===4){
+  if(s.built.every(Boolean))panel('燈塔留言簿','小禾　今天第一朵花開了，和你的帽子一樣黃。\n阿湊　新船的名字決定了，就叫「回聲」。\n桑婆婆　桌子還留了一個空位。晚飯記得回來。')
+  else if(s.festival!==-1)panel('潮燈祭的回憶',s.festival?'港口多了一條回家的船。':'老樹下，總有人為你留個座位。')
+  else if(s.votes.includes(-1))journal()
+  else panel('潮燈祭','三盞燈都準備好了。敲響港口的鐘，迎接祭典之夜。',[['點亮潮燈',()=>{if(commit('light')){chime([392,523,659,784,988,1047]);festival()}}]])
+ }else{
+  const j=i-5,v=s.votes[j]
+  const friend=names[j]+'　'+'♥'.repeat(s.friends[j])+'♡'.repeat(3-s.friends[j])
+  const neighbor=Tide.heard(s,j)
+  const rumor=Arch.knows(arch,j,s.day)&&j!==1?(j===2?'阿湊剛從碼頭回來，說':'桑婆婆聽阿湊說，')+
+   (arch.corrected?'船單跟物資都核過了，一切平安。':s.mail[0]?'霧警鐘響了，診所還在等藥。':'藥送到了，稻生卻以為鐘給賣了。')+'\n':''
+  const gossip=rumor+(s.mail.length&&j===1?(s.mail[0]===0?'診所說收到你的藥箱了。桑婆婆的手傷好多了。':'老鐘的聲音傳到外海了，霧裡也找得到家。')+'\n\n':'')+(neighbor<0?'':names[neighbor]+'說，你今天送了剛出爐的麵包。難怪一路上都是香味！\n\n')
+  const gift=s.bread&&s.gifts[j]!==s.day&&s.friends[j]<3?[['送麵包',()=>{
+   if(commit('gift',j))panel(names[j],s.friends[j]===3?['明年第一把麥穗，留給你編船。','下次出海，我替你留船頭的位置。','我把你的名字刻在長桌旁，這兒也是你家。'][j]:'謝謝你！我得跟'+names[(j+1)%3]+'說說，今天有人替我留了早餐。')
+  }]]:[]
+  if(s.festival>=0){
+   const job=Tide.projects[j]
+   const current=[['田埂上的露水還沒乾。','今天的魚群靠岸了。','趁日頭不烈，我來挑些木料。'],['我來看看風車轉得快不快。','海風有點大，先來曬網。','這裡的樹蔭最涼快。'],['收工了，去廣場吹吹風吧。','傍晚最適合聽故事。','你也來等晚飯嗎？']][shift()][j]
+   return panel(friend,gossip+current+'\n'+(s.built[j]?job.name+'已完工，'+job.perk+'。':s.friends[j]?job.wish:'帶個麵包來吧，我有個主意想跟你聊。'),gift.concat([[job.name,()=>project(j)],['回想祭典',()=>panel(friend,memories[j][v])]]))
+  }
+  if(v!==-1)return panel(friend,gossip+memories[j][v],gift)
+  const ready=s.bag[j]>=2
+  panel(friend,gossip+requests[j]+'\n\n'+things[j]+'　'+s.bag[j]+' / 2'+(ready?'　把燈送去哪裡？':''),ready?['留在村裡','送往海上'].map((text,k)=>[text,()=>{
+   if(commit('give',j,k))toast(memories[j][k])
+  }]).concat(gift):gift.concat([['看手札',journal]]))
+ }
+}
+$('atlas').onclick=Letters.hub
+$('letterbox').onclick=()=>s.end>=0?festival():arch.camp?Letters.port(arch.camp[0]):arch.job>=0?Letters.port(arch.job):Letters.hub()
+const published=location.protocol.startsWith('http')&&!document.querySelector('meta[name="echo-harbor"]')
+const webLinks=published?[['經典版',()=>location.assign('./classic/')],['旅人手冊',()=>location.assign('./help/')],['下載離線版',()=>{
+ const link=document.createElement('a');link.href='./index.html';link.download='回聲村_潮燈祭.html';link.click()
+}]]:[]
+$('book').onclick=$('goal').onclick=journal
+$('sail').onclick=voyage
+$('menu').onclick=()=>panel('回聲村 ・ 群島來信 5.0',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[['群島來信',Letters.hub],['存檔管理',()=>slots()],['操作手札',journal],...webLinks,['重新遊玩',restart]])
+$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'♫ 開':'♫ 關';chime()}
+c.canvas.onpointerdown=e=>{
+ const r=c.canvas.getBoundingClientRect(),pos=[(e.clientX-r.left)*480/r.width,(e.clientY-r.top)*270/r.height]
+ if(pos[0]>=28&&pos[0]<=56&&pos[1]>=103&&pos[1]<=128)return Letters.hub()
+ travel(near(pos,true),pos)
+}
+function travel(i,pos){
+ target=i
+ const [x,y]=i>=0?sites[i]:pos
+ const beside=i>=5&&i<=7
+ path=route(x+(beside?(p.x<x?-18:18):0),y+(beside?4:0))
+ chime([440])
+}
+window.onkeydown=e=>{
+ const k=e.key.toLowerCase()
+ if((e.key===' '||e.key==='Enter')&&e.target.tagName==='BUTTON')return
+ if(e.repeat||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return
+ if(!$('shade').hidden){
+  if(k==='escape')closePanel()
+  else if(k==='e'||k===' '){e.preventDefault();($('choices').contains(document.activeElement)?document.activeElement:$('choices').firstChild).click()}
+  return
+ }
+ if(k==='m')Letters.hub()
+ if(k==='j')journal()
+ if(k==='v')voyage()
+ if(k==='escape')$('menu').click()
+ if(k==='e'||k===' '){e.preventDefault();interact(near([p.x,p.y]))}
+ if(['a','s','d','w','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
+  e.preventDefault();keys.add(k);target=-1;path=[]
+ }
+}
+window.onkeyup=e=>keys.delete(e.key.toLowerCase())
+window.onblur=()=>keys.clear()
+function move(dt){
+ const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
+ let dx=pressed('d','arrowright')-pressed('a','arrowleft'),dy=pressed('s','arrowdown')-pressed('w','arrowup')
+ p.move=!!(dx||dy||path.length)
+ if(path.length){
+  let left=dt*195
+  while(path.length&&left>0){
+   const [x,y]=path.at(-1),d=Math.hypot(x-p.x,y-p.y)
+   if(d>left){p.x+=(x-p.x)*left/d;p.y+=(y-p.y)*left/d;break}
+   p.x=x;p.y=y;path.pop();left-=d
+  }
+  if(!path.length&&target>=0){
+   let i=target;target=-1
+   if(distance([p.x,p.y],sites[i])<24)interact(i)
+  }
+ }else if(dx||dy){
+  const speed=dt*95/Math.hypot(dx,dy)
+  if(walkable(p.x+dx*speed,p.y))p.x+=dx*speed
+  if(walkable(p.x,p.y+dy*speed))p.y+=dy*speed
+ }
+}
+let last=performance.now()
+function frame(ms){
+ const dt=Math.min(.05,(ms-last)/1000);last=ms;clock+=dt
+ if($('shade').hidden&&!document.querySelector('dialog[open]'))move(dt)
+ if(casting){
+  reel=50+48*sin(clock*3)
+  $('fish').firstChild.style.left=reel+'%'
+  $('fish').classList.toggle('active',reel>=30&&reel<=70)
+ }
+ walkToWork(dt)
+ paint(s,p,clock,sites.slice(5,8))
+ const tag=$('tags').lastChild
+ tag.style.left=p.x/4.8+'%';tag.style.top=(p.y-26+sin(clock*4))/2.7+'%'
+ requestAnimationFrame(frame)
+}
+settle()
+refresh()
+if(s.end>=0)festival()
+else if(!persistent)toast('瀏覽器無法儲存，關閉分頁會失去進度。')
+requestAnimationFrame(frame)
+
+</script>
+</html>

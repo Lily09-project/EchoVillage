@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>回聲村 • 群島來信</title>
+<style>
+*{box-sizing:border-box;user-select:none}
+body{margin:0;background:#102d39;display:grid;place-items:center;height:100dvh;color:#fff6d6;font-family:"Microsoft JhengHei",sans-serif}
+main{--paper:#fff3cc;--ink:#323348;width:min(100vw,177.7778dvh);aspect-ratio:16/9;position:relative;container-type:inline-size;overflow:hidden;touch-action:none}
+canvas,#tags{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#tags{pointer-events:none}
+header,footer,nav,.row{display:flex;align-items:center;gap:.65cqw}
+header,footer{position:absolute;left:1.7%;right:1.7%;justify-content:space-between;pointer-events:none}
+header{top:3%}footer{bottom:3%}
+button,.panel,#tags span,#toast{background:#203c49f5;border:.18cqw solid #142e3c;box-shadow:inset 0 0 0 .12cqw #ffffff38,0 .26cqw #132d385e;border-radius:.72cqw;color:inherit;font:bold 1.34cqw/1.5 "Microsoft JhengHei",sans-serif;padding:.55cqw 1.04cqw;white-space:nowrap}
+button{pointer-events:auto;cursor:pointer}
+button:hover,button:focus-visible{color:#183748;background:#ffdb81;outline:none}
+button:active{transform:translateY(2px)}
+strong{color:#ffda7c}
+#tags span{position:absolute;transform:translate(-50%,-100%);font-size:1.14cqw;line-height:1.45;padding:.11cqw .59cqw;border-radius:.45cqw}
+#tags span:after{content:"";border:.4cqw solid transparent;border-top-color:#203c49;position:absolute;left:43%;top:100%}
+#tags .self{color:#ffef87;box-shadow:none;background:none;border:0;text-shadow:0 2px #843d2f;font-size:1.65cqw}
+#tags .self:after{display:none}
+#goal{background:#fff1c8;color:#413244;border-color:#623e35}
+#goal b{color:#bd502e}
+#toast{position:absolute;bottom:13%;left:50%;transform:translateX(-50%);pointer-events:none;white-space:normal;text-align:center}
+[hidden]{display:none!important}
+#shade{position:absolute;inset:0;background:#0c203752;display:grid;place-items:center}
+article{width:45%;background:var(--paper);color:var(--ink);border:.32cqw solid #54353a;box-shadow:inset 0 0 0 .4cqw #ffdd98,0 .56cqw #17202e68;border-radius:1.25cqw;padding:2.2cqw 2.6cqw;font-size:1.55cqw;line-height:1.75}
+h1{font-size:2.35cqw;letter-spacing:.12cqw;margin:0;color:#963f2d}
+p{white-space:pre-line;margin:1cqw 0 1.7cqw}
+article button{color:#fff6d6;padding:.68cqw 1.35cqw}
+article button:last-child:not(:first-child){background:#e8cb94;color:#483841}
+#choices{display:flex;gap:.7cqw;flex-wrap:wrap}
+#fish{height:1.35cqw;background:#a45741;position:relative;margin-bottom:2cqw;border-radius:1cqw}
+#fish:before{content:"";position:absolute;left:30%;width:40%;height:100%;background:#399568}
+#fish i{position:absolute;top:-30%;height:160%;width:1%;background:#142d43}
+#fish.active{box-shadow:0 0 1cqw #ffb638}
+#status{position:absolute;top:13%;left:50%;transform:translateX(-50%);background:#763328;padding:5px 10px;font-size:14px;pointer-events:none}
+@media(orientation:portrait){
+ main{width:100%;height:100dvh;aspect-ratio:auto;display:flex;flex-direction:column;justify-content:center;gap:1.5dvh}
+ canvas,header,footer,#tags{position:relative;inset:auto;height:auto;width:100%}
+ header{order:-1;flex-wrap:wrap;justify-content:center}
+ footer{flex-direction:column-reverse}
+ canvas{aspect-ratio:16/9}
+ #tags{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:0 4%}
+ #tags span:not(.self){position:static;transform:none;text-align:center;font-size:15px;min-height:44px;display:grid;place-items:center;border-radius:8px}
+ #tags span:after,#tags .self{display:none}
+ .panel,button,#toast{font-size:clamp(12px,3.55cqw,17px);padding:6px;border-radius:7px}
+ button{min-height:44px;min-width:44px}
+ article{width:92%;font-size:16px;max-height:92dvh;overflow:auto;padding:20px;touch-action:pan-y}
+ h1{font-size:21px}#choices{gap:6px}#fish{height:14px;margin:20px 0}
+ #toast,#status{top:20%;bottom:auto;width:90%;text-align:center}
+ #status{top:9%}
+}
+@media(orientation:portrait) and (max-height:620px){
+ main{justify-content:start;overflow-y:auto;touch-action:pan-y}
+ main>*{flex-shrink:0}#shade{position:fixed}
+}
+body{background:radial-gradient(ellipse at center,#255466,#092937)}
+header button,footer button,.panel{border-radius:1.15cqw;border-color:#102f40;box-shadow:inset 0 0 0 1px #fceeba59,0 3px #09273680}
+#sail{background:#ffcf70;color:#453223;border-color:#804426}
+#sail:hover{background:#fff1af}
+#voyage{display:flex;align-items:center;justify-content:space-around;padding:1.6cqw;margin-bottom:1.4cqw;border-radius:.8cqw;background:repeating-radial-gradient(ellipse at 50% 170%,#307780 0 12px,#398b91 13px 15px,#266172 16px 28px)}
+#voyage span{background:#1e4051;border:3px solid #f9df95;border-radius:50%;width:3em;text-align:center;line-height:2.7em;font-weight:900;color:white;box-shadow:0 5px #112e44}
+#voyage .lit{color:#392e36;background:#ffd471;box-shadow:0 0 18px #ffd572}
+article{background:linear-gradient(125deg,#fff9dd,#ffeac2);border-radius:1.4cqw}
+@media(orientation:portrait){header nav{gap:6px}header{flex-direction:column}#tags span:not(.self){background:linear-gradient(#254c5c,#173a49)}}
+@media(orientation:landscape) and (max-height:500px){article{width:60%;font-size:14px;max-height:94dvh;overflow:auto;touch-action:pan-y}button{font-size:13px;min-height:32px}}
+
+#atlas{background:#13685f;border-color:#0d444a;color:#fff3c8}
+#atlas:hover,#atlas:focus-visible{background:#ffe390;color:#133b49}
+article{max-height:92dvh;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+article h1{border-bottom:2px dashed #dbb573;padding-bottom:.3em}
+#choices button{white-space:normal;text-align:left}
+@media(orientation:portrait){header nav{justify-content:center;flex-wrap:wrap}#choices button{min-height:44px}}
+#portName{color:#ffe593;letter-spacing:.09em}
+#letterbox{position:absolute;top:13%;left:1.7%;color:#684430;background:#fff1c5;border-color:#793f2f;font-size:1.14cqw;transform:rotate(-2deg);border-left:.55em solid #d65336}
+#letterbox:hover{background:#ffcf67;transform:none}
+#shade{z-index:8;background:#061c2d8a}
+article{box-shadow:inset 0 0 0 4px #ffdc99,0 12px 0 #16273559}
+article[data-mode=chart]{width:min(94%,760px);padding:16px 22px}
+#chartView{background:#11526a;border:3px solid #18394a;border-radius:12px;overflow:hidden;margin:8px 0}
+#chartView svg{display:block;width:100%;max-height:42dvh}
+#chartView g[tabindex]{cursor:pointer}
+#chartView g:focus text,#chartView g:hover text{fill:#ffdc7f}
+#chartView g:focus{outline:none}
+#chartView g:focus .shore{stroke:white;stroke-width:4}
+article[data-mode=chart] #choices button{min-height:42px;font-size:clamp(14px,1.2cqw,19px)}
+article[data-mode=chart] p{font-size:clamp(15px,1.2cqw,18px);margin:4px 0}
+@media(orientation:portrait){#letterbox{position:relative;order:-1;top:auto;left:auto;transform:none;font-size:14px;align-self:center;padding:5px 18px}article[data-mode=chart]{padding:12px}}
+@media(orientation:landscape) and (max-height:500px){#letterbox{font-size:12px;top:16%}#chartView svg{max-height:64dvh}}
+#portrait{position:static;float:left;width:clamp(60px,7cqw,104px);height:auto;margin:0 14px 6px 0;background:#7bcacd;border:3px solid #523b3e;border-radius:14px}
+#choices{clear:both}
+@media(orientation:landscape){header nav{gap:.42cqw}#letterbox{top:15%}}
+</style>
+<main>
+<canvas width="480" height="270" aria-label="回聲村海島"></canvas>
+<div id="tags"></div>
+<header>
+<div class="panel row"><strong id="portName">群島來信</strong> <span id="day"></span> <strong id="power"></strong></div>
+<nav><button id="atlas">✉ 群島</button><button id="sail">⚓ 出航</button><button id="sound" aria-label="音效開關">♫ 開</button><button id="book">手札</button><button id="menu">選單</button></nav>
+</header>
+<button id="letterbox" aria-label="打開港口郵袋">✉ <span id="envelope">霧笛礁來信</span></button>
+<footer><button id="goal"></button><div class="panel" id="bag"></div></footer>
+<div id="status" role="status" hidden></div>
+<div id="toast" hidden role="status"></div>
+<div id="shade" hidden><article role="dialog" aria-labelledby="title">
+<canvas id="portrait" width="40" height="42" hidden aria-hidden="true"></canvas><h1 id="title"></h1><p id="body"></p>
+<div id="chartView" hidden></div><div id="voyage" hidden></div><div id="fish" hidden><i></i></div><div id="choices"></div>
+</article></div>
+</main>
+<script src="rules.js"></script><script src="island.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="game.js"></script>
+</html>

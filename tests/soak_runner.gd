@@ -6,7 +6,17 @@ const MAX_SAVE_BYTES := 2 * 1024 * 1024
 const MAX_MEMORY_GROWTH_BYTES := 64 * 1024 * 1024
 const MAX_FINAL_SEGMENT_RATIO := 1.5
 
+var daily_saves := 0
+
 func _ready() -> void:
+	# Midnight triggers real autosaves. Never fall back to the player's directory.
+	var root := "res://.test-data/soak-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	if not SaveManager.configure_test_storage(root):
+		push_error("Cannot isolate soak storage")
+		get_tree().quit(1)
+		return
+	SaveManager.preferences["autosave"] = true
+	EventBus.save_completed.connect(func(_path: String): daily_saves += 1)
 	print("SOAK_BOOT phase=ready")
 	call_deferred("run")
 
@@ -85,7 +95,13 @@ func run() -> void:
 	var final_segment_ms := float(checkpoints[2]["elapsed_ms"])
 	var segment_ratio := final_segment_ms / maxf(first_segment_ms, 0.001)
 	var save_bytes := JSON.stringify(final_snapshot).to_utf8_buffer().size()
+	var primary := SaveManager._storage_path("echo_village_save.json", "")
+	var latest := SaveManager._read_save_candidate(primary)
+	var previous := SaveManager._read_save_candidate(primary + ".bak")
 	var checks := {
+		"daily_writes": daily_saves == DAYS,
+		"primary_valid": int(latest.get("data", {}).get("time", {}).get("day", 0)) == DAYS + 1,
+		"backup_valid": int(previous.get("data", {}).get("time", {}).get("day", 0)) == DAYS,
 		"needs_in_range": needs_valid,
 		"agents_responsive": agents_valid and decisions_current,
 		"event_completed": GameManager.active_event.is_empty(),
@@ -103,6 +119,7 @@ func run() -> void:
 		"schema_version": "1.0",
 		"project": "EchoVillage",
 		"simulated_days": DAYS,
+		"daily_saves": daily_saves,
 		"elapsed_ms": float(Time.get_ticks_usec() - started_us) / 1000.0,
 		"initial_memory_bytes": initial_memory,
 		"final_memory_bytes": final_memory,
