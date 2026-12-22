@@ -1,0 +1,197 @@
+"""EchoVillage isolated system checks. Run with python -X utf8 quality/system.py."""
+from pathlib import Path
+import datetime,hashlib,json,os,shutil,subprocess as sp,sys,time,traceback
+import site,re
+from webchecks import policies,generated
+ROOT=Path(__file__).resolve().parents[1]
+STAMP=datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+str(os.getpid())
+OUT=ROOT/'reports'/'acceptance'/STAMP
+WORK=ROOT/'.test-data'/STAMP
+OUT.mkdir(parents=True)
+WORK.mkdir(parents=True)
+(WORK/'.gdignore').touch()
+(OUT/'.gdignore').touch()
+print(OUT,flush=True)
+ENV=os.environ.copy()
+ENV.update(PYTHONUTF8='1',PYTHONDONTWRITEBYTECODE='1')
+for key in ['TEMP','TMP','APPDATA','LOCALAPPDATA','ECHO_VILLAGE_TEST_STORAGE_ROOT']:
+    dest=WORK/key
+    dest.mkdir()
+    ENV[key]=str(dest)
+ENV.pop('ECHO_VILLAGE_SECURITY_REPORT_PATH',None)
+ENV.pop('ECHO_VILLAGE_VISUAL_QA',None)
+ENV.pop('ECHO_VILLAGE_VISUAL_QA_OUTPUT_DIR',None)
+ENV['PYTHONPATH']=os.pathsep.join([site.getusersitepackages(),ENV.get('PYTHONPATH','')])
+ENGINE=ENV.get('GODOT_EXECUTABLE') or str(ROOT/'tools/godot/Godot_v4.5.2-stable_win64_console.exe')
+ENV['GODOT_EXECUTABLE']=str(Path(ENGINE).resolve())
+COPY=WORK/'game'
+rows=[]
+ps=['powershell','-NoProfile','-ExecutionPolicy','Bypass','-File']
+def dump(path,obj):
+    path.write_text(json.dumps(obj,ensure_ascii=False,indent=2),encoding='utf8')
+def read(path):
+    return json.loads(path.read_text(encoding='utf-8-sig'))
+def need(ok,msg):
+    if not ok:raise AssertionError(msg)
+def run(label,args,cwd=COPY,seconds=180,fail=False,env=None):
+    log=OUT/(label+'.log')
+    with log.open('wb') as f:
+        r=sp.run(args,cwd=cwd,env=env or ENV,stdout=f,stderr=sp.STDOUT,timeout=seconds)
+    need((r.returncode!=0)==fail,f'{label} exit={r.returncode}')
+    return log.read_text(encoding='utf8',errors='replace')
+def gate(label,fn):
+    t=time.monotonic()
+    try:
+        note=fn() or '符合條件'
+        status='通過'
+    except Exception as ex:
+        (OUT/(label+'.error.txt')).write_text(traceback.format_exc(),encoding='utf8')
+        note=str(ex).splitlines()[0] if str(ex) else type(ex).__name__
+        status='失敗'
+    rows.append([label,status,round(time.monotonic()-t,2),note])
+    print(*rows[-1],flush=True)
+    dump(OUT/'checks.json',rows)
+def snapshot():
+    run('copy',['git','clone','--no-checkout','--local','--no-hardlinks',str(ROOT),str(COPY)],ROOT)
+    run('index',['git','read-tree','HEAD'])
+    files=sp.check_output(['git','ls-files','-z','--cached','--others','--exclude-standard'],cwd=ROOT).decode().split('\0')
+    hashes={}
+    for name in set(files)-{''}:
+        src=ROOT/name
+        if not src.is_file():continue
+        need(src.resolve().is_relative_to(ROOT),'outside workspace')
+        dst=COPY/name
+        dst.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(src,dst)
+        hashes[name]=hashlib.sha256(dst.read_bytes()).hexdigest()
+    dump(OUT/'inputs.json',hashes)
+    # Only the disposable clone's index is used by the tracked-file audit.
+    run('candidate',['git','add','-A'])
+    return f'{len(hashes)} 個輸入檔案'
+def soak():
+    file=COPY/'tests/soak_test_report.json'
+    try:
+        run('soak',ps+['tools/run_nightly_soak.ps1'],seconds=1100)
+    finally:
+        if file.is_file():shutil.copyfile(file,OUT/file.name)
+    d=read(file)
+    need(d['passed'] and d['daily_saves']==90 and all(d['checks'].values()),'soak failed')
+    return '90 日，90 次存檔，記憶體增量 %d B，存檔 %d B，末段比 %.3f'%(d['memory_growth_bytes'],d['final_save_bytes'],d['final_segment_ratio'])
+def godot():
+    text=run('godot',['cmd','/d','/c','run_echo_village.bat','--test'],seconds=900)
+    for name in ('simulation_test_report.json','security_audit_report.json'):
+        shutil.copyfile(COPY/'tests'/name,OUT/name)
+    report=read(OUT/'simulation_test_report.json')
+    audit=read(OUT/'security_audit_report.json')
+    need('TEST_RESULT passed=137 failed=0' in text and report['passed']==len(report['results'])==137 and report['failed']==0 and all(r['passed'] for r in report['results']),'137 checks required')
+    need(audit['passed'] and audit['finding_count']==0,'unexpected finding')
+    return f"137/137，敏感資訊與產物規則掃描 {audit['tracked_files']} 檔，0 項發現"
+def visual():
+    run('matrix',['pwsh','-NoProfile','-File','tools/run_visual_qa_matrix.ps1','-GodotExecutable',ENV['GODOT_EXECUTABLE'],'-OutputRoot',str(OUT/'matrix')],seconds=820)
+    data=read(OUT/'matrix/matrix-report.json')
+    need(data['capture_count']==19 and len(data['resolutions'])==4,'expected 76 PNG')
+    return '19 個情境 × 4 種解析度'
+def rules():
+    log=run('rules',['node','--test','--experimental-test-coverage','--test-coverage-include=Tide/rules.js',
+                     '--test-coverage-lines=100','--test-coverage-branches=95','--test-coverage-functions=100',
+                     'Tide/rules.test.cjs','Tide/integrity.test.cjs'])
+    match=re.search(r'rules.js\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)',log)
+    need(match and re.search(r'pass 16\b',log),'coverage or test count')
+    return '16/16，規則行、分支、函式覆蓋率 '+ ' / '.join(match.groups())+' %，100 島 × 112 日'
+def expansion():
+    log=run('expansion',['node','--test','Tide/arch.test.cjs','Tide/home.test.cjs','Tide/world.test.cjs','server/harbor.test.cjs'],env={**ENV,'HARBOR_LOAD':'yes'})
+    result=re.search(r'pass (\d+)',log)
+    need(result and int(result[1])>0,'no expansion tests')
+    return result[1]+' 項通過，群島、工坊、地圖及本機服務'
+def browser():
+    run('browser',[sys.executable,'quality/browser.py',str(OUT)])
+    d=read(OUT/'latency.json')
+    old=d['baseline'];new=d['candidate']
+    return ('40 條路徑一致，批均值中位 %.3f → %.3f ms，P95 %.3f → %.3f ms；GC 後 JS 堆增量 %d B'%
+            (old['median'],new['median'],old['p95'],new['p95'],d['retained_bytes']))
+def screens(plan):
+    if plan:
+        run('plan',[sys.executable,'docs/tide/check.py'])
+    else:
+        run('play',[sys.executable,'Tide/smoke.py','回聲村_潮燈祭.html'])
+    for image in (COPY/'.test-data/tide').glob('*.png'):
+        shutil.copyfile(image,OUT/image.name)
+    return '40 章、12 島、100 次切換、試算邊界、三種寬度' if plan else '離線單檔主線、釣魚、讀檔、三工程、祭典後生活與重開'
+def security():
+    report=OUT/'audit.json'
+    args=ps+['tools/security_audit.ps1','-ReportPath',str(report)]
+    run('audit',args)
+    clean=read(report)
+    need(clean['finding_count']==0 and clean['passed'],'audit not clean')
+    # Synthetic assignment inside a disposable index. Never use real user credentials.
+    canary=COPY/'quality'/'synthetic-check.js'
+    need(not canary.exists(),'fixture collision')
+    canary.write_text('api'+'_key = '+'Z'*12,encoding='utf8')
+    run('fixture-index',['git','add',str(canary)])
+    run('fixture-audit',args[:-1]+[str(OUT/'rejected.json')],fail=True)
+    expected=read(OUT/'rejected.json')
+    need(expected['finding_count']==1 and expected['findings'][0]['rule']=='secret_assignment','canary not detected')
+    return f"候選 {clean['tracked_files']} 檔零命中；12 字元合成敏感值正確攔截"
+def hygiene():
+    run('whitespace',['git','diff','--cached','--check'])
+    run('matrix-contract',ps+['tools/test_ci_visual_matrix_contract.ps1'])
+    return policies(COPY)
+def portable():
+    runtime=ROOT/'tools/godot/Godot_v4.5.2-stable_win64.exe'
+    opts={**ENV,'GODOT_RUNTIME':ENV.get('GODOT_RUNTIME',str(runtime)),
+          'ECHO_VILLAGE_TEST_STORAGE_ROOT':str(WORK/'portable-saves')}
+    text=run('portable',['cmd','/d','/c','build_release.bat'],seconds=900,env=opts)
+    need('RELEASE READY' in text,'smoke not complete')
+    return f"Windows 封裝可啟動，PCK {(COPY/'release/EchoVillage/EchoVillage.pck').stat().st_size} B"
+def web():
+    tpl=ROOT/'.test-data/templates'
+    run('template',[sys.executable,'tools/fetch_web_template.py','--dest',str(tpl)],seconds=720)
+    preset=COPY/'export_presets.cfg'
+    raw=preset.read_text(encoding='utf8')
+    pos=raw.index('custom_template/release=""',raw.index('[preset.1.options]'))
+    preset.write_text(raw[:pos]+raw[pos:].replace('custom_template/release=""','custom_template/release="'+(tpl/'web_nothreads_release.zip').as_posix()+'"',1),encoding='utf8')
+    build=COPY/'release/web'
+    (build/'classic').mkdir(parents=True,exist_ok=True)
+    run('export',[ENV['GODOT_EXECUTABLE'],'--headless','--path','.','--export-release','Web','release/web/classic/index.html'])
+    for extension in ('html','js','wasm','pck'):
+        need((build/'classic'/('index.'+extension)).stat().st_size>0,extension+' absent')
+    shutil.copyfile(COPY/'docs/screenshots/rumor-network.png',build/'og-image.png')
+    run('pages',[sys.executable,'quality/pages.py',str(build)])
+    opts={**ENV,'ECHO_BROWSER_CHANNEL':'msedge'}
+    run('npm',['npm.cmd','ci','--prefix','tools/web_smoke','--cache',str(ROOT/'.test-data/npm-cache'),
+               '--ignore-scripts','--no-audit','--no-fund','--prefer-offline'],env=opts)
+    run('web',['node','tools/web_smoke/smoke.mjs',str(build),str(OUT/'web.png')],seconds=420,env=opts)
+    return '實際 Web 匯出，桌面渲染、手機選擇載入、PCK 中斷後重載'
+def main():
+    gate('snapshot',snapshot)
+    if rows[0][1]!='通過':return
+    gate('PR',hygiene)
+    gate('bundle',lambda:generated(COPY,run))
+    gate('pages-contract',lambda:run('pages-contract',[sys.executable,'quality/pages_test.py']).strip().splitlines()[-1])
+    gate('rules',rules)
+    gate('expansion',expansion)
+    if '--web-only' not in sys.argv:
+        gate('godot',godot)
+        gate('soak',soak)
+        gate('visual',visual)
+        gate('portable',portable)
+        gate('web',web)
+    gate('browser',browser)
+    gate('journey',lambda:run('journey',[sys.executable,'quality/archipelago.py',str(OUT)]).strip())
+    if '--web-only' not in sys.argv:
+        gate('odyssey',lambda:run('odyssey',[sys.executable,'quality/odyssey.py',str(OUT)],seconds=420).strip().splitlines()[-1])
+    gate('rooms',lambda:run('rooms',[sys.executable,'server/smoke.py']).strip().splitlines()[-1])
+    gate('play',lambda:screens(False))
+    gate('plan',lambda:screens(True))
+    gate('audit',security)
+if __name__=='__main__':
+    main()
+    failed=any(row[1]!='通過' for row in rows)
+    lines=['# 回聲村系統驗證紀錄',STAMP+'　'+('有未通過項目' if failed else '所選檢查通過'),
+           '範圍為 '+('Tide 與企劃書' if '--web-only' in sys.argv else 'Godot、Tide 與企劃書'),
+           '|檢查|判定|秒|證據摘要|','|---|---|---|---|']
+    lines.extend('| '+' | '.join(map(str,row))+' |' for row in rows)
+    lines+=['','時間為本機執行值。路徑延遲取 40 批、每批 10 次，非整體畫面幀率。覆蓋率僅計 rules.js。',
+            '詳見同資料夾的 JSON、日誌及截圖。通過不代表線上發布、真機相容、人工可用性或完整資安審查。']
+    (OUT/'驗證報告.md').write_text('\n'.join(lines),encoding='utf8')
+    sys.exit(int(failed))

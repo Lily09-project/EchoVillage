@@ -17,6 +17,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  release-quality:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/ci.yml
   web-build:
     name: Web export and browser smoke test
     runs-on: ubuntu-24.04
@@ -45,11 +48,17 @@ jobs:
         run: |
           set -euo pipefail
           "$GODOT" --headless --path . --import
-          mkdir -p release/web
-          "$GODOT" --headless --path . --export-release "Web" release/web/index.html
-          for file in index.html index.js index.wasm index.pck; do test -s "release/web/$file"; done
+          mkdir -p release/web/classic
+          "$GODOT" --headless --path . --export-release "Web" release/web/classic/index.html
+          for file in index.html index.js index.wasm index.pck; do test -s "release/web/classic/$file"; done
           # Link-preview image referenced by the og:image / twitter:image tags in web/shell.html.
           cp docs/screenshots/rumor-network.png release/web/og-image.png
+
+      - name: Package Tide for Pages
+        run: |
+          node Tide/pack.cjs
+          python3 quality/pages_test.py
+          python3 quality/pages.py release/web
 
       - name: Record export size
         run: |
@@ -75,6 +84,15 @@ jobs:
       - name: Boot the game in Chromium
         run: node tools/web_smoke/smoke.mjs release/web release/web-smoke.png
 
+      - name: Retain the complete PR preview for review
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Tide-Pages-preview
+          path: release/web/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Keep the smoke screenshot
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -92,7 +110,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    needs: web-build
+    needs: [web-build, release-quality]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

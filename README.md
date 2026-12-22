@@ -1,6 +1,16 @@
 <p align="center"><sub>村落生活模擬・瀏覽器試玩</sub></p>
 
-<h1 align="center">Echo Village</h1>
+<h1 align="center">Echo Village · 回聲村群島來信</h1>
+
+## 5.0 開發預覽
+
+下載專案後，用瀏覽器開啟 [回聲村_潮燈祭.html](Tide/回聲村_潮燈祭.html)。從草帽郵差與燈塔所在的回聲港開始，點「群島」出航。切換瀏覽器或改用網站前，先匯出進度。
+
+[玩法](Tide/README.md) · [本機多人](server/README.md) · [進度與限制](docs/tide/progress.md) · [一鍵驗證](quality/verification.md)
+
+候選網站首頁是像素版，舊書籤 tide/ 轉回首頁，classic/ 保留 Godot，help/ 提供操作說明。PR 只產生預覽包。正式站仍以已發布版本為準。
+
+## 經典版與既有發行
 
 <p align="center"><strong>會記得你的村落。</strong></p>
 
@@ -23,6 +33,12 @@
 
 ![傳聞網路：艾莉絲目擊的事件被轉述給其他村民，虛線代表走樣的版本](docs/screenshots/rumor-network.png)
 <p align="center"><sub>傳聞網路（<code>U</code>）：艾莉絲目擊的事件被轉述給其他村民，虛線代表走樣的版本。</sub></p>
+
+## 群島來信的序章《潮燈祭》
+
+[下載後開啟像素版](Tide/回聲村_潮燈祭.html) · [玩法與離線版](Tide/README.md) · [群島擴充規劃](docs/tide/plan.md) · [驗證方式](quality/verification.md)
+
+在手機或桌機上種田、釣魚、送麵包，與三位居民共築村莊。按「出航」讀漂流信，轉動航標，把失物帶回港口。兩個版本各自儲存進度。
 
 ## 目錄
 

@@ -10,12 +10,12 @@ const root = resolve(process.argv[2] ?? "release/web");
 const screenshotPath = process.argv[3] ?? join(root, "..", "web-smoke.png");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".pck": "application/octet-stream", ".png": "image/png" };
 // Served under a sub-path, as on GitHub Pages.
-const BASE = "/echovillage/";
+const BASE = "/EchoVillage/";
 
 const server = createServer(async (request, response) => {
   const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
   if (!path.startsWith(BASE)) { response.writeHead(404).end(); return; }
-  const file = resolve(root, "." + sep + (path.slice(BASE.length) || "index.html"));
+  const file = resolve(root, "." + sep + (path.slice(BASE.length) + (path.endsWith("/") ? "index.html" : "")));
   if (!file.startsWith(root + sep)) { response.writeHead(403).end(); return; }
   try {
     await stat(file);
@@ -26,9 +26,10 @@ const server = createServer(async (request, response) => {
   }
 });
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
-const url = `http://127.0.0.1:${server.address().port}${BASE}`;
+const home = `http://127.0.0.1:${server.address().port}${BASE}`;
 
-const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const url = home+"classic/";
+const browser = await chromium.launch({ channel: process.env.ECHO_BROWSER_CHANNEL || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const failures = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
@@ -88,10 +89,46 @@ try {
   await phone.waitForSelector("#device-notice", { state: "visible", timeout: 30_000 });
   await phone.waitForTimeout(1_000);
   if (wasmBeforeTap) failures.push("phone: engine download started before the player opted in");
+  const tide = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const downloads = [];
+  tide.on('request', r => downloads.push(r.url()));
+  tide.on('pageerror', e => failures.push('Tide: '+e.message));
+  await tide.goto(new URL(await phone.getAttribute('a[href="../"]','href'),url).href);
+  if (tide.url() !== home) failures.push('Classic did not link to Tide');
+  await tide.tap('#atlas');
+  await tide.waitForSelector('#choices button');
+  await tide.keyboard.press('Escape');
+  await tide.goto(home+'help/');
+  await tide.waitForSelector('a[href="../classic/"]');
+  await tide.goto(home+'tide/');
+  await tide.waitForURL(home);
+  if (downloads.some(x=>/\.(wasm|pck)(?:$|\?)/.test(x))) failures.push('Unexpected engine load');
+  await tide.tap('#sail');
+  await tide.waitForSelector('#voyage .lit, #voyage span');
+  await tide.locator('#choices button').filter({hasText:'西標'}).click();
+  await tide.waitForFunction(()=>typeof VoyageVault!=='undefined');
+  const verified=await tide.evaluate(async()=>{
+    const disk=localStorage.getItem('echo.tide.1');
+    const copy=await VoyageVault.latest(1);
+    return !!disk && copy===disk && JSON.parse(copy).base.dials[0]===1;
+  });
+  if(!verified)failures.push('Browser archive missing after a completed action');
+  await tide.close();
   await phone.tap("#load-anyway");
   await phone.waitForFunction(() => !document.getElementById("status"), null, { timeout: 120_000 });
   console.log("phone: notice shown, engine started after opt-in");
   await phone.close();
+
+  // Simulate a missing asset on loopback. Never interrupt a remote server.
+  const retry = await browser.newPage();
+  await retry.route("**/*.pck", route => route.abort("failed"));
+  await retry.goto(url);
+  await retry.waitForSelector('#status-notice[role="alert"]', { timeout: 45_000 });
+  await retry.unroute("**/*.pck");
+  await retry.reload();
+  await retry.waitForFunction(() => !document.getElementById("status"), null, { timeout: 120_000 });
+  await retry.close();
+  console.log("recovery: failed PCK request showed alert, reload succeeded");
 } finally {
   await browser.close();
   server.close();

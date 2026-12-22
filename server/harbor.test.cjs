@@ -1,0 +1,142 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const {serve}=require('./harbor.cjs')
+async function start(t,options={}) {
+ const app=serve({dbPath:':memory:',limit:10000,...options})
+ await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve))
+ const stop=()=>app.listening?new Promise(resolve=>app.close(resolve)):undefined
+ t.after(stop)
+ const url='http://127.0.0.1:'+app.address().port+'/api'
+ async function request(op,data={},token='',expected=200) {
+  const res=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({op,...data})})
+  const result=await res.json()
+  assert.equal(res.status,expected,op+' '+(result.error||''))
+  return result
+ }
+ async function create(){
+  const {id,token}=await request('register')
+  return Object.assign((op,data,status)=>request(op,data,token,status),{id,token})
+ }
+ return {create,request,stop}
+}
+test('isolates accounts, validates cloud revision and limits public views',async t=>{
+ const {request,create}=await start(t)
+ await request('profile',{},'wrong',401)
+ const a=await create(),b=await create()
+ const raw=JSON.stringify(require('../Tide/rules.js').start())
+ await a('backup',{raw,revision:0})
+ await a('backup',{raw,revision:0},409)
+ await a('backup',{raw:'{}',revision:1},400)
+ assert.equal((await a('cloud')).raw,raw)
+ assert.equal((await b('cloud',{id:a.id})).revision,0)
+ await a('publish',{day:0,built:[]},400)
+ const home={expanded:false,layout:[[1,0,2,3,0]]}
+ await a('publish',{day:2,built:[true,false,false],home:{...home,layout:[[120,0,0,1,0]]}},400)
+ await a('publish',{day:2,built:[true,false,false],home:{expanded:false,layout:[[3,0,7,0,0]]}},400)
+ await a('publish',{day:2,built:[true,false,false],home:{expanded:false,layout:[[1,0,4,7,0]]}},400)
+ await a('publish',{day:2,built:[true,false,false],private:'mail',home:{...home,secret:'mail'}})
+ await b('visit',{id:a.id},403)
+ await a('invite',{id:b.id})
+ await b('invite',{id:a.id})
+ const view=await b('visit',{id:a.id})
+ assert.equal(view.day,2);assert.deepEqual(view.home,home)
+ assert(!JSON.stringify(view).includes('mail'))
+ await b('gift',{id:a.id})
+ await b('gift',{id:a.id})
+ assert.equal((await a('profile')).gifts.length,1)
+ await a('unpublish')
+ await b('visit',{id:a.id},403)
+ await a('block',{id:b.id})
+ await b('invite',{id:a.id},403)
+ await a('delete')
+ await a('profile',{},401)
+})
+for(const size of [1,2,3,4,8,9,10,11,12])test('room '+size+' participants, replay and recovery',async t=>{
+ let now=1000
+ const {create}=await start(t,{now:()=>now})
+ const players=await Promise.all(Array.from({length:size},()=>create()))
+ const guest=await create()
+ const host=players[0]
+ const {code}=await host('create',{port:size>=8})
+ await guest('state',{code},403)
+ for(const p of players.slice(1))await p('join',{code})
+ if([4,12].includes(size))await guest('join',{code},409)
+ if(size>1)await host('launch',{code},409)
+ for(const p of players)await p('ready',{code})
+ let state=await host('launch',{code})
+ if(size>1){
+  now+=21000
+  assert.equal((await players[1]('state',{code})).host,players[1].id)
+  await host('state',{code})
+ }
+ const stages=size>=8?3:1
+ for(let stage=0;stage<stages;stage++){
+  for(let station=0;station<4;station++){
+   const p=players[(4*stage+station)%size]
+   const move={code,station,stage,choice:state.puzzle[station],revision:state.revision}
+   await p('work',{...move,choice:(move.choice+1)%3},422)
+   state=await p('work',move)
+   await p('work',move,409)
+  }
+ }
+ assert(state.done)
+ for(const p of players)assert.equal((await p('profile')).stamps.length,1)
+ now+=901000
+ await host('state',{code},404)
+})
+test('too few at port, expiry, rate limit',async t=>{
+ let now=0
+ const {create}=await start(t,{now:()=>now,limit:5})
+ const p=await create(),{code}=await p('create',{port:true})
+ await p('ready',{code})
+ await p('launch',{code},409)
+ now+=121000
+ await p('state',{code},403)
+ for(let i=0;i<4;i++)await p('profile')
+ await p('profile',{},429)
+})
+
+
+test('file-backed cloud and active room survive application restart',async t=>{
+ const path=require('node:path'),fs=require('node:fs')
+ const dir=fs.mkdtempSync(path.join(__dirname,'test-'))
+ t.after(()=>{fs.unlinkSync(dbPath);fs.rmdirSync(dir)})
+ const dbPath=path.join(dir,'test.db')
+ const first=await start(t,{dbPath})
+ const p=await first.create()
+ const raw=JSON.stringify(require('../Tide/rules.js').start())
+ await p('backup',{revision:0,raw})
+ const {code}=await p('create',{port:false})
+ await p('ready',{code})
+ await p('launch',{code})
+ await first.stop()
+ const second=await start(t,{dbPath})
+ assert.equal((await second.request('cloud',{},p.token)).raw,raw)
+ assert.equal((await second.request('state',{code},p.token)).launched,true)
+ await second.stop()
+})
+test('isolated load, 100 rooms, 1200 distinct players, 3 polls each', {skip:process.env.HARBOR_LOAD!=='yes'}, async t=>{
+ const {create}=await start(t,{limit:20000})
+ const clients=[],baseline=process.memoryUsage().rss
+ for(const count of [1,10,100]){
+  while(clients.length<count*12){
+   const people=await Promise.all(Array.from({length:12},()=>create()))
+   const {code}=await people[0]('create',{port:true})
+   for(const person of people.slice(1))await person('join',{code})
+   for(const person of people)clients.push(async()=>{
+    const before=performance.now()
+    const state=await person('state',{code})
+    assert.equal(state.players.length,12)
+    return performance.now()-before
+   })
+  }
+  const delays=[]
+  for(let n=0;n<3;n++){
+   for(let i=0;i<clients.length;i+=24)delays.push(...await Promise.all(clients.slice(i,i+24).map(fn=>fn())))
+  }
+  delays.sort((a,b)=>a-b)
+  const percentiles=[.5,.95,.99].map(p=>delays[Math.ceil(p*delays.length)-1].toFixed(2))
+  console.log({rooms:count,samples:delays.length,percentiles,rssIncrease:process.memoryUsage().rss-baseline})
+  assert(+percentiles[2]<1500)
+ }
+})

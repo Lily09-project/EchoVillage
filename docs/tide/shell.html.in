@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>回聲村・群島來信｜像素網頁版企劃 5.0</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf7ed;color:#1b3941;font:17px/1.86 "Microsoft JhengHei",sans-serif}
+aside{background:#103d46;color:#f4f0d8;position:fixed;inset:0 auto 0 0;padding:34px 21px;width:256px;overflow:auto}
+aside b{font:700 24px serif;margin:0 10px}aside small{display:block;letter-spacing:3px;color:#ffcc81;margin:3px 10px 26px}
+nav a{display:block;padding:7px 9px;font-size:14px;color:#dbede3;text-decoration:none;border-radius:5px}
+nav a:hover,nav a.active{background:#255960;color:white}main{margin-left:256px;padding:48px clamp(26px,5vw,100px) 100px}article{max-width:1050px;margin:auto}
+h1,h2,h3{font-family:"Noto Serif TC","PMingLiU",serif;line-height:1.35;color:#0d454a}
+h1{font-size:clamp(34px,4vw,64px);margin:0;letter-spacing:.05em}
+h1+p{font-size:14px;color:#745939;letter-spacing:1px}h1+p+p{font-size:21px;color:#a2472e}
+h2{border-top:2px solid #216566;padding:25px 0 0;margin:65px 0 22px;font-size:29px;scroll-margin:20px}
+h3{margin:36px 0 10px}strong{color:#10575a}a{color:#006867;text-underline-offset:3px}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.7}
+td,th{border-bottom:1px solid #d8d8c9;text-align:left;vertical-align:top;padding:13px 14px;min-width:105px}
+th{background:#205862;color:white}td:first-child{font-weight:700;color:#135458}tr:nth-child(2n){background:#efefdf}
+#phase td:first-child,#phase th:first-child{min-width:55px}
+#region{color:#143e48;font-weight:700}
+#atlas{background:#175866;border-radius:10px;overflow:hidden;margin:30px auto;color:#fff1d0}
+.sea{position:relative;aspect-ratio:2.18;background:radial-gradient(ellipse at center,#368286,#104958)}
+svg{width:100%;height:100%;position:absolute}
+button,select,input{font:inherit;color:inherit;cursor:pointer}
+.sea button{position:absolute;transform:translate(-50%,-50%);background:#f5edc5;border:2px solid #143d4a;border-radius:30px;font-size:clamp(13px,1.2vw,17px);font-weight:bold;color:#1d4350;padding:5px 13px;box-shadow:0 4px #123f49}
+.sea button[aria-pressed=true],.sea button:hover{background:#ffb45e;outline:3px solid #fff7d8}
+#info{padding:18px 24px 22px;min-height:144px;font-size:16px}#info strong{color:#ffcf86;font-size:19px}
+#estimate{padding:25px;background:#f2e6ca;border-radius:9px;margin-bottom:22px}
+.controls{display:flex;gap:15px;flex-wrap:wrap}label{font-size:14px;font-weight:bold}
+select,input{border:1px solid #bda984;border-radius:5px;background:#fffcf2;padding:6px;display:block}
+#answer{font-weight:bold;font-size:21px;color:#984024;margin-top:15px}
+#jump{display:none}
+@media(max-width:960px){aside{display:none}main{margin:0;padding:25px 5%}#jump{display:block;position:sticky;top:0;z-index:2;width:100%;margin-bottom:16px}body{font-size:16px}h2{font-size:24px;scroll-margin:62px}.sea{aspect-ratio:1.48}.sea button{padding:4px 8px}td,th{min-width:105px;padding:10px}table{font-size:14px}}
+@media print{aside,#jump,#atlas,#estimate{display:none}main{margin:0;padding:0}body{background:white;font-size:11pt}table{font-size:9pt}.scroll{overflow:visible}td,th{min-width:0;padding:6px}tr{break-inside:avoid}th{background:white;color:black}h2,h3{break-after:avoid}h2{font-size:17pt;margin:20px 0}}
+.guide{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0}
+.guide a{color:#154d53;border:1px solid #bcc9bc;border-radius:20px;padding:4px 13px;text-decoration:none;font-size:14px;font-weight:bold}
+.guide a:hover{background:#205862;color:white}
+#focus{border-left:4px solid #d8874a;background:#f1e7d2;padding:15px 20px;margin-bottom:20px}
+#focus button{font-size:15px;padding:6px 12px;border:1px solid #37605c;border-radius:4px;background:#fffaf0;margin:3px}
+#focus button[aria-pressed=true]{background:#144851;color:white}
+#focus p{margin:10px 0 0}
+@media(max-width:500px){h1{font-size:29px}h2{font-size:22px}.guide a{padding:4px 8px}select{max-width:100%}.controls label{max-width:100%}}
+article>p:first-of-type{color:#855221;letter-spacing:.05em}
+article>p:nth-of-type(2){background:#e2f0e8;border-left:5px solid #217367;padding:16px 20px;border-radius:0 12px 12px 0}
+article>p:nth-of-type(2) a{font-weight:700;color:#074943;text-underline-offset:4px}
+article code{overflow-wrap:anywhere}
+</style>
+<aside><b>群島來信</b><small>ECHO VILLAGE　/　05.0</small><nav>@@NAV@@</nav></aside>
+<main><article><select id="jump" aria-label="跳至章節"><option value="#">企劃首頁</option></select>@@CONTENT@@</article></main>
+<div class="guide" id="guide"><a href="#part19">六區交付表</a><a href="#part20">36 段故事</a><a href="#part21">十大系統</a><a href="#part22">前端與觸控</a><a href="#part23">GitHub Pages</a><a href="#part25">測試矩陣</a><a href="#part11">工時試算</a></div>
+<section id="focus" aria-label="版本比較"><button>首航</button><button>安家</button><button>六區正式版</button><button>四人共航</button><button>十二區遠洋</button><p id="summary" aria-live="polite"></p></section>
+<section id="atlas" aria-label="群島示意圖">
+<div style="padding:12px 20px"><select id="region" aria-label="選擇海域"><option value="places">內海篇 · 六區</option><option value="outer">遠洋篇 · 六區</option></select></div>
+<div class="sea">
+<svg viewBox="0 0 800 370" preserveAspectRatio="none" aria-hidden="true">
+<defs><pattern id="tide" width="62" height="39" patternUnits="userSpaceOnUse"><path d="M12 15q5 4 10 0t10 0" fill="none" stroke="#b4f0d8" opacity=".21"/></pattern></defs>
+<rect width="100%" height="100%" fill="url(#tide)"/>
+<path d="M400 185L296 74L568 56M400 185L664 211M400 185L328 303M152 189L296 74M152 189L328 303M152 189L568 56" stroke="#fbd292" stroke-width="2.6" stroke-dasharray="5 7" fill="none"/>
+<g id="land"></g></svg></div>
+<div id="info" aria-live="polite"></div></section>
+<section id="estimate">
+<div class="controls">
+<label>開發範圍<select id="scope"><option value="1">首航 P0–P1</option><option value="2">家園與經營 P0–P2</option><option value="3">完整單人 P0–P3</option><option value="4">加入好友互訪 P0–P4</option><option value="5">加入即時共航 P0–P5</option><option value="8">單機遠洋 P0–3 加 P6–8</option><option value="9">包含港口 P0–9</option></select></label>
+<label>每週人時<input id="hours" type="number" min="1" max="100" value="15"></label>
+<label>預留緩衝 %<input id="buffer" type="number" min="0" max="100" value="20"></label>
+</div><div id="answer" aria-live="polite"></div><small>週數含緩衝並向上取整，僅估製作時間。下方正文保留原始假設。</small></section>
+<script>
+const $=id=>document.getElementById(id)
+const links=[...document.querySelectorAll('nav a')]
+links.forEach(a=>$('jump').add(new Option(a.textContent,a.hash)))
+$('jump').onchange=e=>location.hash=e.target.value
+onscroll=()=>{let i=links.findLastIndex(a=>document.querySelector(a.hash).getBoundingClientRect().top<100)
+ links.forEach((a,n)=>a.classList.toggle('active',i===n));$('jump').selectedIndex=i+1}
+$('part1').before($('guide'),$('focus'),$('atlas'))
+const sea=document.querySelector('.sea')
+const coords=[[400,185],[296,74],[664,211],[328,303],[568,56],[152,189]]
+function drawMap(){
+sea.querySelectorAll('button').forEach(b=>b.remove())
+$('land').replaceChildren()
+const rows=[...$($('region').value).tBodies[0].rows]
+rows.forEach((r,i)=>{
+ const [x,y]=coords[i],b=document.createElement('button')
+ const [name,play,access,effect]=[...r.cells].map(cell=>cell.textContent.trim())
+ const path="M-64 3L-50 -20L-28 -22L-10 -38L17 -26L32 -31L52 -13L66 5L51 24L22 28L3 36L-33 27L-54 24Z"
+ $('land').insertAdjacentHTML('beforeend','<g transform="translate('+x+' '+y+') rotate('+(i*43%39-17)+')"><path d="'+path+'" fill="#86b370" stroke="#6cbeb2" stroke-width="15"/><path d="'+path+'" fill="#88b86f" stroke="#f8d490" stroke-width="6"/></g>')
+ b.style.left=x/8+'%';b.style.top=y/3.7+'%';b.textContent=name
+ b.onclick=()=>{
+  sea.querySelectorAll('button').forEach(other=>other.setAttribute('aria-pressed',other===b))
+  $('info').innerHTML='<strong>'+name+'</strong>　'+access+'<br>'+play+'　／　'+effect+'<br><small>點選島名查看設計。虛線為示意航路，實際解鎖條件以文字為準。</small>'
+ }
+ sea.append(b)
+})
+sea.querySelector('button').click()
+}
+$('region').onchange=()=>{
+ $('scope').value=$('region').value==='outer'?'8':'3'
+ drawMap();calc();preview()
+}
+drawMap()
+$('phase').closest('.scroll').before($('estimate'))
+function calc(){
+ const h=Number($('hours').value),b=Number($('buffer').value)
+ if(!h||!$('buffer').value||!$('hours').checkValidity()||!$('buffer').checkValidity()){
+  $('answer').textContent='請填入每週 1–100 小時，緩衝 0–100%。';return
+ }
+ const [min,max]=[...$('phase').tBodies[0].rows,...$('later').tBodies[0].rows].filter((r,i)=>i<=+$('scope').value&&($('scope').value!=='8'||i<4||i>5)).reduce((a,r)=>r.cells[3].textContent.split('–').map((v,i)=>a[i]+Number(v)),[0,0])
+ const weeks=v=>Math.ceil(v*(100+b)/(100*h))
+ $('answer').textContent=min+'–'+max+' 人時　約 '+weeks(min)+'–'+weeks(max)+' 週'
+}
+const choices=[['1','2 區 · 4 位居民','新舊存檔完成兩種回港結果'],['2','3 區 · 6 位居民','兩條賺錢路線可擴建，家具有放置與撤銷'],['3','6 區 · 12 位居民','36 段故事、三線任兩線結案、四季循環'],['5','6 區 · 2–4 人','唯讀互訪、房間重連、獎勵不重領'],['8','12 區 · 24 位居民','單機擴充，另含外海三線與議會']]
+function preview(){
+ const key=$('scope').value
+ const current=choices.find(c=>c[0]===key)
+ document.querySelectorAll('#focus button').forEach((b,i)=>b.setAttribute('aria-pressed',choices[i][0]===key))
+ $('summary').textContent=(current?current.slice(1).join('　／　'):$('scope').selectedOptions[0].textContent)+'。'+$('answer').textContent+'（依第 11 章設定）'
+}
+document.querySelectorAll('#focus button').forEach((b,i)=>b.onclick=()=>{
+ $('scope').value=choices[i][0]
+ $('region').value=i===4?'outer':'places'
+ drawMap();calc();preview()
+})
+$('estimate').oninput=()=>{
+ const region=+$('scope').value>=8?'outer':'places'
+ if($('region').value!==region){$('region').value=region;drawMap()}
+ calc();preview()
+}
+calc();preview()
+</script></html>
