@@ -13,8 +13,11 @@ WORK.mkdir(parents=True)
 (OUT/'.gdignore').touch()
 print(OUT,flush=True)
 ENV=os.environ.copy()
+# Resolve the browser cache before redirecting LOCALAPPDATA to a clean profile.
 if (ROOT/'.test-data/browsers').is_dir():
     ENV.setdefault('PLAYWRIGHT_BROWSERS_PATH',str(ROOT/'.test-data/browsers'))
+elif os.name=='nt' and ENV.get('LOCALAPPDATA'):
+    ENV.setdefault('PLAYWRIGHT_BROWSERS_PATH',str(Path(ENV['LOCALAPPDATA'])/'ms-playwright'))
 ENV.update(PYTHONUTF8='1',PYTHONDONTWRITEBYTECODE='1')
 for key in ['TEMP','TMP','APPDATA','LOCALAPPDATA','ECHO_VILLAGE_TEST_STORAGE_ROOT']:
     dest=WORK/key
