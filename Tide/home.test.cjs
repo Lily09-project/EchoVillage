@@ -106,3 +106,21 @@ test('wide furniture rejects overflow and overlap in every rotation',()=>{
  h.layouts[0][0][4]=1
  assert.ok(H.valid(h))
 })
+test('two income routes fund expansion and preserve three independent layouts after reload',()=>{
+ for(const [item,n] of [[0,40],[1,30]]){
+  const s=T.start(),h=H.start()
+  s.bag[item]=n
+  assert.ok(H.act(h,s,1,'sell',item,n))
+  assert.equal(h.coins,300)
+  assert.ok(H.act(h,s,1,'expand'))
+  assert.equal(h.coins,0)
+  h.layouts=[[[0,0,11,8,0]],[[1,1,1,1,0]],[[1,0,6,3,0],[0,1,4,4,0]]]
+  const A=require('./arch.js'),arch=A.start(H)
+  arch.home=h
+  for(let i=0;i<3;i++){
+   h.active=i
+   const loaded=A.read(JSON.stringify({version:5,rev:1,base:s,arch}),T,H)
+   assert.deepEqual(loaded.arch.home,h)
+  }
+ }
+})

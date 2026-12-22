@@ -2,7 +2,7 @@
 // Keep slots independent. Never import over occupied slots.
 let slot=1,rev=0,lastRaw=null,arch=Arch.start(Home)
 try{slot=Number(localStorage.getItem('echo.selected'))||1}catch{}
-if(![1,2,3].includes(slot))slot=1
+if(!Number.isSafeInteger(slot)||slot<1)slot=1
 const slotKey=n=>'echo.tide.'+n
 const saveKey=slotKey(slot),backupKey=saveKey+'.previous'
 const decode=raw=>Arch.read(raw,Tide,Home)
@@ -123,7 +123,18 @@ function previewImport(raw){
 function slots(data=null){
  try{
   const choices=[]
-  for(const n of [1,2,3]){
+  const numbers=new Set([1,2,3,slot])
+  for(let i=0;i<localStorage.length;i++){
+   const match=/^echo\.tide\.([1-9]\d*)(?:\.|$)/.exec(localStorage.key(i))
+   if(match&&Number.isSafeInteger(+match[1]))numbers.add(+match[1])
+  }
+  const available=n=>n!==slot&&localStorage.getItem(slotKey(n))===null&&localStorage.getItem(slotKey(n)+'.previous')===null
+  if(data&&![...numbers].some(available)){
+   let next=4
+   while(numbers.has(next)||!available(next))next++
+   numbers.add(next)
+  }
+  for(const n of [...numbers].sort((a,b)=>a-b)){
    const k=slotKey(n),old=localStorage.getItem(k),backup=localStorage.getItem(k+'.previous')
    const d=decode(old),empty=old===null&&backup===null
    if(data&&(!empty||n===slot))continue

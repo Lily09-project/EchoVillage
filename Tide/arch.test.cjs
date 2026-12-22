@@ -135,3 +135,65 @@ test('cat care consumes one fish only once per day, earns follow and album',()=>
  assert.equal(d.catBond,7)
  assert.equal(A.pet(d,s,4),false)
 })
+test('112 days of redirected shipments survive saves, refunds and duplicate arrivals',()=>{
+ let data=parse(JSON.stringify(Tide.start()))
+ for(let i=0;i<12;i++)A.visit(data.arch,i)
+ for(let day=1;day<=112;day++){
+  const {arch:d,base:s}=data
+  s.day=day
+  const item=day%3
+  s.bag[item]=2
+  assert.ok(A.freight(d,s,'load',item))
+  assert.equal(s.bag[item],0)
+  assert.equal(A.freight(d,s,'redirect',1),false)
+  assert.ok(A.freight(d,s,'redirect',7))
+  data=parse(JSON.stringify(data))
+  assert.ok(data)
+  const a=data.arch,b=data.base
+  assert.equal(A.freight(a,b,'deliver',6),false)
+  if(day%2){
+   assert.ok(A.freight(a,b,'cancel'))
+   assert.equal(b.bag[item],2)
+  }else assert.equal(A.freight(a,b,'deliver',7),24)
+  assert.equal(A.freight(a,b,'deliver',7),false)
+  assert.equal(A.freight(a,b,'cancel'),false)
+ }
+})
+test('migration follows game seasons even after years away',()=>{
+ for(const day of [1,28,29,56,57,84,85,112,113,999999999]){
+  const j=Math.floor((day-1)/28)%4
+  assert.deepEqual(A.migration(day),[[8,9,3],[2,3,1],[4,7,6],[8,11,3]][j])
+ }
+ assert.equal(A.migration(0),null)
+})
+test('policy history rejects conflicting, duplicate or out-of-order votes',()=>{
+ const data=parse(JSON.stringify(Tide.start()))
+ for(let i=0;i<12;i++)A.visit(data.arch,i)
+ data.base.day=31
+ A.vote(data.arch,1,0,0)
+ A.vote(data.arch,30,0,1)
+ assert.ok(parse(JSON.stringify(data)))
+ for(const entry of [[31,0,1],[2,1,0],[31,2,1]]){
+  data.arch.history.push(entry)
+  assert.equal(parse(JSON.stringify(data)),null)
+  data.arch.history.pop()
+ }
+ data.arch.policy[0]=0
+ assert.equal(parse(JSON.stringify(data)),null)
+})
+test('full browser slots offer an independent import slot without overwriting',()=>{
+ const store=new Map([['echo.selected','3'],['echo.tide.1','{}'],['echo.tide.2','{"version":6}'],['echo.tide.3','{}']])
+ const context={localStorage:{getItem:k=>store.get(k)??null},location:{protocol:'file:'},Arch:A,Tide,Home:home,panel:(title,body,choices)=>context.choices=choices}
+ require('node:vm').runInNewContext(require('node:fs').readFileSync(__dirname+'/storage.js','utf8')+';slots({base:Tide.start(),arch:Arch.start(Home)})',context)
+ assert.equal(context.choices.length,1)
+ assert.match(context.choices[0][0],/槽 4/)
+ assert.equal(store.size,4)
+})
+test('full wallet defers freight until a complete payment fits',()=>{
+ const d=A.start(home),s=Tide.start()
+ d.home.coins=1e12-23;d.cargo=[0,6,2]
+ assert.equal(A.freight(d,s,'deliver',6),false)
+ assert.deepEqual(d.cargo,[0,6,2])
+ d.home.coins--
+ assert.equal(A.freight(d,s,'deliver',6),24)
+})

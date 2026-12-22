@@ -69,19 +69,22 @@ const Letters=(()=>{
    if(i===festivalIsland)arch.festivals|=1<<season()
    const delivery=arch.job===i
    if(delivery){arch.sent++;arch.job=-1}
-   const freight=arch.cargo?.[1]===i?arch.cargo[2]*12:0
-   if(freight)arch.cargo=null
    const escort=i&&s.built[1]?arch.partner:0
    const salvage=journey.event==='漂木'&&s.bag[2]<1e10
    if(salvage)s.bag[2]++
    const aid=journey.event==='求救'?(escort===3?15:5):journey.event==='霧障'&&(escort===1||s.mail.includes(1))?8:0
-   const bonus=pay+freight+(delivery?(escort===2?25:20):0)+aid
-   arch.home.coins+=bonus
+   const earned=pay+(delivery?(escort===2?25:20):0)+aid
+   const credited=Math.min(1e12-arch.home.coins,earned)
+   arch.home.coins+=credited
+   const freight=Arch.freight(arch,s,'deliver',i)||0
+   arch.home.coins+=freight
+   const bonus=credited+freight
+   const notice=(credited<earned?' 錢包已滿。':'')+(arch.cargo?.[1]===i?' 運費無法全額入帳，貨物已留艙。':'')
    const skill=[5,4,2,5,4,5,6,6,7,7,8,8][i]
    arch.home.xp[skill]=Math.min(1e9,arch.home.xp[skill]+(fresh?30:5))
    if(!commitVoyage())return panel('暫存於本頁','儲存失敗，請先下載目前進度。',[['存檔管理',()=>slots()]])
    const result=i===5?'那艘船從未失約。最後一批乘客，是整座城的居民。三條外海航路已開放。':i===1?'濕透的郵袋裡夾著船單。阿湊正在等你選擇要打撈的貨物。':'郵戳已收入年鑑。'
-   panel(title+'　·　回港',result+(salvage?' 漂木 +1':'')+(aid?' 海上協助 +'+aid:'')+'\n本趟入帳 '+bonus+' 貝幣。',[[i===1?'查看失物':'拜訪居民',i===1?voyage:()=>port(i)],['航海圖',chart]])
+   panel(title+'　·　回港',result+notice+(salvage?' 漂木 +1':'')+(aid&&credited===earned?' 海上協助 +'+aid:'')+'\n本趟入帳 '+bonus+' 貝幣。',[[i===1?'查看失物':'拜訪居民',i===1?voyage:()=>port(i)],['航海圖',chart]])
   },arch.camp?.[0]===i?arch.camp:null,next=>{
    if(JSON.stringify(arch.camp)!==JSON.stringify(next)){arch.camp=next;save()}
   })])
@@ -152,7 +155,15 @@ const Letters=(()=>{
   if(arch.cargo){
    const [item,dest,n]=arch.cargo
    text+=things[item]+' × '+n+' 運往'+islands[dest]+'\n'
-   actions.unshift(['退回貨物',()=>{if(s.bag[item]+n<=1e10){s.bag[item]+=n;arch.cargo=null;commitVoyage()}post()}])
+   const update=(op,i)=>{
+    if(!Arch.freight(arch,s,op,i))return panel('貨艙未變更','請確認背包容量與可用航線。',[['返回',post]])
+    if(!commitVoyage())return panel('暫存於本頁','請先匯出進度。',[['存檔管理',()=>slots()]])
+    post()
+   }
+   actions.unshift(['改班',()=>panel('調度貨船','改往另一座已開放的遠洋港口，運費仍為 24 貝幣。',[
+    ...islands.flatMap((name,i)=>i>=6&&i!==dest&&can(arch,i)?[[name,()=>update('redirect',i)]]:[]),
+    ['維持原航線',post]
+   ])],['退回貨物',()=>update('cancel')])
   }else if(has(arch,5))actions.unshift(['配貨出港',cargo])
   if(arch.news&&s.day>arch.news[0]&&!arch.corrected){
    text+=s.mail[0]?'診所缺藥，桑婆婆可以代收。':'稻生聽說你賣掉古鐘。阿湊的船單可以澄清。'
@@ -162,24 +173,26 @@ const Letters=(()=>{
  }
  function cargo(){
   panel('運輸合約','每批兩份，抵達後結算 24 貝幣。取消可領回貨物。',things.flatMap((n,j)=>s.bag[j]<2?[]:[[n+' → '+islands[6+j*2],()=>{
-   s.bag[j]-=2;arch.cargo=[j,6+j*2,2];commitVoyage();post()
+   if(Arch.freight(arch,s,'load',j))commitVoyage()
+   post()
   }]]))
  }
  function nature(){
   const seasonIndex=season(),zone=[0,3,2,1][seasonIndex]
-  const animals=['林鴞','月鯨','海馬'],habitat=[8,9,3]
+  const animals=['林鴞','月鯨','海馬'],habitat=[8,9,3],range=Arch.migration(s.day)
   const text=['把紙花船送回舊址','到珊瑚灣拍夜潛照','拼好豐收宴的長桌','用東南東三盞燈送船回家'][seasonIndex]
   const choices=[]
   if(can(arch,zone))choices.push(['前往'+islands[zone],()=>port(zone)])
   animals.forEach((animal,j)=>{
    if(!has(arch,habitat[j]))return
-   choices.push([(arch.habitats&(1<<j)?'✓ ':'')+animal,()=>{
+   choices.push([(arch.habitats&(1<<j)?'✓ ':'')+animal+' · '+islands[range[j]],()=>{
+    if(!has(arch,range[j]))return panel('追蹤遷徙',animal+' 已移居'+islands[range[j]]+'。先完成當地調查。',[[can(arch,range[j])?'前往調查':'查看航圖',()=>can(arch,range[j])?port(range[j]):chart()],['返回',nature]])
     const scenarios=[
      ['幼鳥停在樹根，親鳥還在上方呼喚。','留在遠處觀察','帶回旅店',0],
      ['鯨群正穿過航線，水面浮出一道光。','開足馬力','降帆讓路',1],
      ['海草上纏著一段斷線，海馬就在旁邊。','清理廢線','把海馬帶走',0]
     ][j]
-    panel(animal+' · '+islands[habitat[j]],scenarios[0],scenarios.slice(1,3).map((label,k)=>[label,()=>{
+    panel(animal+' · '+islands[range[j]],scenarios[0],scenarios.slice(1,3).map((label,k)=>[label,()=>{
      if(k!==scenarios[3])return panel('再觀察一下','保持距離，試著讓牠留在原來的棲地。',[['返回',nature]],'')
      if(!Arch.care(arch,s.day,j))return panel('護潮會','今日已巡護，明日再來。')
      arch.home.xp[7]=Math.min(1e9,arch.home.xp[7]+20)
@@ -191,6 +204,11 @@ const Letters=(()=>{
  }
  function book(){
   const text=[Arch.outcome(arch)||'外海三線有兩票即可結案，剩餘提案可日後補齊。',
+   ...arch.policy.map((v,k)=>v<0?'待議 · '+islands[7+2*k]:[
+    ['公共渡輪接回了末班船上的孩子。','紅帆埠的夜班工人接通了貨運專線。'],
+    ['漁場輪休，鯨群游回安靜的水道。','保育站的觀察員升起了藍旗。'],
+    ['文舟把同意署名的信件送進展館。','無名驛留下一排沒有署名的信箱。']
+   ][k][v]),
    ...arch.history.slice(-6).map(([day,k,v])=>'第 '+day+' 天 · '+Arch.policy[k][v]),
    arch.news?'船單紀錄 · '+(arch.news[1]?'優先取鐘':'先帶藥箱')+' · '+['阿湊親見','阿湊 → 桑婆婆','阿湊 → 桑婆婆 → 小禾'][Math.min(2,s.day-arch.news[0])]:'',
    arch.corrected?(s.mail[0]?'桑婆婆簽收了草藥。':'稻生看過船單，收回了誤會。'):'',

@@ -27,11 +27,11 @@ const onlineMenu=(()=>{
   $('body').append(document.createElement('br'),input)
   input.focus()
  }
- async function call(op,data,next,poll=false){
+ async function call(op,data,next,poll=false,auth=key){
   if(!poll)view('港口電臺','正在連線…',[])
   const ticket=serial
   try{
-   const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
+   const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth},
     body:JSON.stringify({op,...data}),signal:AbortSignal.timeout(8000),redirect:'error',credentials:'omit'})
    const result=await response.json()
    if(ticket!==serial||$('shade').hidden)return
@@ -46,14 +46,23 @@ const onlineMenu=(()=>{
     ...(active?[['同步房間',sync]]:[]),['重新連線',menu]])
   }
  }
- function credentials(){
-  view('私人登入金鑰','這組金鑰可讀取全部雲端進度，請複製到私人密碼管理器。登出或關閉分頁會清除登入，遺失無法補發。',[['已保存，前往大廳',menu]])
+ function displayKey(title,message,value,label,done){
+  view(title,message,[[label,done]])
   const box=document.createElement('input')
-  box.value=key;box.readOnly=true
+  box.value=value;box.readOnly=true
   box.style.cssText='width:100%;user-select:text;font:inherit'
-  box.setAttribute('aria-label','私人登入金鑰')
+  box.setAttribute('aria-label',title)
   box.onkeydown=e=>e.stopPropagation()
   $('body').append(document.createElement('br'),box);box.select()
+ }
+ function credentials(){
+  displayKey('私人登入金鑰','請複製到私人密碼管理器。建議在帳號中另存一份復原碼。',key,'已保存，前往大廳',menu)
+ }
+ function recover(code){
+  const replacement=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('')
+  displayKey('新的登入金鑰','請先保存新金鑰。確認後舊金鑰與復原碼將一併失效。若回應中斷，先試用新金鑰登入。',replacement,'已保存，確認復原',()=>{
+   call('recover',{replacement},()=>{key=replacement;menu()},false,code)
+  })
  }
  function menu(){
   if(!document.querySelector('meta[name="echo-harbor"]')){
@@ -63,6 +72,7 @@ const onlineMenu=(()=>{
   if(!key){
    view('港口電臺','建立帳號將取得一組私人金鑰。只有主動備份或發布時才傳送村莊資料。',[
     ['建立帳號',()=>call('register',{},r=>{key=r.token;credentials()})],
+    ['復原帳號',()=>form('復原帳號','貼上一次性復原碼',recover,true)],
     ['金鑰登入',()=>form('私人登入','貼上私人金鑰',v=>{key=v;menu()},true)]])
    return
   }
@@ -72,6 +82,8 @@ const onlineMenu=(()=>{
     ['雲端備份',()=>cloud(r)],['好友與家園',()=>friends(r)],['共航與港口',lobby],
     ['紀念冊',()=>view('歸航紀念冊',r.stamps.map(a=>'✦ '+a.badge+'　'+a.code).join('\n')||'貢獻一盞燈並完成航程來取得郵戳。',[['回大廳',menu]])],
     ['帳號',()=>view('帳號管理','請勿向他人透露登入金鑰。',[
+     ['產生復原碼',()=>view('更新復原碼','先前的復原碼會立即失效。',[
+      ['確認產生',()=>call('issueRecovery',{},x=>displayKey('一次性復原碼','請與登入金鑰分開保存。使用後需重新產生。',x.code,'已保存',menu))],['取消',menu]])],
      ['查看金鑰',credentials],['登出',logout],['刪除帳號',()=>view('永久刪除？','將刪除帳號、連結、家園快照、雲端備份和紀念冊。',[['確認刪除',()=>call('delete',{},logout)]])]])]])
   })
  }
@@ -119,10 +131,20 @@ const onlineMenu=(()=>{
   }
   if(r.host===me)actions.push(['關房',()=>view('確定關房？','所有人將離開本次活動。',[['確認關閉',()=>call('close',{code:r.code},()=>{active='';menu()})],['取消',sync]])])
   actions.push(['離隊',()=>call('leave',{code:r.code},()=>{active='';menu()})])
+  let navigation=''
+  if(r.launched&&!r.done&&r.ship){
+   const [x,y,turn]=r.ship
+   navigation='船位 '+(x+1)+'・'+(y+1)+'　'+(x===4&&y===2?'已抵燈塔':'繞過中央礁石，往東南燈塔')+'\n'
+   for(let j=0;j<3;j++){
+    for(let i=0;i<5;i++)navigation+=i===x&&j===y?'⛵':i===2&&j===1?'🪨':i===4&&j===2?'🏮':'🌊'
+    navigation+='\n'
+   }
+   ;['北','東','南','西'].forEach((name,direction)=>actions.push(['往'+name,()=>act('steer',{direction,turn})]))
+  }
   const status=r.done?'港燈全亮！'+(r.earned?'郵戳已入冊。':'下次記得參與點燈。'):r.launched?step+'　'+r.puzzle.map((p,i)=>r.lights[i]?'✓':icons[p]).join(' · '):'分享房號，所有人按準備後由 ⚑ 啟航。'
   const signature=JSON.stringify(r)
   if(!refresh||$('body').dataset.room!==signature){
-   view(title,r.players.length+' 人　'+players+'\n'+status,actions)
+   view(title,r.players.length+' 人　'+players+'\n'+navigation+status,actions)
    $('body').dataset.room=signature
   }
   const ticket=serial

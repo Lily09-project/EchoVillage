@@ -13,7 +13,7 @@ function check(ok,status=400,message='格式錯誤'){
  if(!ok)throw Object.assign(new Error(message),{status})
 }
 
-function serve({dbPath,now=Date.now,limit=600,origin=''}={}){
+function serve({dbPath,now=Date.now,limit=600,origin='',paused=()=>false}={}){
  const db=new DatabaseSync(dbPath)
  db.exec(`
  PRAGMA foreign_keys=ON;
@@ -21,6 +21,10 @@ function serve({dbPath,now=Date.now,limit=600,origin=''}={}){
  CREATE TABLE IF NOT EXISTS users(
    id TEXT PRIMARY KEY, digest TEXT UNIQUE, picture TEXT,
    raw TEXT, revision INTEGER DEFAULT 0
+ );
+ CREATE TABLE IF NOT EXISTS recovery(
+   owner TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE,
+   digest TEXT UNIQUE NOT NULL
  );
  CREATE TABLE IF NOT EXISTS links(
    src TEXT REFERENCES users ON DELETE CASCADE,
@@ -50,6 +54,7 @@ function serve({dbPath,now=Date.now,limit=600,origin=''}={}){
   run('INSERT OR REPLACE INTO rooms VALUES (?,?,?)',room.code,JSON.stringify(room),room.expires)
  }
  function roomAction(user,q){
+  check(!paused(),503,'港口維護中，請稍後再同步。帳號與備份仍可使用。')
   const t=now(),id=user.id
   if(q.op==='create'){
    run('DELETE FROM rooms WHERE expires<=?',t)
@@ -74,6 +79,7 @@ function serve({dbPath,now=Date.now,limit=600,origin=''}={}){
    check(members().length<(r.port?12:4),409,'已滿員')
    r.players[id]={seen:t}
   }
+  r.ship??=[0,0,0]
   const me=r.players[id]
   check(me,403,'沒有席位或已離線兩分鐘')
   me.seen=t
@@ -94,6 +100,15 @@ function serve({dbPath,now=Date.now,limit=600,origin=''}={}){
     check(!r.launched&&members().length>=(r.port?8:1)&&members().every(k=>r.players[k].ready),409,'人數不足或有人尚未準備')
     r.launched=true
     break
+   case 'steer':{
+    const [x,y,turn]=r.ship
+    check(r.launched&&!r.done&&turn===q.turn,409,'船位已更新，請重新同步')
+    check(Number.isInteger(q.direction)&&q.direction>=0&&q.direction<4)
+    const nx=x+[0,1,0,-1][q.direction],ny=y+[-1,0,1,0][q.direction]
+    check(nx>=0&&nx<5&&ny>=0&&ny<3&&!(nx===2&&ny===1),422,'前方有礁石或已抵海界')
+    r.ship=[nx,ny,turn+1]
+    break
+   }
    case 'work':{
     const i=q.station
     check(Number.isInteger(i)&&i>=0&&i<4)
@@ -114,7 +129,7 @@ function serve({dbPath,now=Date.now,limit=600,origin=''}={}){
   }
   r.expires=Math.min(t+idle,r.deadline)
   store(r)
-  return {code:r.code,players:members().map(k=>({id:k,ready:!!r.players[k].ready,active:t-r.players[k].seen<20000})),
+  return {code:r.code,ship:r.ship,players:members().map(k=>({id:k,ready:!!r.players[k].ready,active:t-r.players[k].seen<20000})),
    host:r.host,stage:r.stage,port:r.port,launched:r.launched,done:r.done,revision:r.revision,
    lights:r.lights,puzzle:r.patterns[r.stage],earned:r.done&&r.crew.includes(id)}
  }
@@ -125,6 +140,16 @@ function serve({dbPath,now=Date.now,limit=600,origin=''}={}){
    run('INSERT INTO users(id,digest) VALUES(?,?)',id,hash(key))
    return {id,token:key}
   }
+  if(q.op==='recover'){
+   const row=get('SELECT owner FROM recovery WHERE digest=?',hash(token))
+   check(row,401,'復原碼已失效')
+   const replacement=q.replacement
+   check(typeof replacement==='string'&&/^[0-9a-f]{64}$/.test(replacement)&&replacement!==token)
+   check(!get('SELECT id FROM users WHERE digest=?',hash(replacement)),409,'請重新產生金鑰')
+   run('UPDATE users SET digest=? WHERE id=?',hash(replacement),row.owner)
+   run('DELETE FROM recovery WHERE owner=?',row.owner)
+   return {id:row.owner}
+  }
   const user=get('SELECT id,revision FROM users WHERE digest=?',hash(token))
   check(user,401,'請重新登入')
   const {id,revision}=user
@@ -134,6 +159,11 @@ function serve({dbPath,now=Date.now,limit=600,origin=''}={}){
    if(!['report','block','revoke'].includes(q.op))check(!blocked(id,other),403,'無法互動')
   }
   switch(q.op){
+   case 'issueRecovery':{
+    const code=random(32)
+    run('INSERT OR REPLACE INTO recovery VALUES(?,?)',id,hash(code))
+    return {code}
+   }
    case 'profile':{
     const incoming=kind=>list('SELECT src FROM links WHERE dst=? AND kind=?',id,kind).map(x=>x.src)
     const invites=incoming('invite')
@@ -232,6 +262,6 @@ if(require.main===module){
  const dir=process.env.HARBOR_DIR||path.join(__dirname,'private')
  fs.mkdirSync(dir,{recursive:true,mode:0o700})
  const port=Number(process.env.PORT||8787)
- serve({dbPath:path.join(dir,'harbor.db'),origin:process.env.HARBOR_ORIGIN})
+ serve({dbPath:path.join(dir,'harbor.db'),origin:process.env.HARBOR_ORIGIN,paused:()=>fs.existsSync(path.join(dir,'maintenance'))})
   .listen(port,'127.0.0.1',()=>console.log('http://127.0.0.1:'+port+'/'))
 }

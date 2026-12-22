@@ -602,6 +602,42 @@ const Arch=(()=>{
   if(!d.news||day<d.news[0])return -1
   return [1,2,0][Math.min(2,day-d.news[0])]
  }
+ function migration(day){
+  if(!between(day,1,1e9))return null
+  return [[8,9,3],[2,3,1],[4,7,6],[8,11,3]][Math.floor((day-1)/28)%4]
+ }
+ function freight(d,s,op,index){
+  if(op==='load'){
+   if(d.cargo||!has(d,5)||!between(index,0,2)||s.bag[index]<2)return false
+   s.bag[index]-=2
+   d.cargo=[index,6+2*index,2]
+   return true
+  }
+  if(!d.cargo)return false
+  const [item,dest,n]=d.cargo
+  if(op==='redirect'){
+   if(!between(index,6,11)||index===dest||!can(d,index))return false
+   d.cargo[1]=index
+   return true
+  }
+  if(op==='cancel'){
+   if(s.bag[item]+n>1e10)return false
+   s.bag[item]+=n
+  }else if(op!=='deliver'||dest!==index||d.home.coins>1e12-n*12)return false
+  d.cargo=null
+  return op==='deliver'?12*n:true
+ }
+ function consistentVotes(d){
+  const last=[0,0,0],votes=[-1,-1,-1]
+  let day=0
+  for(const [t,k,v] of d.history){
+   if(t<day||Math.ceil(last[k]/28)>=Math.ceil(t/28))return false
+   day=last[k]=t
+   votes[k]=v
+  }
+  // Old saves may have no ledger. Only the last 90 entries are retained.
+  return votes.every((v,k)=>v===-1||v===d.policy[k])
+ }
  function care(d,day,kind){
   if(!between(day,1,1e9)||!between(kind,0,2)||d.careDay>=day||!has(d,[8,9,3][kind]))return false
   d.careDay=day;d.habitats|=1<<kind;return true
@@ -657,7 +693,7 @@ const Arch=(()=>{
      !(d.news===null||(vector(d.news,2,0,base.sailed)&&d.news[0]>0&&d.news[1]===base.mail[0]))||
      !Array.isArray(d.history)||d.history.length>90||
      !d.history.every(e=>vector(e,3,0,Math.max(2,base.day))&&between(e[0],1,base.day)&&e[1]<=2&&e[2]<=1&&has(d,7+2*e[1]))||
-     !validCamp(d)||(d.job!==-1&&!can(d,d.job))||(d.corrected&&!base.mail.length)||
+     !consistentVotes(d)||!validCamp(d)||(d.job!==-1&&!can(d,d.job))||(d.corrected&&!base.mail.length)||
      d.home?.last>base.day||d.home?.shipment?.[0]>base.day||!between(data.rev,0,Number.MAX_SAFE_INTEGER-1)||!home.valid(d.home)||
      !between(d.visited,0,4095)||d.unlocked!==count(d)||!between(d.projects,0,4095)||(d.projects&~d.visited)||
      !between(d.festivals,0,15)||!between(d.lastDay,0,base.day)||!between(d.trips,0,3)||
@@ -670,7 +706,7 @@ const Arch=(()=>{
    return {version:5,rev:data.rev,base,arch:d}
   }catch{return null}
  }
- return {pet,schedule,knows,route,rescue,witness,care,vote,islands,people,group,policy,start,read,visit,story,can,has,outcome}
+ return {migration,freight,pet,schedule,knows,route,rescue,witness,care,vote,islands,people,group,policy,start,read,visit,story,can,has,outcome}
 })()
 if(typeof module!=='undefined')module.exports=Arch
 
@@ -1502,7 +1538,7 @@ const exploreIsland=(()=>{
 // Keep slots independent. Never import over occupied slots.
 let slot=1,rev=0,lastRaw=null,arch=Arch.start(Home)
 try{slot=Number(localStorage.getItem('echo.selected'))||1}catch{}
-if(![1,2,3].includes(slot))slot=1
+if(!Number.isSafeInteger(slot)||slot<1)slot=1
 const slotKey=n=>'echo.tide.'+n
 const saveKey=slotKey(slot),backupKey=saveKey+'.previous'
 const decode=raw=>Arch.read(raw,Tide,Home)
@@ -1623,7 +1659,18 @@ function previewImport(raw){
 function slots(data=null){
  try{
   const choices=[]
-  for(const n of [1,2,3]){
+  const numbers=new Set([1,2,3,slot])
+  for(let i=0;i<localStorage.length;i++){
+   const match=/^echo\.tide\.([1-9]\d*)(?:\.|$)/.exec(localStorage.key(i))
+   if(match&&Number.isSafeInteger(+match[1]))numbers.add(+match[1])
+  }
+  const available=n=>n!==slot&&localStorage.getItem(slotKey(n))===null&&localStorage.getItem(slotKey(n)+'.previous')===null
+  if(data&&![...numbers].some(available)){
+   let next=4
+   while(numbers.has(next)||!available(next))next++
+   numbers.add(next)
+  }
+  for(const n of [...numbers].sort((a,b)=>a-b)){
    const k=slotKey(n),old=localStorage.getItem(k),backup=localStorage.getItem(k+'.previous')
    const d=decode(old),empty=old===null&&backup===null
    if(data&&(!empty||n===slot))continue
@@ -1732,19 +1779,22 @@ const Letters=(()=>{
    if(i===festivalIsland)arch.festivals|=1<<season()
    const delivery=arch.job===i
    if(delivery){arch.sent++;arch.job=-1}
-   const freight=arch.cargo?.[1]===i?arch.cargo[2]*12:0
-   if(freight)arch.cargo=null
    const escort=i&&s.built[1]?arch.partner:0
    const salvage=journey.event==='漂木'&&s.bag[2]<1e10
    if(salvage)s.bag[2]++
    const aid=journey.event==='求救'?(escort===3?15:5):journey.event==='霧障'&&(escort===1||s.mail.includes(1))?8:0
-   const bonus=pay+freight+(delivery?(escort===2?25:20):0)+aid
-   arch.home.coins+=bonus
+   const earned=pay+(delivery?(escort===2?25:20):0)+aid
+   const credited=Math.min(1e12-arch.home.coins,earned)
+   arch.home.coins+=credited
+   const freight=Arch.freight(arch,s,'deliver',i)||0
+   arch.home.coins+=freight
+   const bonus=credited+freight
+   const notice=(credited<earned?' 錢包已滿。':'')+(arch.cargo?.[1]===i?' 運費無法全額入帳，貨物已留艙。':'')
    const skill=[5,4,2,5,4,5,6,6,7,7,8,8][i]
    arch.home.xp[skill]=Math.min(1e9,arch.home.xp[skill]+(fresh?30:5))
    if(!commitVoyage())return panel('暫存於本頁','儲存失敗，請先下載目前進度。',[['存檔管理',()=>slots()]])
    const result=i===5?'那艘船從未失約。最後一批乘客，是整座城的居民。三條外海航路已開放。':i===1?'濕透的郵袋裡夾著船單。阿湊正在等你選擇要打撈的貨物。':'郵戳已收入年鑑。'
-   panel(title+'　·　回港',result+(salvage?' 漂木 +1':'')+(aid?' 海上協助 +'+aid:'')+'\n本趟入帳 '+bonus+' 貝幣。',[[i===1?'查看失物':'拜訪居民',i===1?voyage:()=>port(i)],['航海圖',chart]])
+   panel(title+'　·　回港',result+notice+(salvage?' 漂木 +1':'')+(aid&&credited===earned?' 海上協助 +'+aid:'')+'\n本趟入帳 '+bonus+' 貝幣。',[[i===1?'查看失物':'拜訪居民',i===1?voyage:()=>port(i)],['航海圖',chart]])
   },arch.camp?.[0]===i?arch.camp:null,next=>{
    if(JSON.stringify(arch.camp)!==JSON.stringify(next)){arch.camp=next;save()}
   })])
@@ -1815,7 +1865,15 @@ const Letters=(()=>{
   if(arch.cargo){
    const [item,dest,n]=arch.cargo
    text+=things[item]+' × '+n+' 運往'+islands[dest]+'\n'
-   actions.unshift(['退回貨物',()=>{if(s.bag[item]+n<=1e10){s.bag[item]+=n;arch.cargo=null;commitVoyage()}post()}])
+   const update=(op,i)=>{
+    if(!Arch.freight(arch,s,op,i))return panel('貨艙未變更','請確認背包容量與可用航線。',[['返回',post]])
+    if(!commitVoyage())return panel('暫存於本頁','請先匯出進度。',[['存檔管理',()=>slots()]])
+    post()
+   }
+   actions.unshift(['改班',()=>panel('調度貨船','改往另一座已開放的遠洋港口，運費仍為 24 貝幣。',[
+    ...islands.flatMap((name,i)=>i>=6&&i!==dest&&can(arch,i)?[[name,()=>update('redirect',i)]]:[]),
+    ['維持原航線',post]
+   ])],['退回貨物',()=>update('cancel')])
   }else if(has(arch,5))actions.unshift(['配貨出港',cargo])
   if(arch.news&&s.day>arch.news[0]&&!arch.corrected){
    text+=s.mail[0]?'診所缺藥，桑婆婆可以代收。':'稻生聽說你賣掉古鐘。阿湊的船單可以澄清。'
@@ -1825,24 +1883,26 @@ const Letters=(()=>{
  }
  function cargo(){
   panel('運輸合約','每批兩份，抵達後結算 24 貝幣。取消可領回貨物。',things.flatMap((n,j)=>s.bag[j]<2?[]:[[n+' → '+islands[6+j*2],()=>{
-   s.bag[j]-=2;arch.cargo=[j,6+j*2,2];commitVoyage();post()
+   if(Arch.freight(arch,s,'load',j))commitVoyage()
+   post()
   }]]))
  }
  function nature(){
   const seasonIndex=season(),zone=[0,3,2,1][seasonIndex]
-  const animals=['林鴞','月鯨','海馬'],habitat=[8,9,3]
+  const animals=['林鴞','月鯨','海馬'],habitat=[8,9,3],range=Arch.migration(s.day)
   const text=['把紙花船送回舊址','到珊瑚灣拍夜潛照','拼好豐收宴的長桌','用東南東三盞燈送船回家'][seasonIndex]
   const choices=[]
   if(can(arch,zone))choices.push(['前往'+islands[zone],()=>port(zone)])
   animals.forEach((animal,j)=>{
    if(!has(arch,habitat[j]))return
-   choices.push([(arch.habitats&(1<<j)?'✓ ':'')+animal,()=>{
+   choices.push([(arch.habitats&(1<<j)?'✓ ':'')+animal+' · '+islands[range[j]],()=>{
+    if(!has(arch,range[j]))return panel('追蹤遷徙',animal+' 已移居'+islands[range[j]]+'。先完成當地調查。',[[can(arch,range[j])?'前往調查':'查看航圖',()=>can(arch,range[j])?port(range[j]):chart()],['返回',nature]])
     const scenarios=[
      ['幼鳥停在樹根，親鳥還在上方呼喚。','留在遠處觀察','帶回旅店',0],
      ['鯨群正穿過航線，水面浮出一道光。','開足馬力','降帆讓路',1],
      ['海草上纏著一段斷線，海馬就在旁邊。','清理廢線','把海馬帶走',0]
     ][j]
-    panel(animal+' · '+islands[habitat[j]],scenarios[0],scenarios.slice(1,3).map((label,k)=>[label,()=>{
+    panel(animal+' · '+islands[range[j]],scenarios[0],scenarios.slice(1,3).map((label,k)=>[label,()=>{
      if(k!==scenarios[3])return panel('再觀察一下','保持距離，試著讓牠留在原來的棲地。',[['返回',nature]],'')
      if(!Arch.care(arch,s.day,j))return panel('護潮會','今日已巡護，明日再來。')
      arch.home.xp[7]=Math.min(1e9,arch.home.xp[7]+20)
@@ -1854,6 +1914,11 @@ const Letters=(()=>{
  }
  function book(){
   const text=[Arch.outcome(arch)||'外海三線有兩票即可結案，剩餘提案可日後補齊。',
+   ...arch.policy.map((v,k)=>v<0?'待議 · '+islands[7+2*k]:[
+    ['公共渡輪接回了末班船上的孩子。','紅帆埠的夜班工人接通了貨運專線。'],
+    ['漁場輪休，鯨群游回安靜的水道。','保育站的觀察員升起了藍旗。'],
+    ['文舟把同意署名的信件送進展館。','無名驛留下一排沒有署名的信箱。']
+   ][k][v]),
    ...arch.history.slice(-6).map(([day,k,v])=>'第 '+day+' 天 · '+Arch.policy[k][v]),
    arch.news?'船單紀錄 · '+(arch.news[1]?'優先取鐘':'先帶藥箱')+' · '+['阿湊親見','阿湊 → 桑婆婆','阿湊 → 桑婆婆 → 小禾'][Math.min(2,s.day-arch.news[0])]:'',
    arch.corrected?(s.mail[0]?'桑婆婆簽收了草藥。':'稻生看過船單，收回了誤會。'):'',
@@ -1894,11 +1959,11 @@ const onlineMenu=(()=>{
   $('body').append(document.createElement('br'),input)
   input.focus()
  }
- async function call(op,data,next,poll=false){
+ async function call(op,data,next,poll=false,auth=key){
   if(!poll)view('港口電臺','正在連線…',[])
   const ticket=serial
   try{
-   const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
+   const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth},
     body:JSON.stringify({op,...data}),signal:AbortSignal.timeout(8000),redirect:'error',credentials:'omit'})
    const result=await response.json()
    if(ticket!==serial||$('shade').hidden)return
@@ -1913,14 +1978,23 @@ const onlineMenu=(()=>{
     ...(active?[['同步房間',sync]]:[]),['重新連線',menu]])
   }
  }
- function credentials(){
-  view('私人登入金鑰','這組金鑰可讀取全部雲端進度，請複製到私人密碼管理器。登出或關閉分頁會清除登入，遺失無法補發。',[['已保存，前往大廳',menu]])
+ function displayKey(title,message,value,label,done){
+  view(title,message,[[label,done]])
   const box=document.createElement('input')
-  box.value=key;box.readOnly=true
+  box.value=value;box.readOnly=true
   box.style.cssText='width:100%;user-select:text;font:inherit'
-  box.setAttribute('aria-label','私人登入金鑰')
+  box.setAttribute('aria-label',title)
   box.onkeydown=e=>e.stopPropagation()
   $('body').append(document.createElement('br'),box);box.select()
+ }
+ function credentials(){
+  displayKey('私人登入金鑰','請複製到私人密碼管理器。建議在帳號中另存一份復原碼。',key,'已保存，前往大廳',menu)
+ }
+ function recover(code){
+  const replacement=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('')
+  displayKey('新的登入金鑰','請先保存新金鑰。確認後舊金鑰與復原碼將一併失效。若回應中斷，先試用新金鑰登入。',replacement,'已保存，確認復原',()=>{
+   call('recover',{replacement},()=>{key=replacement;menu()},false,code)
+  })
  }
  function menu(){
   if(!document.querySelector('meta[name="echo-harbor"]')){
@@ -1930,6 +2004,7 @@ const onlineMenu=(()=>{
   if(!key){
    view('港口電臺','建立帳號將取得一組私人金鑰。只有主動備份或發布時才傳送村莊資料。',[
     ['建立帳號',()=>call('register',{},r=>{key=r.token;credentials()})],
+    ['復原帳號',()=>form('復原帳號','貼上一次性復原碼',recover,true)],
     ['金鑰登入',()=>form('私人登入','貼上私人金鑰',v=>{key=v;menu()},true)]])
    return
   }
@@ -1939,6 +2014,8 @@ const onlineMenu=(()=>{
     ['雲端備份',()=>cloud(r)],['好友與家園',()=>friends(r)],['共航與港口',lobby],
     ['紀念冊',()=>view('歸航紀念冊',r.stamps.map(a=>'✦ '+a.badge+'　'+a.code).join('\n')||'貢獻一盞燈並完成航程來取得郵戳。',[['回大廳',menu]])],
     ['帳號',()=>view('帳號管理','請勿向他人透露登入金鑰。',[
+     ['產生復原碼',()=>view('更新復原碼','先前的復原碼會立即失效。',[
+      ['確認產生',()=>call('issueRecovery',{},x=>displayKey('一次性復原碼','請與登入金鑰分開保存。使用後需重新產生。',x.code,'已保存',menu))],['取消',menu]])],
      ['查看金鑰',credentials],['登出',logout],['刪除帳號',()=>view('永久刪除？','將刪除帳號、連結、家園快照、雲端備份和紀念冊。',[['確認刪除',()=>call('delete',{},logout)]])]])]])
   })
  }
@@ -1986,10 +2063,20 @@ const onlineMenu=(()=>{
   }
   if(r.host===me)actions.push(['關房',()=>view('確定關房？','所有人將離開本次活動。',[['確認關閉',()=>call('close',{code:r.code},()=>{active='';menu()})],['取消',sync]])])
   actions.push(['離隊',()=>call('leave',{code:r.code},()=>{active='';menu()})])
+  let navigation=''
+  if(r.launched&&!r.done&&r.ship){
+   const [x,y,turn]=r.ship
+   navigation='船位 '+(x+1)+'・'+(y+1)+'　'+(x===4&&y===2?'已抵燈塔':'繞過中央礁石，往東南燈塔')+'\n'
+   for(let j=0;j<3;j++){
+    for(let i=0;i<5;i++)navigation+=i===x&&j===y?'⛵':i===2&&j===1?'🪨':i===4&&j===2?'🏮':'🌊'
+    navigation+='\n'
+   }
+   ;['北','東','南','西'].forEach((name,direction)=>actions.push(['往'+name,()=>act('steer',{direction,turn})]))
+  }
   const status=r.done?'港燈全亮！'+(r.earned?'郵戳已入冊。':'下次記得參與點燈。'):r.launched?step+'　'+r.puzzle.map((p,i)=>r.lights[i]?'✓':icons[p]).join(' · '):'分享房號，所有人按準備後由 ⚑ 啟航。'
   const signature=JSON.stringify(r)
   if(!refresh||$('body').dataset.room!==signature){
-   view(title,r.players.length+' 人　'+players+'\n'+status,actions)
+   view(title,r.players.length+' 人　'+players+'\n'+navigation+status,actions)
    $('body').dataset.room=signature
   }
   const ticket=serial

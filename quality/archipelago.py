@@ -77,6 +77,35 @@ with sync_playwright() as pw:
     return r.right<=a.left||a.right<=r.left||r.bottom<=a.top||a.bottom<=r.top
    })
   })'''),'landmark obscured by header'
+ # A fresh page isolates council fixtures from the intentional storage conflict.
+ from itertools import product
+ p=b.new_page(offline=True,viewport={'width':844,'height':390})
+ p.on('pageerror',lambda e:errors.append(str(e)))
+ p.goto((Path(__file__).resolve().parents[1]/'Tide/回聲村_潮燈祭.html').as_uri())
+ outcomes=set()
+ expected=[('公共渡輪接回','夜班工人'),('鯨群游回','觀察員升起'),('文舟把','無名驛留')]
+ for votes in product([-1,0,1],repeat=3):
+  if votes.count(-1)>1:continue
+  assert p.evaluate('''votes=>{
+   arch=Arch.start(Home)
+   for(let i=0;i<12;i++)Arch.visit(arch,i)
+   votes.forEach((v,i)=>{if(v>=0)Arch.vote(arch,s.day,i,v)})
+   return commitVoyage()
+  }''',votes)
+  p.reload()
+  click('✉ 群島');button('年鑑')
+  text=p.inner_text('#body')
+  assert p.evaluate('arch.policy')==list(votes)
+  for k,v in enumerate(votes):
+   assert (expected[k][v] if v>=0 else '待議 · '+['紅帆埠','月鯨海','無名驛'][k]) in text,text
+  outcomes.add(text.splitlines()[0])
+  p.screenshot(path=out/('council-'+''.join('XAB'[v+1] for v in votes)+'.png'))
+  p.keyboard.press('Escape')
+  if -1 in votes:
+   assert p.evaluate('k=>Arch.vote(arch,s.day,k,0)&&commitVoyage()',votes.index(-1))
+   p.reload()
+   assert p.evaluate('arch.policy')==[max(0,v) for v in votes]
+ assert len(outcomes)==20
  assert not errors,errors
- print('PASS legacy day 5, exploration error + solve, cargo, promise, home UI, import cancel/confirm, conflicting edit')
+ print('PASS legacy day 5, exploration error + solve, cargo, promise, home UI, import cancel/confirm, conflicting edit, 20 council outcomes and 12 follow-ups')
  b.close()

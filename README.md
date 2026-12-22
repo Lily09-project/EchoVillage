@@ -2,13 +2,13 @@
 
 <h1 align="center">Echo Village · 回聲村群島來信</h1>
 
-## 5.0 開發預覽
+## 5.0 網頁版
 
 下載專案後，用瀏覽器開啟 [回聲村_潮燈祭.html](Tide/回聲村_潮燈祭.html)。從草帽郵差與燈塔所在的回聲港開始，點「群島」出航。切換瀏覽器或改用網站前，先匯出進度。
 
 [玩法](Tide/README.md) · [本機多人](server/README.md) · [進度與限制](docs/tide/progress.md) · [一鍵驗證](quality/verification.md)
 
-候選網站首頁是像素版，舊書籤 tide/ 轉回首頁，classic/ 保留 Godot，help/ 提供操作說明。PR 只產生預覽包。正式站仍以已發布版本為準。
+網站首頁是像素版，舊書籤 tide/ 轉回首頁，classic/ 保留 Godot，help/ 提供操作說明。Pages 提供單機遊戲。連線功能需另外啟動港口電臺。
 
 ## 經典版與既有發行
 

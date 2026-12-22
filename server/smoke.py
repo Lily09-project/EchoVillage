@@ -26,6 +26,17 @@ try:
    return p
   a=account({'width':1280,'height':800})
   b=account({'width':390,'height':844})
+  click(a,'帳號')
+  click(a,'產生復原碼')
+  click(a,'確認產生')
+  recovery=a.locator('#body input').input_value()
+  click(a,'已保存')
+  click(a,'帳號')
+  click(a,'登出')
+  click(a,'復原帳號')
+  a.locator('#body input').fill(recovery)
+  click(a,'確認')
+  click(a,'已保存，確認復原')
   click(a,'雲端備份')
   click(a,'確認上傳')
   click(a,'回大廳')
@@ -44,6 +55,10 @@ try:
   b.locator('#body').filter(has_text='我✓').wait_for()
   click(a,'準備')
   click(a,'啟航')
+  click(a,'往東')
+  b.locator('#body').filter(has_text='船位 2・1').wait_for()
+  click(b,'往南')
+  a.locator('#body').filter(has_text='船位 2・2').wait_for()
   for i,name in enumerate(['海圖','岸燈','浮木','修船']):
    p=[a,b][i%2]
    p.get_by_role('button',name=name,exact=True).wait_for()

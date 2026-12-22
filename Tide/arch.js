@@ -82,6 +82,42 @@ const Arch=(()=>{
   if(!d.news||day<d.news[0])return -1
   return [1,2,0][Math.min(2,day-d.news[0])]
  }
+ function migration(day){
+  if(!between(day,1,1e9))return null
+  return [[8,9,3],[2,3,1],[4,7,6],[8,11,3]][Math.floor((day-1)/28)%4]
+ }
+ function freight(d,s,op,index){
+  if(op==='load'){
+   if(d.cargo||!has(d,5)||!between(index,0,2)||s.bag[index]<2)return false
+   s.bag[index]-=2
+   d.cargo=[index,6+2*index,2]
+   return true
+  }
+  if(!d.cargo)return false
+  const [item,dest,n]=d.cargo
+  if(op==='redirect'){
+   if(!between(index,6,11)||index===dest||!can(d,index))return false
+   d.cargo[1]=index
+   return true
+  }
+  if(op==='cancel'){
+   if(s.bag[item]+n>1e10)return false
+   s.bag[item]+=n
+  }else if(op!=='deliver'||dest!==index||d.home.coins>1e12-n*12)return false
+  d.cargo=null
+  return op==='deliver'?12*n:true
+ }
+ function consistentVotes(d){
+  const last=[0,0,0],votes=[-1,-1,-1]
+  let day=0
+  for(const [t,k,v] of d.history){
+   if(t<day||Math.ceil(last[k]/28)>=Math.ceil(t/28))return false
+   day=last[k]=t
+   votes[k]=v
+  }
+  // Old saves may have no ledger. Only the last 90 entries are retained.
+  return votes.every((v,k)=>v===-1||v===d.policy[k])
+ }
  function care(d,day,kind){
   if(!between(day,1,1e9)||!between(kind,0,2)||d.careDay>=day||!has(d,[8,9,3][kind]))return false
   d.careDay=day;d.habitats|=1<<kind;return true
@@ -137,7 +173,7 @@ const Arch=(()=>{
      !(d.news===null||(vector(d.news,2,0,base.sailed)&&d.news[0]>0&&d.news[1]===base.mail[0]))||
      !Array.isArray(d.history)||d.history.length>90||
      !d.history.every(e=>vector(e,3,0,Math.max(2,base.day))&&between(e[0],1,base.day)&&e[1]<=2&&e[2]<=1&&has(d,7+2*e[1]))||
-     !validCamp(d)||(d.job!==-1&&!can(d,d.job))||(d.corrected&&!base.mail.length)||
+     !consistentVotes(d)||!validCamp(d)||(d.job!==-1&&!can(d,d.job))||(d.corrected&&!base.mail.length)||
      d.home?.last>base.day||d.home?.shipment?.[0]>base.day||!between(data.rev,0,Number.MAX_SAFE_INTEGER-1)||!home.valid(d.home)||
      !between(d.visited,0,4095)||d.unlocked!==count(d)||!between(d.projects,0,4095)||(d.projects&~d.visited)||
      !between(d.festivals,0,15)||!between(d.lastDay,0,base.day)||!between(d.trips,0,3)||
@@ -150,6 +186,6 @@ const Arch=(()=>{
    return {version:5,rev:data.rev,base,arch:d}
   }catch{return null}
  }
- return {pet,schedule,knows,route,rescue,witness,care,vote,islands,people,group,policy,start,read,visit,story,can,has,outcome}
+ return {migration,freight,pet,schedule,knows,route,rescue,witness,care,vote,islands,people,group,policy,start,read,visit,story,can,has,outcome}
 })()
 if(typeof module!=='undefined')module.exports=Arch
