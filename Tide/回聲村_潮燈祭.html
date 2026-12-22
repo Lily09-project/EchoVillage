@@ -93,6 +93,32 @@ article[data-mode=chart] p{font-size:clamp(15px,1.2cqw,18px);margin:4px 0}
 #portrait{position:static;float:left;width:clamp(60px,7cqw,104px);height:auto;margin:0 14px 6px 0;background:#7bcacd;border:3px solid #523b3e;border-radius:14px}
 #choices{clear:both}
 @media(orientation:landscape){header nav{gap:.42cqw}#letterbox{top:15%}}
+#quick{position:absolute;right:1.7%;bottom:13%;display:flex;flex-direction:column;gap:.4cqw;align-items:end}
+#quick button{background:#12655f;border:2px solid #153848;color:#fff2bf;box-shadow:inset 0 0 0 1px #fff4c879,0 3px #113c4f88}
+#quick #life{background:#ffe49a;color:#50312d;border-color:#633c36}
+#quick button:hover,#quick button:focus-visible{background:#fff9cd;color:#153848}
+#sky{background:#113749df;border-radius:2em;padding:.3em .75em;font:bold 1.08cqw/1.4 sans-serif}
+article[data-mode=life]{width:min(92%,680px);border-radius:22px;padding:clamp(16px,2.1cqw,32px)}
+article[data-mode=life] #choices{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+article[data-mode=life] button{font-size:clamp(14px,1.32cqw,20px);min-height:50px;border-radius:11px;background:#176763}
+article[data-mode=life] button:nth-child(2n){background:#2a5066}
+article[data-mode=life] button:hover,article[data-mode=life] button:focus-visible{background:#f7bc62;color:#382830}
+article[data-mode=life] button:last-child{grid-column:1/-1;background:#eac58a;color:#493435;text-align:center}
+@media(orientation:portrait){
+ #quick{position:static;flex-direction:row;align-items:center;justify-content:center;gap:6px;order:-1}
+ #sky{font-size:12px}
+ main{overflow-y:auto;touch-action:pan-y;justify-content:safe center;gap:1dvh}
+ main>*{flex-shrink:0}#shade{position:fixed}
+}
+#roam{padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#134f69;color:#fff5ca;touch-action:none}
+#roam canvas{position:absolute;width:100%;height:100%;inset:0;aspect-ratio:auto}
+#roam button,#roam output{font-size:clamp(14px,1.4vw,19px);padding:8px 12px;min-height:44px;border-radius:12px;background:#153b4bf5;border:2px solid #ffe49c}
+#roam button:focus-visible,#roam button:hover{background:#f7cc73;color:#143854}
+#roam nav{position:absolute;inset:12px 12px auto;justify-content:space-between}
+#roam output{display:flex;align-items:center}
+#roam .action{position:absolute;right:16px;bottom:20px;background:#ffda80;color:#583326;border-color:#674134}
+#roam .stick{position:absolute;left:20px;bottom:20px;width:100px;height:100px;background:#1c48589c;border:2px solid #fff2af99;border-radius:50%;display:grid;place-items:center;touch-action:none}
+.stick i{border-radius:50%;background:#ffe2a5;border:4px solid #894b39;width:40px;height:40px;pointer-events:none}
 </style>
 <main>
 <canvas width="480" height="270" aria-label="回聲村海島"></canvas>
@@ -102,6 +128,7 @@ article[data-mode=chart] p{font-size:clamp(15px,1.2cqw,18px);margin:4px 0}
 <nav><button id="atlas">✉ 群島</button><button id="sail">⚓ 出航</button><button id="sound" aria-label="音效開關">♫ 開</button><button id="book">手札</button><button id="menu">選單</button></nav>
 </header>
 <button id="letterbox" aria-label="打開港口郵袋">✉ <span id="envelope">霧笛礁來信</span></button>
+<aside id="quick"><button id="life">✦ 島嶼生活</button><button id="trail">⌖ 漫遊</button><span id="sky"></span></aside>
 <footer><button id="goal"></button><div class="panel" id="bag"></div></footer>
 <div id="status" role="status" hidden></div>
 <div id="toast" hidden role="status"></div>
@@ -207,7 +234,7 @@ if(typeof module!=='undefined')module.exports=Tide
 
 </script><script>
 // Pixel map. Coordinates are in the 480 × 270 logical world.
-const c=document.querySelector('canvas').getContext('2d')
+let c=document.querySelector('canvas').getContext('2d')
 const {sin,cos,floor,abs}=Math
 let seed=312
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -229,9 +256,10 @@ function shadow(x,y,r){oval(x+2,y,r,Math.ceil(r/3),'#283f543d')}
 function shore(x,y){
  return Math.hypot((x-239)/197,(y-131)/106)+sin(x*.063+y*.031)*.039+cos(y*.12-x*.042)*.043+sin(x*.19+y*.15)*.011
 }
-function terrain(){
+function terrain(season=0){
  seed=64
  const colors=['#2484a6','#299eb3','#3cb7be','#74d9ce','#e3ffdc','#ecaa69','#ffdc92','#fff0ae','#b7ce65','#94c65d']
+ colors[9]=['#97ce74','#76c677','#e9b45f','#cee7ea'][season]
  for(let y=0;y<270;y++)for(let x=0;x<480;x++){
   let d=shore(x,y)
   let i=[1.31,1.19,1.1,1.05,1.024,1.002,.94,.9,.871].findIndex(t=>d>t)
@@ -240,7 +268,7 @@ function terrain(){
  for(let i=0;i<3000;i++){
   let x=rand()*480,y=rand()*270,d=shore(x,y)
   if(d<.855){
-   oval(x,y,1+floor(rand()*6),1+floor(rand()*2),rand()<.5?'#a6cf60':'#87bf59')
+   oval(x,y,1+floor(rand()*6),1+floor(rand()*2),[['#a4db72','#86c572'],['#84cc63','#63b26e'],['#f9c16e','#d9a257'],['#e5f7fb','#b9d8e5']][season][Number(rand()<.5)])
    if(rand()<.28)line(x,y,x-1,y-2,'#589956')
   }else if(d<1)box(x,y,2,1,'#edb671')
  }
@@ -318,7 +346,7 @@ function beacon(x,y){
 }
 function person(x,y,i,step){
  const style=i===3?Home.look(arch.home.colors):null
- const coat=style?.coat??['#ec6b49','#437fa7','#99539a','#128a83'][i],hair=style?.hair??['#9f4734','#494660','#753c32','#543341'][i]
+ const coat=i===3&&arch.reef.dress>=0?Reef.palette[arch.reef.dress%10]:style?.coat??['#ec6b49','#437fa7','#99539a','#128a83'][i],hair=style?.hair??['#9f4734','#494660','#753c32','#543341'][i]
  shadow(x,y,8)
  for(let k of [-1,1])box(x+k*3-1,y-5,3,5+(step*k),ink)
  y-=abs(step)
@@ -432,7 +460,12 @@ function coast(s,t,actor){
   else if(season!==1)box(x,(j*73+t*9)%270,2,season===3?2:1,['#ffcee4',cream,'#ffac37','#ffffff'][season])
  }
 }
+let groundSeason=0
 function paint(s,p,t,npcs){
+ const season=Letters.season()
+ if(season!==groundSeason){
+  terrain(season);background.getContext('2d').drawImage(c.canvas,0,0);groundSeason=season
+ }
  if(steady.matches)t=0
  c.drawImage(background,0,0);seed=76
  for(let i=0;i<420;i++){
@@ -441,7 +474,8 @@ function paint(s,p,t,npcs){
  }
  for(let [x,y] of [[93,87],[114,74],[193,64],[211,62],[269,63],[310,70],[393,119],[409,144],[390,174],[99,176],[119,192],[197,211],[283,209],[312,201],[337,210]]){
   if((s.built[0]&&x===197)||(s.built[2]&&x===283))continue
-  tree(x,y,11+x%5,x%4===1)
+  tree(x,y,11+x%5,season===2||x%4===1)
+  if(season===3)oval(x,y-29,9,4,'#edf8ff')
  }
  cottage(145,88,['#a3363d','#e65a3b','#ff9960'])
  cottage(237,76,['#30536a','#327c86','#73c3aa'])
@@ -496,6 +530,20 @@ function paint(s,p,t,npcs){
   let x=210+i*20
   box(x,113,1,6,wood);oval(x,120,4,5,s.votes[i]?'#ff8b46':'#62d6dd');box(x-1,117,3,6,cream)
  }
+ // Market awnings and lamps at dusk.
+ for(let j=0;j<2;j++){
+  const x=259+j*28,y=104
+  shadow(x,y+12,13);box(x-11,y-6,22,18,wood);box(x-9,y-4,18,10,'#ffe8ab')
+  for(let k=0;k<5;k++){
+   box(x-12+k*5,y-8,5,8,k%2?cream:j?'#378889':'#dc5746')
+   oval(x-10+k*5,y+4,2,2,['#e44d42','#ffb020','#82b84b'][k%3])
+  }
+ }
+ for(let [x,y] of [[184,163],[264,164],[317,154],[124,119],[217,190]]){
+  shadow(x,y,4);box(x-1,y-13,3,13,wood)
+  box(x-3,y-16,7,8,ink);box(x-2,y-15,5,6,'#ffb731');box(x-1,y-14,3,4,cream)
+  if(s.energy<3)oval(x,y-12,10,9,'#ffc93e49')
+ }
  improvements(s,t)
  coast(s,t,p)
  const people=npcs.map(([x,y,step],i)=>[x,y,i,step||0])
@@ -519,7 +567,1017 @@ function paint(s,p,t,npcs){
 
 </script><script>
 'use strict'
+const Fields=(()=>{
+ const words=text=>text.split(' ')
+ const crops=words('蘿蔔 青蔥 萵苣 豌豆 草莓 蘆筍 菠菜 馬鈴薯 香菜 番茄 玉米 黃瓜 西瓜 茄子 甜椒 鳳梨 秋葵 羅勒 南瓜 地瓜 花生 胡蘿蔔 蘑菇 芋頭 蘋果 高麗菜 稻米 白菜 甜菜 洋蔥 花椰菜 大蒜 芥菜 蓮藕 薑 橘子')
+ const animals=words('母雞 乳牛 蜜蜂')
+ const goods=crops.concat('雞蛋','鮮奶','蜂蜜')
+ const days=i=>1+i%3, seed=i=>2*days(i), price=i=>i<36?seed(i)+2:[5,7,9][i-36]
+ const season=d=>Math.floor((d-1)/28)%4
+ const names=words('蘿蔔糕 蔥油餅 生菜捲 豌豆泥 草莓醬 烤蘆筍 涼拌菠菜 薯條 香菜餅 番茄湯 烤玉米 醃黃瓜 西瓜冰 茄子煲 烤甜椒 鳳梨酥 鹽漬秋葵 青醬 南瓜派 烤地瓜 花生糖 胡蘿蔔糕 香煎蘑菇 芋圓 蘋果派 炒高麗菜 飯糰 白菜滷 甜菜湯 炸洋蔥圈 烤花椰菜 蒜蓉醬 芥菜乾 蓮藕粉 薑茶 橘子醬')
+ const recipes=names.map((name,i)=>({name,need:[i,i]})).concat([
+  ['蔥蛋',1,36],['草莓牛奶',4,37],['蜂蜜薯條',7,38],['菠菜蛋捲',6,36],['蘆筍濃湯',5,37],['田園沙拉',2,0],
+  ['番茄炒蛋',9,36],['玉米濃湯',10,37],['蜂蜜鳳梨',15,38],['青醬烤茄',17,13],['彩椒炒玉米',14,10],['涼拌秋葵',11,16],
+  ['蘑菇蛋包飯',22,36,26],['南瓜牛奶',18,37],['蜜蘋果',24,38],['花生湯',20,37],['芋頭飯',23,26],['雙色薯泥',19,21],
+  ['洋蔥煎蛋',29,36],['薑撞奶',34,37],['蜂蜜橘茶',35,38],['蒜香花椰菜',31,30],['白菜燉藕',27,33],['芥菜飯',32,26]
+ ].map(([name,...need])=>({name,need})))
+ const revenue=r=>r.need.reduce((sum,i)=>sum+price(i),r.need[0]===r.need[1]?4:12)
+ const shops=words('木匠舖 玻璃工房 花草屋 海港行 樂器行 茶食堂')
+ const styles=words('松木 胡桃 櫻木 青瓷 黃銅')
+ const colors=['#ce8b55','#774842','#d2677c','#358889','#db9933']
+ const houses=words('小木屋 林間屋 花園宅 閣樓宅 海景樓 燈塔莊園')
+ const upgrade=[80,150,240,360,500]
+ const num=(v,max)=>Number.isSafeInteger(v)&&v>=0&&v<=max
+ const list=(v,n,fn)=>Array.isArray(v)&&v.length===n&&Array.from(v).every(fn)
+ const width=l=>4+l
+ const inside=(l,p)=>num(p,99)&&p%10<width(l)&&Math.floor(p/10)<3+l
+ const start=()=>({plots:Array(6).fill(null),canal:false,care:[-1,-1,-1],stock:Array(39).fill(0),
+  cooked:Array(60).fill(false),level:0,floor:0,wall:0,owned:[0],room:[]})
+ const keys=Object.keys(start())
+ function valid(f,day=1e9){
+  if(!num(day,1e9)||!day||!f||Object.keys(f).length!==keys.length||!keys.every(k=>Object.hasOwn(f,k)))return false
+  const {level,owned,room}=f
+  return typeof f.canal==='boolean'&&list(f.plots,6,p=>p===null||(
+   list(p,3,x=>num(x,1e9))&&p[0]<36&&p[1]<=day&&p[1]>0&&p[2]<days(p[0])&&p[2]<p[1]))
+   &&list(f.care,3,x=>x===-1||num(x,day))&&list(f.stock,39,x=>num(x,1e9))
+   &&list(f.cooked,60,x=>typeof x==='boolean')&&num(level,5)&&num(f.floor,4)&&num(f.wall,4)
+   &&Array.isArray(owned)&&owned.length<=300&&list(owned,owned.length,x=>num(x,299))&&new Set(owned).size===owned.length
+   &&Array.isArray(room)&&room.length<=width(level)*(3+level)
+   &&list(room,room.length,a=>list(a,3,x=>num(x,299))&&owned.includes(a[0])&&inside(level,a[1])&&a[2]<4)
+   &&[0,1].every(k=>new Set(room.map(a=>a[k])).size===room.length)
+ }
+ // Plot = crop, last watering day, completed nights before that watering.
+ const growth=(f,[,last,n],day)=>n+Math.min(day-last,f.canal?Infinity:1)
+ const yieldOf=(i,d)=>Math.floor(i/9)===season(d)?3:2
+ const cost=i=>30+Math.floor(i/60)*10+i%10*2
+ function act(a,day,op,i=0,j=0){
+  if(!valid(a.fields,day)||!num(i,299)||!num(j,299))return false
+  const f=structuredClone(a.fields),p=f.plots[i],item=f.room.find(x=>x[0]===i)
+  let coins=a.home.coins
+  switch(op){
+   case 'plant':
+    if(p!==null||j>=36)return false
+    coins-=seed(j);f.plots[i]=[j,day,0];break
+   case 'water':
+    if(!p||f.canal||day===p[1]||growth(f,p,day)>=days(p[0]))return false
+    p[2]++;p[1]=day;break
+   case 'canal':
+    if(f.canal)return false
+    // A new canal cannot retroactively water missed nights.
+    for(const t of f.plots)if(t&&t[1]<day)t[1]=day-1
+    f.canal=true;coins-=50;break
+   case 'harvest':
+    if(!p||growth(f,p,day)<days(p[0]))return false
+    f.stock[p[0]]+=yieldOf(p[0],day);f.plots[i]=null;break
+   case 'adopt':
+    if(f.care[i]!==-1)return false
+    f.care[i]=0;coins-=20+i*10;break
+   case 'feed':
+    if(i>=3||f.care[i]<0||f.care[i]===day)return false
+    f.care[i]=day;coins-=2;f.stock[36+i]++;break
+   case 'sell':
+    if(!f.stock[i])return false
+    f.stock[i]--;coins+=price(i);break
+   case 'cook':{
+    const r=recipes[i]
+    if(!r)return false
+    for(const g of r.need)f.stock[g]--
+    f.cooked[i]=true;coins+=revenue(r);break
+   }
+   case 'buy':
+    if(f.owned.includes(i))return false
+    f.owned.push(i);coins-=cost(i);break
+   case 'expand':
+    if(f.level===5)return false
+    coins-=upgrade[f.level++];break
+   case 'floor':case 'wall':f[op]=i;break
+   case 'place':
+    if(item)item[1]=j
+    else f.room.push([i,j,0])
+    break
+   case 'rotate':
+    if(!item)return false
+    item[2]=(item[2]+1)%4;break
+   case 'store':
+    if(!item)return false
+    f.room.splice(f.room.indexOf(item),1);break
+   default:return false
+  }
+  if(!num(coins,1e12)||!valid(f,day))return false
+  a.fields=f;a.home.coins=coins
+  return true
+ }
+ // Eight rows per silhouette, one byte per row.
+ const shapes=words('矮凳 扶手椅 雙人床 衣櫥 書桌 書架 長椅 屏風 搖椅 抽屜櫃 吊燈 花瓶 魚缸 酒杯 落地燈 沙漏 水晶球 鏡台 玻璃鐘 窗花 盆栽 仙人掌 松樹 鬱金香 藤架 花籃 蘑菇燈 竹叢 向日葵 花圈 帆船 船錨 燈塔 舵輪 浮標 寶箱 船槳 船鐘 望遠鏡 救生圈 吉他 鋼琴 豎琴 小鼓 小號 音箱 木琴 大提琴 譜架 留聲機 茶壺 茶杯 烤箱 湯鍋 蛋糕 冰箱 咖啡壺 麵包籃 飯碗 吧台')
+ const icons=words([
+  '0000007e7e242424 3c3c3cbdff7e4242 7e665a7e7e7e7e42 7e7e66667e7e7e42 0000fffe4e404040 7e526e7e5a567e42 007e427e00ff4242 665a5a5a5a5a6642 4040407e2242817e 7e667e667e667e42',
+  '18183c7eff180000 3c18183c7e7e3c00 ff427e52664a427e 42427e3c1818187e 183c7eff1818187e 7e423c181824427e 3c7e7e7e3c187e00 3c4242423c18ff42 183c424a52427eff 7e5a5a7e5a5a7e00',
+  '00421a7c38187e3c 18195b7e38183c3c 183c187e3cff183c 425a7e3c18583818 3c42819999bd8181 3c4281dbff7e7e3c 183c7eff18183c00 224e322e22262a22 185a7edb7e185838 3c4281999981423c',
+  '181c1e5e7e00ff7e 1824187e18995a3c 183c7e243c3c3c7e 185abdffbd5a1800 18183c247e3c7e00 003c7effe7ff7e00 03060c183870e0c0 183c3c3c7eff1800 03077efc183c2442 3c7ee7c3c3e77e3c',
+  '03060c183c347e3c 7c7e7e7effaa4242 7e46565a5a6c7830 00007effa5dbff7e 01030f7fff0f0301 7e665a7e425a427e 010515557fffaa00 18183c183c7e3c18 7e7e7e18183c4281 070f1e38187e427e',
+  '183c7efbfe7c3800 0000fcfafc78ff00 7e5a7e4242427e42 00187eff7e7e3c00 18183c667e5a7eff 7e5e7e7e5e5e7e7e 3c3c187a4a7c7800 00366ddbf77e3c00 00007eff7e3c1800 0000ffff5a5a5aff'
+ ].join(' '))
+ const label=i=>styles[Math.floor(i/60)]+shapes[i%60]
+ function sprite(el,id,r=0){
+  const c=document.createElement('canvas'),ctx=c.getContext('2d')
+  c.width=c.height=10
+  c.style.cssText='position:static;width:100%;height:auto;aspect-ratio:1;display:block;transform:rotate('+r*90+'deg)'
+  const icon=icons[id%60]
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++)if(parseInt(icon.slice(2*y,2*y+2),16)&(128>>x)){
+   ctx.fillStyle='#442e36';ctx.fillRect(x+1,y+1,1,1.5)
+   ctx.fillStyle=colors[Math.floor(id/60)];ctx.fillRect(x+1,y+1,1,1)
+  }
+  el.append(c)
+ }
+ function save(op,i,j){
+  const old=arch.fields,coins=arch.home.coins
+  if(s.end!==-1||!act(arch,s.day,op,i,j))return '未完成，請檢查貝幣、材料、庫存上限與位置。'
+  if(commitVoyage())return ''
+  arch.fields=old;arch.home.coins=coins
+  return '儲存失敗，已還原本次操作。'
+ }
+ function open(){
+  let note=''
+  const state=()=>arch.fields
+  function show(title,body,options,back=open){
+   panel(title,(note?note+'\n':'')+'第 '+s.day+' 天 · '+'春夏秋冬'[season(s.day)]+' · '+arch.home.coins+' 貝幣\n'+body,
+    [...options,['上一頁',back]])
+   note=''
+  }
+  function action(text,op,i,j,next,msg){
+   return [text,()=>{note=save(op,i,j)||msg||'已儲存';next()}]
+  }
+  function farm(){
+   const f=state(),options=f.plots.map((p,k)=>{
+    const n=(k+1)+'  '
+    if(!p)return [n+'播種',()=>plant(k)]
+    const [id,last]=p,left=days(id)-growth(f,p,s.day),name=n+crops[id]
+    if(left<=0)return action(name+' 收成 ×'+yieldOf(id,s.day),'harvest',k,0,farm)
+    if(!f.canal&&last<s.day)return action(name+' 澆水 · 還要 '+left+' 晚','water',k,0,farm)
+    return [name+' · 還要 '+left+' 晚',()=>{note='今天已澆水，回紅屋睡一晚。';farm()}]
+   })
+   if(!f.canal)options.push(action('灌溉渠 50','canal',0,0,farm))
+   show('六畦田園',(f.canal?'灌溉渠每日自動澆水。':'播種附澆水，之後每天澆一次，缺水暫停生長。')+'收成時當季得 3 份，其他季節得 2 份。',options)
+  }
+  function plant(k,page=season(s.day)){
+   show('第 '+(k+1)+' 畦 · '+'春夏秋冬'[page]+'種子','四季皆可播種。標示種子價格與生長時間。',[
+    ...crops.slice(page*9,page*9+9).map((name,n)=>{
+     const i=page*9+n
+     return action(name+' '+seed(i)+' · '+days(i)+' 晚','plant',k,i,farm)
+    }),['下一季種子',()=>plant(k,(page+1)%4)]],farm)
+  }
+  function barn(){
+   show('牧場與蜂箱','領養後每天花 2 貝幣餵食一次，當場收取一份產物。',state().care.map((d,i)=>
+    d<0?action('領養'+animals[i]+' '+(20+10*i),'adopt',i,0,barn):
+    d===s.day?[animals[i]+' 已照料',()=>kitchen()]:action('餵食'+animals[i]+' 得'+goods[36+i],'feed',i,0,barn)))
+  }
+  function market(){
+   show('收購站','點選賣出一份，或留下食材做菜。',goods.flatMap((name,i)=>state().stock[i]?
+    [action(name+' ×'+state().stock[i]+'  賣 +'+price(i),'sell',i,0,market)]:[]))
+  }
+  function kitchen(page=0){
+   const f=state(),ready=r=>r.need.every(i=>f.stock[i]>=r.need.filter(j=>j===i).length)
+   const ids=recipes.map((_,i)=>i).filter(i=>page===0?ready(recipes[i]):Math.floor(i/6)===page-1)
+   show('廚房 · '+f.cooked.filter(Boolean).length+' / 60',page?'食譜 '+page+' / 10 · ✓ 已出餐':'可立即出餐。點菜名查看材料與售價。',[
+    ['前頁',()=>kitchen((page+10)%11)],['可料理',()=>kitchen()],['後頁',()=>kitchen((page+1)%11)],
+    ...ids.map(i=>{
+     const r=recipes[i],back=()=>kitchen(page)
+     return [(f.cooked[i]?'✓ ':'')+r.name,()=>show(r.name,[...new Set(r.need)].map(g=>goods[g]+' '+f.stock[g]+' / '+r.need.filter(v=>v===g).length).join('　'),
+      ready(r)?[action('出餐 +'+revenue(r),'cook',i,0,back)]:[['去田園',farm],['去牧場',barn]],back)]
+    })])
+  }
+  function street(){
+   show('海風商街','每店十款，五種材質。購入後可在別館自由搬動。',shops.map((name,k)=>[name,()=>shop(k)]))
+  }
+  function shop(k,m=0){
+   const back=()=>shop(k,m)
+   show(shops[k]+' · '+styles[m],'選材質再選家具，點選未收藏品即可購入。',[
+    ...styles.map((name,t)=>[name,()=>shop(k,t)]),
+    ...shapes.slice(k*10,k*10+10).map((name,n)=>{
+     const id=m*60+k*10+n
+     return state().owned.includes(id)?[name+' ✓',()=>room(id)]:action(name+' '+cost(id),'buy',id,0,back,'已收入別館家具庫')
+    }),['到別館',()=>room()]],street)
+   const buttons=document.getElementById('choices').children
+   for(let n=0;n<10;n++)sprite(buttons[n+5],m*60+k*10+n)
+  }
+  function inventory(page=0){
+   const items=state().owned,pages=Math.ceil(items.length/12)
+   show('家具庫 '+(page+1)+' / '+pages,'選取家具後點空格擺設。',[
+    ...items.slice(12*page,12*page+12).map(id=>[label(id),()=>room(id)]),
+    ['上頁',()=>inventory((page+pages-1)%pages)],['下頁',()=>inventory((page+1)%pages)]],()=>room())
+  }
+  function room(id=null){
+   const f=state(),l=f.level,w=width(l),selected=f.room.some(x=>x[0]===id)
+   const next=()=>room(id),reset=()=>room()
+   show('別館 '+(l+1)+' · '+houses[l],id===null?'點家具搬動或從家具庫挑選。':label(id)+' · 點空格放置',[
+    ['家具庫',()=>inventory()],['逛商街',street],
+    ...(selected?[action('旋轉','rotate',id,0,next),action('收起','store',id,0,reset)]:[]),
+    action('換地板','floor',(f.floor+1)%5,0,next),action('換牆色','wall',(f.wall+1)%5,0,next),
+    ...(l<5?[action('擴建 '+upgrade[l],'expand',0,0,next)]:[])])
+   const grid=document.createElement('div')
+   grid.style.cssText='display:grid;grid-template-columns:repeat('+w+',1fr);gap:2px;background:'+colors[f.wall]+';padding:12px 5px 5px;max-width:390px;margin:auto'
+   // Keep custom content inside the panel body, cleared on every panel change.
+   document.getElementById('body').append(grid)
+   for(let y=0;y<3+l;y++)for(let x=0;x<w;x++){
+    const pos=10*y+x,b=document.createElement('button'),entry=f.room.find(e=>e[1]===pos)
+    grid.append(b)
+    b.style.cssText='aspect-ratio:1;padding:0;width:100%;min-width:0;min-height:0;background:'+['#ffe2b0','#dac4ad','#f9cdcb','#bce4d7','#fff2be'][f.floor]
+    b.title=(y+1)+' 排 '+(x+1)+' 格 '+(entry?label(entry[0]):'空位')
+    b.setAttribute('aria-label',b.title)
+    if(entry){
+     sprite(b,entry[0],entry[2])
+     if(id===entry[0])b.style.borderColor='#ff7429'
+     b.onclick=()=>room(entry[0])
+    }else if(id!==null)b.onclick=action('','place',id,pos,next)[1]
+    else b.onclick=()=>inventory()
+   }
+  }
+  show('田園與別館','回紅屋睡覺推進農時。收成可賣給收購站，也能在廚房做成料理出售。',[
+   ['六畦田園',farm],['牧場與蜂箱',barn],['收購站',market],['廚房',()=>kitchen()],['海風商街',street],['別館',()=>room()]],()=>Almanac.open())
+ }
+ return {start,valid,open,act,crops,recipes,icons,label,save}
+})()
+if(typeof module!=='undefined')module.exports=Fields
+
+</script><script>
+'use strict'
+const Tales=(()=>{
+
+ // Resident order is part of the save format. Each letter has a clue and two possible legacies.
+ const people=`小禾 麥田裡出現一排小腳印 草籽黏在稻草人的袖口 留出鳥田 編草巢 雲雀跟著犁頭走 屋簷下傳來幼鳥的叫聲
+阿湊 夜裡有人借走小艇 槳上沾著救生圈的紅漆 組夜巡隊 借船給救援站 深夜有了第二班守望人 橙色小艇守在灣口
+桑婆婆 長桌總有一碗湯放涼 桌腳靠著一支晚班的提燈 延後開飯 留一座小爐 夜班工趕上了第一碗 湯一直熱到天亮
+溫岑 郵票上的島不在海圖上 退潮時露出了環形沙洲 畫退潮圖 印紀念封 沙洲有了自己的名字 沙印隨信寄向遠方
+稻生 每逢滿潮鐘就啞了 鐘繩吸飽了海水 改用竹槌 改敲銅片 竹聲傳進霧裡 薄銅片隨浪聲共鳴
+阿杭 松林裡的路標全朝著天 木牌背面長了樹瘤 移到石上 改掛布旗 石頭帶路直達山口 彩旗隨風翻飛
+織夏 候診的孩子總盯著白牆 牆角畫著半隻小貓 補畫貓家族 做手偶戲 診所牆上多了七條尾巴 孩子搶著替貓配音
+海青 礁湖的水突然發亮 水桶裡也有藍色的光 設觀察夜 記錄潮時 觀眾熄燈等到了藍海 潮表多了一行藍色小點
+梨子 風箏尾端繫著一張考卷 背面寫著想學飛行 開紙翼課 畫風向圖 操場下了一場紙雨 孩子學會看旗起飛
+冬柏 廚房每晚都少一塊麵糰 窗外小攤賣起拇指麵包 收小學徒 借出烤箱 學徒揉出了第一條長棍 巷口飄來不同的香味
+墨叔 水閘旁有一行倒寫的詩 在水裡看剛好能讀 擦亮石碑 謄成明信片 旅人蹲在岸邊讀詩 遠方寄來了一首和詩
+南星 末班船有位乘客從不上岸 票根畫滿了兩岸的輪廓 辦船上畫展 印渡口地圖 船艙變成小畫廊 候船的人攤開了畫紙
+晴川 鹽池中央浮出一圈粉紅 羽毛落在鹽晶上 圈出鳥區 架遠鏡 水鳥在淺灘安了家 遊客終於看清腳環
+谷雨 水渠夜裡會唱歌 石縫卡著一截空竹 接成水琴 引水灌田 渠畔傳來五個音階 菜田冒出了嫩芽
+小嶼 包裹總在船上滾到同一角 船板的楔子鬆了 重鋪船板 分格裝貨 玻璃瓶平安抵達 每件貨都有自己的床
+茉茉 病房窗邊疊著紙船 船底寫了家鄉的菜名 辦家鄉宴 寄食譜回家 飯桌說起了方言 家人寄來了一包香料
+蕨生 林間木梯長出一串白菇 朽木下藏著金色甲蟲 保留觀察區 另搭繩梯 觀察簿填滿了蛻殼圖 繩梯繞開了朽木
+棠棠 橋下的鞋子排得好整齊 小溪裡踩出一條石路 設洗腳池 鋪平踏石 溪畔多了串串笑聲 過溪終於不用脫鞋
+禾音 鯨歌裡混進一段節拍 船底的鏈條跟著擺動 換軟繩 錄成合奏 水下又能聽見細小呼吸 港邊唱起了新歌
+老湛 漁網裡只有七顆鈕扣 網底破了外套大的洞 開補網班 改做吊床 新手打出了牢靠的結 樹蔭下多了午睡的人
+子夜 天文臺寄來一封空信 月光下浮現了星座 研製夜光墨 辦月下讀信會 信封在夜裡發著光 讀者相約下次滿月
+鹿白 照片裡的山多了一個峰 玻璃窗映出身後的燈塔 收錄錯影 拍一張全景 相簿裡藏著小謎題 兩座山峰各歸原位
+青瓦 電臺每天收到一聲早安 電波來自遠洋的漁船 輪流回話 播送家書 早班主播多了新夥伴 甲板響起熟悉的嗓音
+文舟 展櫃裡的字跡漸漸消失 午後陽光直照信紙 裝百葉窗 展出摹本 斜陽在牆上畫出琴鍵 遊客能翻看整封信
+芊芊 花店收到一百枝無名花 花束綁著畢業班的絲帶 送回校園 編成花環 教室飄滿香氣 畢業照裡人人戴花
+石平 礁石上刻著一串數字 每個數字正好差一次潮汐 設潮尺 留下拓印 孩子學會讀水位 紙上留住了海的高度
+木槿 松脂裡包著一片藍翅 同色的蝶停在溪邊 做標本 種蜜源花 展櫃多了一抹藍 春天飛來整群蝴蝶
+小沫 岸邊漂來一隻玻璃鞋 鞋底刻著劇團的名字 送還劇團 借來展出 舞臺上的公主笑了 售票口擺起了道具展
+雁回 山丘上找不到順風路 兩面旗正朝相反方向 設雙向風標 開滑翔課 旅人能預知亂流 學員滑過第一道坡
+青磚 老牆縫隙長出小榕樹 根尖繞過一枚古錢 移植盆栽 修成樹牆 小樹搬進中庭 老牆有了綠色的冠
+知鹽 鹽袋遇雨就滲出白線 針腳間距比米粒還大 教雙線縫 換成陶罐 學徒縫出了防潮袋 陶罐排滿了櫃臺
+紅豆 帆布邊緣褪成粉色 布背留著一圈深紅 染成夕霞 補上圓日 遠航船披著晚霞 桅杆下升起紅日
+松露 森林小徑散著一地栗子 松鼠忘了埋藏的地點 育苗分送 保留林地 小樹苗搬進村舍 栗樹悄悄成林
+汐月 水面多出一輪小月亮 淺灘躺著一面銅鏡 擦亮照路 還給船長 小徑映著月色 船長又能整理鬍子
+北辰 星空有一條筆直的暗線 望遠鏡上纏著蛛絲 另架觀測臺 送蜘蛛回林 新臺看得見更遠的星 林間結起一張銀網
+小箋 郵袋裡多了半張車票 另一半貼在櫃臺背面 拼出舊線 徵集票根 旅人再次踏上古道 車站牆上貼滿回憶`.split('\n').map((line,i)=>{
+  const [name,hint,clue,a,b,x,y]=line.split(' ')
+  return {name,hint,clue,options:[a,b],endings:[x,y],island:i<24?(i<3?0:Math.floor(i/2)):i-24}
+ })
+ const festivals=`花船節 編花船 放紙舟
+杏雨市 掛晴娃娃 收集雨水
+春茶會 炒新茶 烤茶餅
+風箏日 放長龍 牽雙燕
+夜潛祭 尋夜光貝 拍珊瑚
+海鹽日 曬鹽花 捏鹽雕
+赤帆賽 掌舵 升帆
+流星夜 畫星軌 守夜祈願
+豐收宴 烤南瓜 蒸栗飯
+月餅會 印兔紋 包豆沙
+松林節 拾松果 編松冠
+候鳥日 數雁群 搭棲架
+冬燈會 點冰燈 掛風燈
+暖湯節 熬魚湯 煮薑茶
+雪人賽 堆雪鯨 雕雪屋
+歲末郵會 寫賀卡 蓋年印`.split('\n').map(x=>x.split(' '))
+ // Every district takes a turn hosting each of the ten incidents.
+ const sites='老樹廣場 風車磨坊 學校 造船廠 浮動菜市 鐘樓 郵局 碼頭 紅屋 燈塔'.split(' ')
+ const incidents=`屋頂漏雨 接水 補瓦
+攤位缺人 幫忙收攤 聘請幫手
+停電 點蠟燭 租發電機
+貓咪走失 張貼啟事 廣播尋貓
+午餐不足 分食 訂便當
+遊客迷路 帶路 訂製路牌
+雜草叢生 除草 鋪石板
+舊椅斷腳 修椅子 買新椅
+飲水用盡 搬水 設飲水臺
+垃圾堆積 撿拾 添購回收桶`.split('\n').map(x=>x.split(' '))
+ const events=sites.flatMap(site=>incidents.map(([problem,a,b])=>[site+'・'+problem,a,b]))
+ const metrics=['熟悉','信任','默契','敬意','牽掛','互助']
+ const start=()=>({letters:people.map(()=>[]),festivals:festivals.map(()=>null),events:events.map(()=>null)})
+ const integer=(x,max)=>Number.isSafeInteger(x)&&x>=0&&x<=max
+ const vector=(x,n)=>Array.isArray(x)&&x.length===n&&Object.keys(x).length===n
+ const current=(kind,day)=>kind==='events'?(day-1)*37%100:Math.floor((day-1)/7)%16
+ function valid(t,day=1e9){
+  if(!t||!integer(day,1e9)||!day||Object.keys(t).length!==3)return false
+  const pair=r=>vector(r,2)&&integer(r[0],day)&&r[0]>0&&integer(r[1],1)
+  if(!vector(t.letters,36))return false
+  for(const rows of t.letters){
+   if(!Array.isArray(rows)||rows.length>5)return false
+   let last=0
+   for(const r of rows){
+    if(!pair(r)||r[0]<=last)return false
+    last=r[0]
+   }
+  }
+  for(const [kind,size] of [['events',100],['festivals',16]]){
+   if(!vector(t[kind],size))return false
+   for(const [i,r] of t[kind].entries())if(r!==null&&(!pair(r)||current(kind,r[0])!==i))return false
+  }
+  return true
+ }
+ const catalog={events,festivals}
+ const hosts=(kind,id)=>kind==='events'?id%36:(id*5+1)%36
+ const neighbor=i=>people.findIndex((p,j)=>j!==i&&p.island===people[i].island)
+ function relation(t,i){
+  const scores=[0,0,0,0,0,0]
+  t.letters[i].forEach(([,b],k)=>{
+   scores[0]++
+   scores[[[1,4],[2,3],[3,2],[4,5],[1,5]][k][b]]+=2
+  })
+  for(const [kind,items] of Object.entries(catalog)){
+   items.forEach((_,id)=>{
+    const r=t[kind][id]
+    if(r&&hosts(kind,id)===i)scores[r[1]?5:2]+=2
+   })
+  }
+  if(t.letters[neighbor(i)].length>=3)scores[1]++
+  return scores
+ }
+ function schedule(i,day){
+  const sky=(day*3+4)%7===3?'陣雨':''
+  if(i<24)return [0,1,2].map(k=> (typeof module==='undefined'?Arch:require('./arch.js')).schedule(i,k,sky))
+  const job='花店 礁岸 林場 沙灘 山坡 老牆 鹽倉 帆坊 栗林 淺灘 星臺 郵站'.split(' ')[i-24]
+  return sky?['候船室','工坊','食堂']:[job,day%2?'市集':'廣場','碼頭']
+ }
+ function chapter(t,i,k){
+  const p=people[i],rows=t.letters[i],friend=people[neighbor(i)].name
+  const branch=rows[2]?.[1]||0
+  return [
+   [p.hint,'一起去看','聽完來信'],
+   [(rows[0]?.[1]?'信裡夾著一張照片':'沿路找到了線索')+'，'+p.clue,'畫下線索','請教'+friend],
+   [(rows[1]?.[1]?friend+'也來了':'攤開手繪圖')+'。為了「'+p.hint+'」，該怎麼做？',...p.options],
+   ['已決定「'+p.options[branch]+'」。還差最後的一點人手。','親自幫忙','贊助材料'],
+   [p.endings[branch]+'。'+(rows[3]?.[1]?'你的資助幫了大忙':'還記得一起忙到天黑嗎')+'？','收下謝禮','分享給'+friend]
+  ][k]
+ }
+ function quote(t,kind,id,b){
+  if(kind==='letters'){
+   const k=t.letters[id].length
+   if(k===3&&b)return -4
+   if(k===4&&!b)return 6+relation(t,id)[5]
+   return 0
+  }
+  if(b)return kind==='events'?-3:-5
+  return (kind==='events'?2:5)+relation(t,hosts(kind,id))[1]
+ }
+ // A slot keeps its latest occurrence. Annual festivals can only be played once per week.
+ function available(t,kind,id,day){
+  if(kind==='letters'){
+   const rows=t.letters[id]
+   return rows.length<5&&(!rows.length||rows.at(-1)[0]<day)
+  }
+  const r=t[kind][id]
+  return current(kind,day)===id&&(!r||(kind==='events'?r[0]<day:day-r[0]>6))
+ }
+ function play(d,day,kind,id,b){
+  const t=d.tales,limit=kind==='letters'?36:kind==='events'?100:kind==='festivals'?16:0
+  if(!integer(id,limit-1)||!integer(b,1)||!valid(t,day)||!available(t,kind,id,day))return false
+  const coins=d.home.coins+quote(t,kind,id,b)
+  if(!integer(coins,1e12))return false
+  if(kind==='letters')t.letters[id].push([day,b])
+  else t[kind][id]=[day,b]
+  d.home.coins=coins
+  return true
+ }
+ function buttons(kind,id,options,back){
+  const t=arch.tales,day=s.day
+  return options.map((label,b)=>{
+   const price=quote(t,kind,id,b)
+   return [label+(price?'　'+(price>0?'+':'')+price+' 貝幣':''),()=>{
+    const coins=arch.home.coins,prev=structuredClone(t)
+    if(day!==s.day||t!==arch.tales||!play(arch,day,kind,id,b))
+     return panel('未完成','請檢查貝幣餘額與日期。',[['返回',back]],'')
+    if(!commitVoyage()){
+     arch.tales=prev
+     arch.home.coins=coins
+     return panel('儲存失敗','已復原這次選擇與貝幣。',[['返回',back]],'')
+    }
+    back()
+   }]
+  })
+ }
+ function resident(i){
+  const t=arch.tales,rows=t.letters[i],j=neighbor(i),other=t.letters[j]
+  const times=schedule(i,s.day),period=shift()
+  const news=other.length>=3?'聽說'+people[j].name+'打算「'+people[j].options[other[2][1]]+'」，我也更信任你了。':'鄰居　'+people[j].name
+  const scores=relation(t,i)
+  const lines=[Arch.islands[people[i].island]+'　'+times.map((x,k)=>(period===k?'●':'')+['晨','午','晚'][k]+x).join('　'),
+   metrics.map((x,k)=>x+scores[k]).join(' '),news,'貝幣 '+arch.home.coins,'']
+  for(const [k,[when,b]] of rows.entries()){
+   const r=chapter(t,i,k)
+   lines.push('第 '+when+' 天　'+r[0]+' → '+r[b+1])
+  }
+  let actions=[]
+  if(available(t,'letters',i,s.day)){
+   const [line,...options]=chapter(t,i,rows.length)
+   lines.push('✉ '+line)
+   actions=buttons('letters',i,options,()=>resident(i))
+  }else lines.push(rows.length===5?'完結　'+people[i].endings[rows[2][1]]:'明天再來收信。')
+  panel(people[i].name+'　'+rows.length+'/5',lines.join('\n'),[...actions,['拜訪'+people[j].name,()=>resident(j)],['居民名冊',()=>directory(Math.floor(i/6))],['歲時記',open]])
+ }
+ function directory(page){
+  const actions=people.slice(page*6,page*6+6).map(({name,island},k)=>{
+   const i=page*6+k
+   return [name+'　'+Arch.islands[island]+'　'+arch.tales.letters[i].length+'/5',()=>resident(i)]
+  })
+  panel('居民名冊　'+(page+1)+'/6','每人每天可回一封信。鄰居的決定會提高信任，增加活動酬金。',[...actions,
+   ['上一頁',()=>directory((page+5)%6)],['下一頁',()=>directory((page+1)%6)],['歲時記',open]])
+ }
+ function occasion(kind){
+  const id=current(kind,s.day),t=arch.tales,[title,...options]=catalog[kind][id],r=t[kind][id],i=hosts(kind,id)
+  const ready=available(t,kind,id,s.day)
+  const body=[people[i].name+' 主持　貝幣 '+arch.home.coins,kind==='events'?'每日一件村務':'本週限定，每年再會',
+   '第一項增加默契，第二項增加互助。互助會提高故事謝禮。',r?'第 '+r[0]+' 天　'+options[r[1]]:'',ready?'請選擇做法':'已參加'].join('\n')
+  panel(title,body,[...ready?buttons(kind,id,options,()=>occasion(kind)):[],['寫信給'+people[i].name,()=>resident(i)],['歲時記',open]])
+ }
+ function record(kind){
+  const lines=arch.tales[kind].flatMap((r,i)=>r?[[r[0],catalog[kind][i][0],catalog[kind][i][r[1]+1]]]:[])
+  panel('歲時記錄　'+lines.length+'/'+catalog[kind].length,lines.sort((a,b)=>b[0]-a[0]).map(([day,title,opt])=>'第 '+day+' 天　'+title+'　'+opt).join('\n')||'還沒有參加紀錄。',[['歲時記',open]])
+ }
+ function open(){
+  const count=arch.tales.letters.reduce((n,r)=>n+r.length,0)
+  panel('居民與歲時','第 '+s.day+' 天　貝幣 '+arch.home.coins+'\n村務每天更換，節慶每七天輪替。紀錄保留各活動最近一次的選擇。',[
+   ['居民名冊　'+count+'/180',()=>directory(0)],
+   ['今日村務　'+events[current('events',s.day)][0],()=>occasion('events')],
+   ['本週節慶　'+festivals[current('festivals',s.day)][0],()=>occasion('festivals')],
+   ['村務記錄',()=>record('events')],['節慶記錄',()=>record('festivals')],['島嶼生活',()=>Almanac.open()]])
+ }
+ return {start,valid,open,resident,people,events,festivals,current,chapter,relation,play,schedule}
+})()
+if(typeof module!=='undefined')module.exports=Tales
+
+</script><script>
+'use strict'
+const Reef=(()=>{
+ const split=s=>s.split(' ')
+ const zones=split('風鈴灘 翡翠林 白礁岬 暮光灣')
+ const kinds=split('魚類 昆蟲 植物 礦物 化石 海洋生物 漂流信')
+ const skills=kinds.concat(split('操帆 潛水 造船 尋跡 攝影'))
+ const pets=split('斑海豹 水獺 小白鷺 燕鷗 虎斑貓 帝雉 海鸚 白柴犬 赤狐 企鵝 貓頭鷹 綠蠵龜')
+ const palette=split('#e7654b #f4b142 #88cc71 #3cc4bb #59aaf4 #bc92ea #f39cc7 #fff5bb #9cadb4 #364668')
+ const colors=split('柿紅 蜜橙 青蘋 薄荷 天藍 紫藤 桃粉 象牙 銀灰 午夜')
+ const styles=split('水手服 風衣 斗篷 圍裙 連身褲 背心 制服 針織衫 雨衣 禮服 外套 浴衣 短衫 長裙 大衣')
+ const outfit=i=>colors[i%10]+styles[Math.floor(i/10)]
+ const mail=split('把我的船票留在窗邊。 等潮退了，一起撿玻璃吧。 燈塔今晚會亮三次。 木匣的鑰匙在鞋裡。 這是我第一次看見鯨魚。 風把你的歌帶了回來。 別替我留飯，船要明早才到。 借你的那把傘已經補好了。 鐘聲響起時，我也在想你。 海鳥又回到屋頂築巢了。 今年的第一朵花送給你。 我回來了，去碼頭找我吧。')
+ const catalog=[
+ '竹筴魚 鯖魚 鯛魚 虱目魚 飛魚 鱸魚 鯔魚 沙丁魚 鯡魚 秋刀魚 鮪魚 鰹魚 鱈魚 鰻魚 鮭魚 鱒魚 石斑魚 比目魚 鯧魚 鰈魚 劍旗魚 黑鮪魚 鬼頭刀 油魚 白帶魚 海鰻 鰺魚 金線魚 紅甘 青衣魚 鸚哥魚 小丑魚 藍倒吊 蝶魚 獅子魚 河豚 曼波魚 鮟鱇魚 彈塗魚 海龍 鯨鯊 雙髻鯊 大白鯊 狐鯊 地毯鯊 礁鯊 虎鯊 鋸鯊 魟魚 蝠鱝 電鰩 犁頭鰩 竹節魚 翻車魨幼魚 石狗公 花園鰻 雀鯛 隆頭魚 天竺鯛 刺魨 鮋魚 蝦虎魚 箱魨 刺尾鯛 紅娘魚 燈籠魚 玻璃魚 燕魚 大眼鯛 金梭魚 海鯰 軍曹魚 豆娘魚 狐狸魚 鰤魚 蘇眉魚 海鱺幼魚 尖嘴魚 刀魚 旗魚',
+ '鳳蝶 粉蝶 斑蝶 蛺蝶 灰蝶 弄蝶 枯葉蝶 蛇目蝶 紫斑蝶 青帶鳳蝶 蜻蜓 豆娘 蟬 瓢蟲 天牛 金龜子 叩頭蟲 鍬形蟲 獨角仙 吉丁蟲 螢火蟲 竹節蟲 葉䗛 螳螂 蟋蟀 螽斯 蚱蜢 螻蛄 龍蝨 水黽 蜜蜂 熊蜂 胡蜂 食蚜蠅 草蛉 蟻獅 天蛾 尺蛾 蠶蛾 玉帶鳳蝶',
+ '馬鞍藤 林投 木麻黃 海檬果 水筆仔 海茄苳 欖李 欖仁 黃槿 露兜樹幼苗 海桐 月桃 鐵炮百合 野薑花 海芋 山蘇 腎蕨 筆筒樹 姑婆芋 咸豐草 蘆葦 芒草 狗尾草 車前草 蒲公英 紫花酢漿草 馬齒莧 銅錢草 含羞草 牽牛花 蓮花 布袋蓮 睡蓮 香蒲 菖蒲 稻 米草 大葉藻 泰來草 圓葉水草 木槿 金銀花 九重葛 相思樹 榕樹 樟樹 松樹 桑樹 椰子樹 麵包樹',
+ '石英 紫水晶 煙晶 黃水晶 長石 雲母 石榴石 橄欖石 黃鐵礦 方解石 孔雀石 藍銅礦 螢石 岩鹽 滑石 赤鐵礦 磁鐵礦 石膏 方鉛礦 閃鋅礦 金紅石 綠柱石 剛玉 電氣石 黃玉 鋯石 磷灰石 藍晶石 尖晶石 重晶石',
+ '菊石 三葉蟲 海百合 腕足貝 珊瑚礁 鯊魚牙 琥珀蠅 蕨葉 貝殼 海膽 魚鱗 恐龍足跡 古鯨脊椎 鸚鵡螺 箭石 筆石 牙形石 有孔蟲 矽化木 魚龍肋骨 直角石 巨齒鯊牙 疊層石 蟹螯',
+ '海星 海參 海膽 海兔 海馬 海葵 海綿 水母 章魚 烏賊 魷魚 花枝 小管 鸚鵡螺 鮑魚 牡蠣 扇貝 珍珠貝 蛤蜊 淡菜 海扇 鹿角珊瑚 腦珊瑚 軟珊瑚 黑珊瑚 管蟲 海鞘 海百合 蛇尾 陽燧足幼體 寄居蟹 招潮蟹 沙蟹 帝王蟹 梭子蟹 龍蝦 磷蝦 對蝦 槍蝦 螳螂蝦 鯨豚群 座頭鯨 抹香鯨 虎鯨 海豚 江豚 海獅 海豹 海象 海獺 海龜 玳瑁 儒艮 海牛 海蛇 海蛞蝓 寶螺 角螺 法螺 藤壺'
+ ].map(split)
+ catalog.push(mail.flatMap((_,i)=>zones.map(z=>z+'來信 '+(i+1))))
+ const start=()=>({x:0,y:0,air:6,limit:false,boat:0,pet:-1,dress:-1,steps:0,
+  book:catalog.map(row=>row.map(()=>0)),xp:skills.map(()=>0)})
+ const int=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b
+ const vector=(v,n,f)=>Array.isArray(v)&&v.length===n&&Array.from(v).every(f)
+ const count=row=>row.filter(Boolean).length
+ const total=d=>d.book.reduce((n,r)=>n+count(r),0)
+ const tank=d=>6+d.boat*2
+ function valid(d,day=1e9){
+  if(!d||Object.keys(d).length!==10||!int(day,1,1e9)||!int(d.x,0,3)||!int(d.y,0,2)||!int(d.boat,0,3)||
+   typeof d.limit!=='boolean'||!int(d.steps,0,1e12)||!int(d.air,1,tank(d))||
+   ((!d.limit||!d.y)&&d.air!==tank(d))||!vector(d.xp,12,x=>int(x,0,30))||
+   !vector(d.book,7,(r,i)=>vector(r,catalog[i].length,t=>int(t,0,day))))return false
+  const n=total(d)
+  return int(d.pet,-1,Math.min(11,Math.floor(n/5)-1))&&int(d.dress,-1,Math.min(149,n-1))
+ }
+ const events=split('順風 鯨群 星砂潮 漂流木 海霧')
+ const tide=(d,day)=>(day+d.steps+d.x*2)%events.length
+ const sites=[[1,2,6],[0,5],[3,4]]
+ const price=d=>40*(d.boat+1)
+ const rank=(d,i)=>Math.floor(d.xp[i]/3)
+ function badges(d){
+  const list=[]
+  skills.forEach((name,i)=>{
+   for(let j=1;j<=rank(d,i);j++)list.push(name+' '+j+' 級')
+  })
+  d.book.forEach((row,i)=>{
+   for(let j=1;j<=4;j++)if(count(row)*4>=row.length*j)list.push(kinds[i]+' '+j*25+'%')
+  })
+  if(d.boat===3)list.push('遠洋船長')
+  if(total(d)===332)list.push('群島館長')
+  return list
+ }
+ // A move or survey takes one turn. No wall clock advances while menus are open.
+ function act(old,coins,day,op,i){
+  if(!valid(old,day)||!int(coins,0,1e12))return null
+  const d={...old,xp:old.xp.slice(),book:old.book.map(r=>r.slice())}
+  const train=(k,n=1)=>d.xp[k]=Math.min(30,d.xp[k]+n)
+  const wave=tide(d,day)
+  let msg='',turn=false
+  switch(op){
+   case 'move':
+    if(!int(i,0,3)||i===d.x)return null
+    d.x=i;train(7);turn=true;msg='抵達'+zones[i];break
+   case 'down':
+    if(d.y===2)return null
+    d.y++;train(8);turn=true;msg='沿氣泡下潛。';break
+   case 'up':
+    if(!d.y)return null
+    d.y=0;d.air=tank(d);msg='浮上海面，氧氣已補滿。';break
+   case 'oxygen':
+    d.limit=!d.limit;d.air=tank(d);break
+   case 'upgrade':
+    if(d.boat===3||d.y||coins<price(d))return null
+    coins-=price(d);d.boat++;train(9,10);d.air=tank(d);msg='船艙擴建，氣瓶容量和調查津貼增加。';break
+   case 'dress':d.dress=i;break
+   case 'pet':d.pet=i;break
+   case 'find':{
+    if(!sites[d.y].includes(i))return null
+    const j=d.book[i].findIndex((v,k)=>!v&&k%4===d.x)
+    if(j<0)return null
+    train(i,2);train(10);train(11);turn=true
+    const gain=2+d.boat+rank(d,i)+(d.pet>=0?1:0)
+    coins+=gain;d.book[i][j]=day
+    msg='新展品「'+catalog[i][j]+'」＋'+gain+(i===6?'　'+mail[Math.floor(j/4)]:'')
+    break
+   }
+   default:return null
+  }
+  if(turn){
+   d.steps++
+   if(wave===1){train(11,2);msg+='　拍到鯨尾！'}
+   if(wave===2||wave===3){coins+=2;msg+='　拾獲'+events[wave]+' ＋2'}
+   if(wave===4){train(10,2);msg+='　循霧笛辨位。'}
+   if(d.y&&d.limit&&wave!==0&&!--d.air){
+    d.y=0;d.air=tank(d);msg+='　氧氣用完，安全浮上海面。'
+   }
+  }
+  if(valid(d,day)&&int(coins,0,1e12))return {data:d,coins,msg}
+  return null
+ }
+ function play(op,i){
+  const before=arch.reef,balance=arch.home.coins
+  const result=act(before,balance,s.day,op,i)
+  if(!result)return open('條件不足，進度未變。')
+  arch.reef=result.data;arch.home.coins=result.coins
+  if(!commitVoyage()){
+   arch.reef=before;arch.home.coins=balance
+   return open('未能儲存，已撤回操作。')
+  }
+  open(result.msg)
+ }
+ function show(title,body,choices){
+  panel(title,body,choices,'')
+  document.getElementById('shade').querySelector('article').dataset.mode='chart'
+ }
+ function open(msg=''){
+  const d=arch.reef,n=total(d),buttons=[]
+  const add=(label,op,i)=>buttons.push([label,()=>play(op,i)])
+  for(const i of sites[d.y]){
+   const left=d.book[i].filter((v,k)=>!v&&k%4===d.x).length
+   if(left)add('調查'+kinds[i]+' · '+left,'find',i)
+  }
+  if(d.y<2)add(d.y?'下潛到海床':'潛入淺礁','down')
+  if(d.y)add('上浮補氣','up')
+  zones.forEach((name,i)=>{if(i!==d.x)add('往'+name,'move',i)})
+  if(!d.y&&d.boat<3)add('升級船艙 ◉ '+price(d),'upgrade')
+  add('氧氣限制 '+(d.limit?'開':'關'),'oxygen')
+  buttons.push(['博物館 '+n+'/332',museum],['衣櫥與旅伴',()=>wear(false)],['回手札',()=>Almanac.open()])
+  show(zones[d.x]+' · '+['潮間帶','淺礁','海床'][d.y]+'　◉ '+arch.home.coins,
+   (msg?msg+'\n':'')+'船艙 '+d.boat+'/3　氧氣 '+(d.limit?d.air+'/'+tank(d):'∞')+'　'+events[tide(d,s.day)]+' · '+['本回合免耗氧','攝影加速','拾取金幣','拾取金幣','尋跡加速'][tide(d,s.day)]+'\n'+
+   (d.dress<0?'郵差服':outfit(d.dress))+'　'+(d.pet<0?'獨行':pets[d.pet]+' 同行 ＋1')+'　點海圖換區或下潛',buttons)
+  draw(d)
+ }
+ function museum(){
+  const d=arch.reef,b=badges(d)
+  show('群島博物館 · '+total(d)+'/332','每區各有不同藏品。調查後自動入館，每升一級該類津貼多一枚。\n'+
+   skills.map((v,i)=>v+' '+rank(d,i)).join('　'),
+   kinds.map((name,i)=>[name+' '+count(d.book[i])+'/'+catalog[i].length,()=>shelf(i)])
+    .concat([['成就 '+b.length+'/150',()=>shelf(7)],['回海圖',()=>open()]]))
+ }
+ function pages(rows,page,go){
+  if(page)rows.push(['上頁',()=>go(page-1)])
+  rows.push(['下頁',()=>go(page+1)])
+ }
+ function shelf(i,p=0){
+  const d=arch.reef,isBadge=i===7
+  const rows=isBadge?badges(d):catalog[i].map((name,j)=>{
+   const day=d.book[i][j]
+   return zones[j%4]+' · '+(day?'第 '+day+' 天　'+name+(i===6?'「'+mail[Math.floor(j/4)]+'」':''):'尚待調查')
+  })
+  const buttons=[]
+  pages(buttons,p,k=>shelf(i,k))
+  if((p+1)*8>=rows.length)buttons.pop()
+  buttons.push(['回展館',museum])
+  show((kinds[i]||'成就')+' · '+(p+1)+'/'+Math.max(1,Math.ceil(rows.length/8)),
+   (isBadge?'技能每級、各展櫃每滿四分之一、滿級船艙和全館集滿都能獲章。\n':'')+rows.slice(p*8,p*8+8).join('\n'),buttons)
+ }
+ function wear(pet,p=0){
+  const d=arch.reef,n=total(d),max=pet?Math.min(12,Math.floor(n/5)):Math.min(150,n)
+  const op=pet?'pet':'dress',buttons=[]
+  for(let i=p*10;i<Math.min(max,p*10+10);i++)buttons.push([pet?pets[i]:outfit(i),()=>play(op,i)])
+  pages(buttons,p,k=>wear(pet,k))
+  if((p+1)*10>=max)buttons.pop()
+  buttons.push([pet?'獨行':'換回郵差服',()=>play(op,-1)],[pet?'去衣櫥':'找旅伴',()=>wear(!pet)],['回海圖',()=>open()])
+  show((pet?'旅伴 ':'衣櫥 ')+max+(pet?'/12':'/150'),'每件新展品解鎖一套衣服，每五件結識一位旅伴。',buttons)
+ }
+ function draw(d){
+  const canvas=document.createElement('canvas')
+  canvas.width=320;canvas.height=108
+  canvas.style.cssText='display:block;position:relative;width:100%;height:auto;aspect-ratio:auto;border-radius:9px;margin:6px auto'
+  canvas.setAttribute('aria-label','四區海圖，各區依序為潮間帶、淺礁、海床。可用下方按鈕操作。')
+  document.getElementById('body').prepend(canvas)
+  const c=canvas.getContext('2d')
+  const box=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
+  const sea=c.createLinearGradient(0,0,0,108)
+  ;['#ffd590','#ffac87','#43d3c0','#117496','#112942'].forEach((v,i)=>sea.addColorStop([0,.30,.31,.6,1][i],v))
+  box(0,0,320,108,sea)
+  box(268,7,16,16,'#fff6bc');box(266,10,20,10,'#fff6bc')
+  for(let i=0;i<4;i++){
+   const x=i*80
+   box(x+5,29,27,4,'#ffda82');box(x+10,23,16,6,'#42726a')
+   box(x+14,18-i,9,6+i,'#619966')
+   box(x,34,80,1,'#fff4be')
+   for(let j=0;j<13;j++){
+    const a=x+(j*37+i*5)%76,b=106-(j*7+i)%11
+    box(a,b,9,13,'#224763')
+    box(a,b-6,2,7,j%2?'#ff816a':'#4fb29e')
+    box(a-2,b-4,6,2,j%2?'#ff816a':'#4fb29e')
+    box(a,36+j*4,4+j%3,1,'#c4ffed55')
+   }
+   for(let j=0;j<3;j++){
+    const a=x+8+(j*19+i*11)%56,b=47+(j*17+i*5)%40
+    box(a,b,6,3,'#ffe2a2');box(a-2,b-1,2,5,'#fa9070');box(a+4,b,1,1,'#323046')
+   }
+   c.fillStyle='#583546';c.font='bold 10px sans-serif';c.fillText(zones[i],x+31,12)
+   if(i)box(x,0,1,108,'#ffffff44')
+  }
+  const x=d.x*80+42,y=26+d.y*31
+  c.strokeStyle='#fff8ac';c.strokeRect(x-41.5,d.y*36+.5,79,35)
+  box(x-13,28,26,3,'#6e3740');box(x-10,31,20,2,'#512e40')
+  box(x-6,14,1,14,'#613438')
+  for(let i=0;i<6;i++)box(x-5,15+i*2,i*2+1,2,'#fff4d9')
+  box(x+6,y-6,6,5,'#ffce90');box(x+5,y-7,8,2,'#543441')
+  box(x+6,y-1,6,4,d.dress<0?'#dd573f':palette[d.dress%10])
+  if(d.pet>=0){box(x+15,y-2,5,5,palette[d.pet%10]);box(x+16,y,1,1,'#152c41')}
+  canvas.onclick=e=>{
+   const r=canvas.getBoundingClientRect(),i=Math.floor((e.clientX-r.left)*4/r.width),j=Math.floor((e.clientY-r.top)*3/r.height)
+   if(i!==d.x)play('move',i)
+   else if(j!==d.y)play(j>d.y?'down':'up')
+  }
+ }
+ return {start,valid,open,act,catalog,badges,palette}
+})()
+if(typeof module!=='undefined')module.exports=Reef
+
+</script><script>
+'use strict'
+const Almanac=(()=>{
+ const districts=[
+  '港灣驛站 麥香小舖 玻璃花房 山風工坊 舊燈室',
+  '守霧人小屋 潮汐閘室 濕信庫 海螺洞 船醫室',
+  '林場木屋 樹脂窯 橡果倉 伐木寮 樹冠亭',
+  '潛水社 珊瑚診室 海草廊 貝殼屋 海馬育幼室',
+  '風箏棚 測風塔 紙鳶坊 彩布寮 雲端郵局',
+  '水鐘廳 浮橋站 古井底 鐘匠鋪 水門遺址',
+  '曬鹽所 白晶庫 滷水坊 潮池屋 鹽花教室',
+  '渡輪站 桅杆廠 帆布舖 旅人宿 船票亭',
+  '古樹屋 琥珀室 苔蘚園 蕈菇房 林間吊艙',
+  '聽音所 潮音室 月光屋 鯨歌廳 守夜亭',
+  '觀星台 玻璃穹頂 校時室 底片房 雪屋',
+  '尋址站 郵戳庫 口述館 漂流室 最後的信箱'
+ ].map(row=>row.split(' '))
+ const relics='稻穗 霧笛 松果 海星 紙鳶 銅鐘 鹽晶 船錨 蟬翼 鯨尾 星盤 羽筆'.split(' ')
+ const turf=['98c767','87ada1','619f6e','72caaa','b9d96c','93a7b4','e0d4ab','dca96d','c58749','6b95b5','b9dddf','bc9ac1']
+ const start=()=>({stamps:Array(12).fill(0),music:false,surf:true,low:false})
+ const valid=d=>!!d&&Object.keys(d).length===4&&['music','surf','low'].every(k=>typeof d[k]==='boolean')&&
+  Array.isArray(d.stamps)&&d.stamps.length===12&&d.stamps.every(n=>Number.isInteger(n)&&n>=0&&n<=31)
+ function mark(d,i,k){
+  if(!Number.isInteger(i)||!Number.isInteger(k)||i<0||i>=12||k<0||k>=5||d.stamps[i]&(1<<k))return false
+  d.stamps[i]|=1<<k
+  return true
+ }
+ const count=n=>n.toString(2).replaceAll('0','').length
+ function open(){
+  const d=arch.almanac
+  panel('島嶼生活　·　'+Arch.islands[0],
+   '春夏秋冬'[Letters.season()]+'季 '+((s.day-1)%28+1)+' 日　'+Letters.weather()+'　◈ '+arch.home.coins+' 貝\n'+
+   '在各地找尋印章，集齊五枚就能讀到一封島信。已收集 '+d.stamps.reduce((n,v)=>n+count(v),0)+' / 60',
+   [['⌖　漫遊地圖',map],['✿　農園與商街',Fields.open],['✉　居民與歲時',Tales.open],['⚓　遠洋與博物館',Reef.open],['☷　航海郵局',Letters.hub],['♫　聲景與畫質',settings]])
+  $('shade').querySelector('article').dataset.mode='life'
+ }
+ function map(){
+  panel('漫遊地圖','先在群島航圖完成登岸，再來漫遊。點地面行走，右上角小地圖可指路。',[
+   ...Arch.islands.flatMap((name,i)=>!i||Arch.has(arch,i)?[[name+'　'+count(arch.almanac.stamps[i])+'/5',()=>walk(i)]]:[]),
+   ['前往航圖',Letters.chart],['島嶼生活',open]])
+ }
+ function settings(){
+  const d=arch.almanac
+  panel('聲景與畫質','漫遊時聆聽各地旋律。主畫面音效開關可將全遊戲靜音。',[
+   ...['music','surf','low'].map((key,i)=>[['地方樂曲','潮聲','省電 30 FPS 上限'][i]+'　'+(d[key]?'開':'關'),()=>{
+    d[key]=!d[key]
+    if(!commitVoyage())d[key]=!d[key]
+    settings()
+   }]),['島嶼生活',open]])
+ }
+ function weather(t){
+  if(steady.matches)return
+  const w=Letters.weather(),season=Letters.season()
+  if(w==='海霧')box(0,0,480,270,'#e2f9ff42')
+  const rain=w==='陣雨'
+  if(rain)box(0,0,480,270,'#26456244')
+  for(let j=0;j<(rain?85:22);j++){
+   const x=(j*151+t*(w==='東風'?-25:13)+4800)%480,y=(j*79+t*(rain?128:11))%270
+   if(season===3)box(x,y,2,2,'#fff')
+   else if(rain)line(x,y,x-2,y+6,'#cfffffad')
+   else if(season!==1)box(x+sin(j+t)*7,y,2,1,season?'#ed8c38':'#ffc3c7')
+  }
+ }
+ // Render terrain once per visit. All moving layers use the visible viewport.
+ function terrainCache(i,room){
+  const layer=document.createElement('canvas'),outside=room<0
+  layer.width=outside?1440:360;layer.height=outside?810:210
+  const original=c,initial=seed
+  try{
+   c=layer.getContext('2d');seed=1511+i*593+room
+   if(!outside){
+    box(0,0,360,210,ink)
+    for(let j=0;j<19;j++)box(9,9+j*10,342,9,j<5?'#'+turf[i]:j%2?'#cc8156':'#dc925c')
+    for(let x of [45,180,315]){
+     box(x-18,14,36,38,wood);box(x-15,17,30,32,'#8cdded');box(x-15,17,30,13,cream)
+     box(x-1,16,3,34,wood);box(x-16,32,32,3,wood)
+    }
+    box(89,88,182,84,cream);box(92,91,176,78,['#b54d40','#158082','#6c6497','#d28036','#567c50'][room])
+    for(let j=0;j<12;j++){
+     const x=22+j%2*280,y=66+floor(j/2)*21
+     box(x,y,35,19,wood);box(x+1,y,33,15,'#f7b872')
+     for(let k=0;k<5;k++)box(x+3+k*6,y+2,5,11,['#ae4d46','#447b83',cream,'#749744'][floor(rand()*4)])
+    }
+    box(159,190,42,20,wood)
+    return layer
+   }
+   box(0,0,1440,810,'#217e9c')
+   for(let [w,h,col] of [[720,405,'#3cabb9'],[692,389,'#74dfce'],[675,375,cream],[668,370,'#ffd086'],[644,350,'#'+turf[i]]])oval(720,405,w,h,col)
+   for(let j=0;j<9900;j++){
+    const x=rand()*1440,y=rand()*810
+    if(land(x,y,640,345))box(x,y,2+rand()*5,2,j%2?'#ffffff31':'#28493621')
+    else if(!land(x,y,675,376))box(x,y,5+rand()*12,1,'#c2fff44a')
+   }
+   for(const [x,y] of points(i)){
+    line(720,410,x,y,'#aa784c60',21);line(721,410,x,y,'#f6ce87',18)
+    oval(x,y,66,39,'#ffdc9c')
+   }
+   for(let j=0;j<17;j++){
+    let x=480+j*30,y=141+sin(j*3)*13
+    for(let k=0;k<62;k++)box(x-k,y+k,k*2,1,k<15?cream:j%2?'#517775':'#406367')
+   }
+   oval(720,616,127,65,cream);oval(720,616,124,62,'#56c8bc');oval(720,616,111,52,'#368aa0')
+   for(let j=0;j<70;j++)box(620+rand()*196,592+rand()*42,7,1,'#80e4df')
+   for(let j=0;j<24;j++){
+    const x=586+j%6*14,y=280+floor(j/6)*12
+    box(x,y,13,11,wood);box(x,y,12,9,'#bc754a');oval(x+6,y+2,4,4,'#538442');box(x+3,y,4,3,cream)
+   }
+   for(let j=0;j<350;j++){
+    const x=rand()*1440,y=rand()*810
+    if(canWalk(i,x,y)&&Math.abs(x-720)>160&&Math.abs(y-405)>32&&points(i).every(([a,b])=>Math.hypot(x-a,y-b)>85))
+     tree(x,y,10+floor(rand()*10),Letters.season()===2||i===8)
+   }
+   for(const [k,[x,y]] of points(i).entries()){
+    cottage(x,y,[['#913846','#e45e3c','#ffab54'],['#14485a','#31877f','#7bdad0'],['#52436e','#8962ae','#d998cb']][(k+i)%3])
+    if(k===0)beacon(x+66,y-10)
+    else tree(x-53,y,17,k%2)
+   }
+  }finally{c=original;seed=initial}
+  return layer
+ }
+ function land(x,y,w=628,h=335){return ((x-720)/w)**2+((y-405)/h)**2<1}
+ const points=i=>[[720,405],[310,405+i*6],[1140,405-i*6],[495+i*8,210],[966-i*8,215]]
+ function canWalk(i,x,y){
+  return land(x,y)&&((x-720)/127)**2+((y-616)/65)**2>1&&
+   !points(i).some(([a,b])=>Math.abs(x-a)<26&&y<b&&y>b-31)
+ }
+ // Eight-pixel walk grid, computed on demand for a selected landmark.
+ function trail(i,x,y,u,v){
+  if(!canWalk(i,u,v))return null
+  const stride=180,size=stride*102
+  const id=(a,b)=>Math.round(a/8)+stride*Math.round(b/8)
+  const origin=id(x,y),end=id(u,v),prev=new Int32Array(size).fill(-1)
+  const queue=[origin]
+  prev[origin]=origin
+  for(let n=0;n<queue.length&&prev[end]<0;n++){
+   const at=queue[n]
+   for(const delta of [1,-1,stride,-stride,stride+1,stride-1,1-stride,-1-stride]){
+    const j=at+delta
+    if(prev[j]===-1&&canWalk(i,j%stride*8,Math.floor(j/stride)*8)){
+     queue.push(j);prev[j]=at
+    }
+   }
+  }
+  if(prev[end]<0)return null
+  let goal=[u,v],last=0
+  for(let j=end;j!==origin;j=prev[j]){
+   const delta=j-prev[j]
+   if(last!==delta)goal=[j%stride*8,Math.floor(j/stride)*8,goal]
+   last=delta
+  }
+  return goal
+ }
+ const notes=[
+  '你寄來的種子，今天在燈塔下發了芽。','隔霧吹三短聲，我會記得回你一長聲。','松香封住的信，過了雨季還帶著森林的氣味。',
+  '我們把船錨挪開一點，讓珊瑚長回來。','我的風箏在你頭上，替你看著回家的路。','水退的那天，我聽見鐘底傳出你的名字。',
+  '今年第一朵鹽花，送給教我等潮的人。','紅帆補好了。回程的票一直替你留著。','一小塊琥珀，替整座林子留下了夏天。',
+  '今晚船都停了，月亮下只剩兩頭鯨的和聲。','天光綠得像春麥，讓我想起港口的早餐。','沒有地址的那封信，終於到了你手裡。'
+ ]
+ function walk(i){
+  if(i!==0&&!Arch.has(arch,i)||!districts[i]||document.querySelector('dialog[open]'))return
+  keys.clear();path=[];target=-1
+  const d=arch.almanac,dlg=document.createElement('dialog')
+  dlg.id='roam'
+  dlg.innerHTML='<canvas aria-label="島嶼漫遊"></canvas><nav><button>回港</button><output></output><button>地圖</button></nav><div class="stick"><i></i></div><button class="action"></button>'
+  document.body.append(dlg);dlg.showModal()
+  const [exit,chart,act]=dlg.querySelectorAll('button'),out=dlg.querySelector('output'),view=dlg.querySelector('canvas')
+  const pad=dlg.querySelector('.stick'),held=new Set(),places=points(i),field=terrainCache(i,-1)
+  let x=720,y=435,room=-1,bg=field,goal=null,ax=0,ay=0,ox=0,oy=0,raf,last=0,beat=0,step=0,nearby=0
+  let notice='',until=0
+  const locals=Tales.people.flatMap(({name,island},id)=>island===i?[{id,name}]:[])
+  const period=shift()
+  const cast=locals.map(({id,name},n)=>{
+   const [a,b]=places[(n+period+4)%5]
+   return {id,name,a:a+40,b:b+22,where:Tales.schedule(id,s.day)[period]}
+  })
+  let contact,found=0
+  const stop=()=>{cancelAnimationFrame(raf);window.removeEventListener('blur',clear);dlg.remove()}
+  dlg.onclose=stop
+  exit.onclick=()=>dlg.close()
+  chart.onclick=()=>{dlg.close();map()}
+  function cleared(){ax=ay=0;pad.firstChild.style.transform='none'}
+  function clear(){cleared();held.clear();goal=null}
+  window.addEventListener('blur',clear)
+  pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);pad.onpointermove(e)}
+  pad.onpointermove=e=>{
+   if(!pad.hasPointerCapture(e.pointerId))return
+   goal=null
+   const r=pad.getBoundingClientRect()
+   ax=(e.clientX-r.left-50)/30;ay=(e.clientY-r.top-50)/30
+   const n=Math.max(1,Math.hypot(ax,ay));ax/=n;ay/=n
+   pad.firstChild.style.transform='translate('+ax*30+'px,'+ay*30+'px)'
+  }
+  pad.onlostpointercapture=cleared
+  dlg.onkeydown=e=>{
+   const k=e.key.toLowerCase()
+   if(k==='e'||k===' '){e.preventDefault();if(!e.repeat)act.click()}
+   if(['w','a','s','d','arrowup','arrowdown','arrowright','arrowleft'].includes(k)){
+    goal=null;held.add(k);e.preventDefault()
+   }
+  }
+  dlg.onkeyup=e=>held.delete(e.key.toLowerCase())
+  view.onpointerdown=e=>{
+   const u=e.clientX*view.width/innerWidth,v=e.clientY*view.height/innerHeight
+   if(room<0&&u>=view.width-100&&v>=46&&v<=100){
+    const a=(u-view.width+100)*16,b=(v-46)*16
+    const closest=places.reduce((best,q)=>distance(q,[a,b])<distance(best,[a,b])?q:best)
+    goal=trail(i,x,y,closest[0],closest[1]+14)
+   }else{
+    goal=[u+ox,v+oy]
+    const friend=room<0&&cast.find(({a,b})=>Math.abs(a-goal[0])<14&&Math.abs(b-12-goal[1])<18)
+    if(friend){goal=trail(i,x,y,friend.a,friend.b);return}
+    const house=room<0&&places.find(([a,b])=>Math.abs(a-goal[0])<32&&Math.abs(b-23-goal[1])<28)
+    if(house)goal=trail(i,x,y,house[0],house[1]+14)
+   }
+  }
+  function message(text){notice=text;until=performance.now()+2600}
+  act.onclick=()=>{
+   clear()
+   if(room===-1){
+    if(contact){dlg.close();Tales.resident(contact.id);return}
+    if(nearby<0)return message('靠近屋門或點小地圖')
+    found=0
+    room=nearby;bg=terrainCache(i,room);x=180;y=166
+   }else if(y>174){
+    ;[x,y]=places[room];y+=20;room=-1;bg=field
+   }else if(room>0&&!(d.stamps[i]&(1<<room))&&found<room){
+    const [a,b]=rune(i,room,found)
+    if(Math.hypot(x-a,y-b)>20)goal=[a,b]
+    else{found++;chime([330+found*110]);message(relics[i]+'碎片 '+found+'/'+room)}
+   }else if(Math.hypot(x-180,y-94)<32){
+    if(mark(d,i,room)){
+     if(!commitVoyage()){d.stamps[i]^=1<<room;return message('儲存失敗，請回港檢查')}
+     chime([660,880,990]);message('取得'+relics[i]+'印　'+count(d.stamps[i])+' / 5')
+    }else if(d.stamps[i]===31){
+     dlg.close();panel(Arch.islands[i]+'的來信',notes[i],[['下一座島',map],['回到島上',()=>walk(i)]])
+    }else message('這枚印章已收入手冊')
+   }else goal=[180,105]
+  }
+  function play(ms){
+   if(!soundOn||document.hidden||ms<beat||!window.AudioContext||(!d.music&&!d.surf))return
+   beat=ms+460+(i%4)*50
+   if(d.music)chime([220*2**(([0,3,7,10,12,7,5,3][(step*(i%2?3:1)+i)%8]+i)/12)])
+   if(d.surf&&step%8===0){
+    audio??=new AudioContext()
+    const buf=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate),arr=buf.getChannelData(0)
+    for(let j=1;j<arr.length;j++)arr[j]=arr[j-1]*.96+(Math.random()-.5)*.06*sin(Math.PI*j/arr.length)
+    const source=audio.createBufferSource()
+    source.buffer=buf;source.connect(audio.destination);source.start()
+   }
+   step++
+  }
+  // North, east, west and south pedestals rotate between islands.
+  function rune(island,k,n){
+   return [[130,80],[269,122],[180,155],[91,122]][(island+k+n*(island%2?3:1))%4]
+  }
+  function render(ms){
+   if(!dlg.open)return
+   raf=requestAnimationFrame(render)
+   if(d.low&&ms-last<32)return
+   const dt=Math.min(.05,(ms-last)/1000);last=ms
+   play(ms)
+   const h=innerHeight>innerWidth?410:270,w=Math.round(h*innerWidth/innerHeight)
+   if(view.height!==h||view.width!==w){view.height=h;view.width=w}
+   const key=(a,b)=>Number(held.has(a)||held.has(b))
+   let dx=ax+key('d','arrowright')-key('a','arrowleft'),dy=ay+key('s','arrowdown')-key('w','arrowup')
+   if(goal){
+    dx=goal[0]-x;dy=goal[1]-y
+    if(Math.hypot(dx,dy)<5){goal=goal[2]||null;dx=dy=0}
+   }
+   const speed=dt*150/Math.max(1,Math.hypot(dx,dy)),ok=(a,b)=>room<0?canWalk(i,a,b):a>=60&&a<=300&&b>=68&&b<=195
+   if(ok(x+dx*speed,y))x+=dx*speed
+   if(ok(x,y+dy*speed))y+=dy*speed
+   nearby=places.findIndex(([a,b])=>Math.hypot(x-a,y-b)<40)
+   contact=room<0&&cast.find(({a,b})=>Math.hypot(x-a,y-b)<20)
+   const shard=room>0&&!(d.stamps[i]&(1<<room))&&found<room?rune(i,room,found):null
+   const label=contact?'拜訪'+contact.name:room<0?nearby<0?'尋找屋門':'進入'+districts[i][nearby]:y>174?'走出房間':shard?Math.hypot(x-shard[0],y-shard[1])>20?'尋找碎片':'拾起'+relics[i]:Math.hypot(x-180,y-94)<32?d.stamps[i]===31?'讀島信':'蓋印':'走向印台'
+   if(act.textContent!==label)act.textContent=label
+   const caption=ms<until?notice:contact?contact.where:(room<0?Arch.islands[i]:districts[i][room])+'　'+count(d.stamps[i])+'/5'
+   if(out.textContent!==caption)out.textContent=caption
+   ox=Math.round(x-w/2);oy=Math.round(y-h/2)
+   const original=c
+   try{
+    c=view.getContext('2d')
+    box(0,0,w,h,room<0?'#217e9c':ink)
+    c.drawImage(bg,-ox,-oy)
+    if(room>=0){
+     if(shard){
+      const u=shard[0]-ox,v=shard[1]-oy
+      oval(u,v,13,5,'#f6ce77');oval(u,v,10,3,ink)
+      for(let j=-6;j<=6;j++)box(u-6+Math.abs(j),v-11+j,13-2*Math.abs(j),1,j<0?'#fcffeb':'#71f3d1')
+     }
+     box(157-ox,74-oy,46,22,wood);box(159-ox,75-oy,42,16,'#f4af62')
+     oval(180-ox,82-oy,7,6,'#c13d31');box(178-ox,71-oy,5,11,cream)
+     c.fillStyle=cream;c.font='bold 11px sans-serif';c.fillText('↓ 出口',164-ox,201-oy)
+    }else{
+     for(const {a,b,id,name} of cast){
+      const u=a-ox,v=b-oy
+      person(u,v,id%3,steady.matches?0:Math.round(sin(ms/340+id)))
+      box(u-17,v-39,34,12,ink)
+      c.font='bold 9px sans-serif';c.fillStyle=cream;c.textAlign='center'
+      c.fillText(name,u,v-30)
+     }
+     for(const [j,[a,b]] of places.entries()){
+      const u=a-ox,v=b-oy-61
+      box(u-36,v-10,72,14,ink)
+      c.font='bold 10px sans-serif';c.fillStyle=cream;c.textAlign='center'
+      c.fillText((d.stamps[i]&(1<<j)?'✓ ':'')+districts[i][j],u,v)
+     }
+    }
+    person(x-ox,y-oy,3,dx||dy?Math.round(sin(ms/48)):0)
+    if(room<0){
+     if(arch.reef.pet>=0){
+      const u=x-ox-17,v=y-oy
+      oval(u,v-4,6,5,ink);oval(u,v-5,5,4,Reef.palette[arch.reef.pet%10])
+      box(u-3,v-6,1,2,ink);box(u+2,v-6,1,2,ink);box(u-1,v-3,2,1,cream)
+     }
+     if(s.energy<2)box(0,0,w,h,'#5441764d')
+     weather(ms/1000)
+     box(w-101,45,92,53,ink);c.drawImage(field,w-100,46,90,51)
+     places.forEach(([a,b],j)=>box(w-102+a/16,44+b/16,5,5,d.stamps[i]&(1<<j)?'#146057':cream))
+     oval(w-100+x/16,46+y/16,2,2,'#ef4336')
+    }
+   }finally{c=original}
+  }
+  render(performance.now())
+ }
+ return {start,valid,mark,open,walk,weather,canWalk,points,trail}
+})()
+if(typeof module!=='undefined')module.exports=Almanac
+
+</script><script>
+'use strict'
 const Arch=(()=>{
+ const extensions=typeof module==='undefined'?{fields:Fields,tales:Tales,reef:Reef,almanac:Almanac}:
+  {fields:require('./fields.js'),tales:require('./tales.js'),reef:require('./reef.js'),almanac:require('./almanac.js')}
  const islands='回聲港 霧笛礁 松脂島 珊瑚灣 風箏丘 沉鐘城 白鹽港 紅帆埠 琥珀林 月鯨海 極光臺 無名驛'.split(' ')
  // Name, discovery, promise A/B, permanent outcome A/B
  const people=[
@@ -552,7 +1610,9 @@ const Arch=(()=>{
  const group=i=>i<3?0:Math.floor(i/2)
  const between=(n,a,b)=>Number.isSafeInteger(n)&&a<=n&&n<=b
  const vector=(a,n,lo,hi)=>Array.isArray(a)&&a.length===n&&a.every(x=>between(x,lo,hi))
- const start=home=>({home:home.start(),visited:0,unlocked:2,stories:Array(24).fill(0),policy:[-1,-1,-1],
+ const start=home=>({
+  ...Object.fromEntries(Object.entries(extensions).map(([name,rules])=>[name,rules.start()])),
+  home:home.start(),visited:0,unlocked:2,stories:Array(24).fill(0),policy:[-1,-1,-1],
   catBond:0,catDays:[0,0,0],following:false,partner:0,camp:null,news:null,careDay:0,habitats:0,history:[],projects:0,festivals:0,lastDay:0,trips:0,job:-1,sent:0,cargo:null,corrected:false,stampDay:0})
  const has=(d,i)=>!!(d.visited&(1<<i))
  function can(d,i){
@@ -666,20 +1726,28 @@ const Arch=(()=>{
   return can(d,i)&&between(room,0,2)&&between(flags,0,3)&&typeof moves==='string'
    &&/^[012]{0,2}$/.test(moves)&&(!moves||(flags===3&&!room))
  }
+ const schema=start({start:()=>null})
  function read(raw,tide,home){
   try{
    if(typeof raw!=='string'||raw.length>262144||new TextEncoder().encode(raw).length>262144)return null
    const data=JSON.parse(raw)
-   if(data.version!==5){
+   if(data.version!==5&&data.version!==6){
     const base=tide.read(raw)
     if(!base)return null
     const arch=start(home)
     if(base.mail.length)rescue(arch,base.sailed,base.mail[0])
-    return {version:5,base,rev:0,arch}
+    return {version:6,base,rev:0,arch}
    }
    const base=tide.read(JSON.stringify(data.base)),d=data.arch
    if(d&&typeof d==='object'&&!Object.hasOwn(d,'camp'))d.camp=null
    if(base&&d&&typeof d==='object'){
+    // Only migrate intact legacy records. Reject partial expansion data.
+    const legacy=Object.keys(extensions).every(name=>!Object.hasOwn(d,name))
+    if(legacy!==(data.version===5))return null
+    for(const [name,rules] of Object.entries(extensions)){
+     if(legacy)d[name]=rules.start()
+     else if(!rules.valid(d[name],base.day))return null
+    }
     if(!Object.hasOwn(d,'catDays')){d.catDays=[0,0,0];d.catBond=0;d.following=false}
     if(!Object.hasOwn(d,'partner'))d.partner=0
     if(!Object.hasOwn(d,'news'))d.news=null
@@ -687,7 +1755,7 @@ const Arch=(()=>{
     if(!Object.hasOwn(d,'history'))d.history=[]
     if(d.news===null&&base.mail.length)rescue(d,base.sailed,base.mail[0])
    }
-   if(!base||!vector(d.catDays,3,0,base.day)||!between(d.catBond,0,7)||typeof d.following!=='boolean'||
+   if(!base||d.almanac.stamps.some((n,i)=>n&&i&&!has(d,i))||!vector(d.catDays,3,0,base.day)||!between(d.catBond,0,7)||typeof d.following!=='boolean'||
      (d.following&&d.catBond<3)||(d.catBond&&!d.home.cat)||!between(d.partner,0,3)||!between(d.careDay,0,base.day)||!between(d.habitats,0,7)||
      [8,9,3].some((zone,j)=>(d.habitats&(1<<j))&&!has(d,zone))||
      !(d.news===null||(vector(d.news,2,0,base.sailed)&&d.news[0]>0&&d.news[1]===base.mail[0]))||
@@ -702,8 +1770,8 @@ const Arch=(()=>{
      d.stories.some((n,i)=>[4,5].includes(n)||(n&&!has(d,group(i))))||
      d.policy.some((n,i)=>n>=0&&!has(d,7+2*i))||islands.some((_,i)=>has(d,i)&&!can(d,i))||
      !(d.cargo===null||(vector(d.cargo,3,0,11)&&d.cargo[0]<3&&d.cargo[1]>=6&&d.cargo[2]===2&&can(d,d.cargo[1])))||
-     Object.keys(d).some(k=>!Object.hasOwn(start(home),k)))return null
-   return {version:5,rev:data.rev,base,arch:d}
+     Object.keys(d).some(k=>!Object.hasOwn(schema,k)))return null
+   return {version:6,rev:data.rev,base,arch:d}
   }catch{return null}
  }
  return {migration,freight,pet,schedule,knows,route,rescue,witness,care,vote,islands,people,group,policy,start,read,visit,story,can,has,outcome}
@@ -1543,7 +2611,7 @@ const slotKey=n=>'echo.tide.'+n
 const saveKey=slotKey(slot),backupKey=saveKey+'.previous'
 const decode=raw=>Arch.read(raw,Tide,Home)
 function newer(raw){
- try{return JSON.parse(raw)?.version>5}catch{return false}
+ try{return JSON.parse(raw)?.version>6}catch{return false}
 }
 // A failed browser transaction must never delete or replace the synchronous rescue copy.
 const VoyageVault=(()=>{
@@ -1617,7 +2685,7 @@ function loadVoyage(){
  }catch{persistent=false;statusMessage('無法儲存，進度僅保留在本頁。')}
 }
 function exportVoyage(){
- return JSON.stringify({version:5,rev,base:s,arch})
+ return JSON.stringify({version:6,rev,base:s,arch})
 }
 function save(){
  if(locked)return false
@@ -1629,10 +2697,10 @@ function save(){
   if(previous!==lastRaw){
    persistent=false;statusMessage('另一分頁已變更進度。請匯出本頁後重新載入。');return false
   }
-  const payload=JSON.stringify({version:5,rev:rev+1,base:s,arch})
+  const payload=JSON.stringify({version:6,rev:rev+1,base:s,arch})
   if(!decode(payload))throw Error('invalid save')
   if(decode(previous)){
-   if(JSON.parse(previous).version<5&&!localStorage.getItem(saveKey+'.legacy'))localStorage.setItem(saveKey+'.legacy',previous)
+   if(JSON.parse(previous).version<6&&!localStorage.getItem(saveKey+'.legacy'))localStorage.setItem(saveKey+'.legacy',previous)
    localStorage.setItem(backupKey,previous)
   }
   localStorage.setItem(saveKey,payload)
@@ -1642,7 +2710,9 @@ function save(){
  }
 }
 function commitVoyage(){
- const ok=save();refresh();return ok
+ const ok=save();refresh()
+ if(!ok)queueMicrotask(refresh) // reflect any caller rollback
+ return ok
 }
 function downloadVoyage(raw){
  const a=document.createElement('a')
@@ -2256,6 +3326,7 @@ function project(i){
  panel(job.name+' ・ '+names[i],job.wish+'\n\n'+job.perk+'。\n'+(s.built[i]?'已完工':materials(i)+(s.friends[i]?'':'　先送一份麵包')),choices)
 }
 function refresh(){
+ $('sky').textContent='春夏秋冬'[Letters.season()]+' · '+Letters.weather()+' · '+arch.home.coins+' 貝'
  $('envelope').textContent=arch.camp?'續航 · '+Arch.islands[arch.camp[0]]:arch.job>=0?'送往'+Arch.islands[arch.job]:arch.visited&2?'回聲郵局 · '+Letters.weather():'霧笛礁來信'
  $('sail').textContent=s.mail.length===2?'⚓ 日誌':'⚓ 出航'
  const lamps=s.votes.filter(v=>v!==-1).length
@@ -2386,9 +3457,11 @@ const published=location.protocol.startsWith('http')&&!document.querySelector('m
 const webLinks=published?[['經典版',()=>location.assign('./classic/')],['旅人手冊',()=>location.assign('./help/')],['下載離線版',()=>{
  const link=document.createElement('a');link.href='./index.html';link.download='回聲村_潮燈祭.html';link.click()
 }]]:[]
+$('life').onclick=Almanac.open
+$('trail').onclick=()=>Almanac.walk(0)
 $('book').onclick=$('goal').onclick=journal
 $('sail').onclick=voyage
-$('menu').onclick=()=>panel('回聲村 ・ 群島來信 5.0',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[['群島來信',Letters.hub],['存檔管理',()=>slots()],['操作手札',journal],...webLinks,['重新遊玩',restart]])
+$('menu').onclick=()=>panel('回聲村 ・ 群島來信 6.0',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[['群島來信',Letters.hub],['存檔管理',()=>slots()],['操作手札',journal],...webLinks,['重新遊玩',restart]])
 $('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'♫ 開':'♫ 關';chime()}
 c.canvas.onpointerdown=e=>{
  const r=c.canvas.getBoundingClientRect(),pos=[(e.clientX-r.left)*480/r.width,(e.clientY-r.top)*270/r.height]
@@ -2411,6 +3484,7 @@ window.onkeydown=e=>{
   else if(k==='e'||k===' '){e.preventDefault();($('choices').contains(document.activeElement)?document.activeElement:$('choices').firstChild).click()}
   return
  }
+ if(k==='l')Almanac.open()
  if(k==='m')Letters.hub()
  if(k==='j')journal()
  if(k==='v')voyage()
@@ -2446,14 +3520,17 @@ function move(dt){
 let last=performance.now()
 function frame(ms){
  const dt=Math.min(.05,(ms-last)/1000);last=ms;clock+=dt
- if($('shade').hidden&&!document.querySelector('dialog[open]'))move(dt)
+ const overlay=document.querySelector('dialog[open]')
+ if($('shade').hidden&&!overlay)move(dt)
  if(casting){
   reel=50+48*sin(clock*3)
   $('fish').firstChild.style.left=reel+'%'
   $('fish').classList.toggle('active',reel>=30&&reel<=70)
  }
+ if(overlay||(!$("shade").hidden&&!casting))return requestAnimationFrame(frame)
  walkToWork(dt)
  paint(s,p,clock,sites.slice(5,8))
+ Almanac.weather(clock)
  const tag=$('tags').lastChild
  tag.style.left=p.x/4.8+'%';tag.style.top=(p.y-26+sin(clock*4))/2.7+'%'
  requestAnimationFrame(frame)

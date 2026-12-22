@@ -1,5 +1,5 @@
 // Pixel map. Coordinates are in the 480 × 270 logical world.
-const c=document.querySelector('canvas').getContext('2d')
+let c=document.querySelector('canvas').getContext('2d')
 const {sin,cos,floor,abs}=Math
 let seed=312
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -21,9 +21,10 @@ function shadow(x,y,r){oval(x+2,y,r,Math.ceil(r/3),'#283f543d')}
 function shore(x,y){
  return Math.hypot((x-239)/197,(y-131)/106)+sin(x*.063+y*.031)*.039+cos(y*.12-x*.042)*.043+sin(x*.19+y*.15)*.011
 }
-function terrain(){
+function terrain(season=0){
  seed=64
  const colors=['#2484a6','#299eb3','#3cb7be','#74d9ce','#e3ffdc','#ecaa69','#ffdc92','#fff0ae','#b7ce65','#94c65d']
+ colors[9]=['#97ce74','#76c677','#e9b45f','#cee7ea'][season]
  for(let y=0;y<270;y++)for(let x=0;x<480;x++){
   let d=shore(x,y)
   let i=[1.31,1.19,1.1,1.05,1.024,1.002,.94,.9,.871].findIndex(t=>d>t)
@@ -32,7 +33,7 @@ function terrain(){
  for(let i=0;i<3000;i++){
   let x=rand()*480,y=rand()*270,d=shore(x,y)
   if(d<.855){
-   oval(x,y,1+floor(rand()*6),1+floor(rand()*2),rand()<.5?'#a6cf60':'#87bf59')
+   oval(x,y,1+floor(rand()*6),1+floor(rand()*2),[['#a4db72','#86c572'],['#84cc63','#63b26e'],['#f9c16e','#d9a257'],['#e5f7fb','#b9d8e5']][season][Number(rand()<.5)])
    if(rand()<.28)line(x,y,x-1,y-2,'#589956')
   }else if(d<1)box(x,y,2,1,'#edb671')
  }
@@ -110,7 +111,7 @@ function beacon(x,y){
 }
 function person(x,y,i,step){
  const style=i===3?Home.look(arch.home.colors):null
- const coat=style?.coat??['#ec6b49','#437fa7','#99539a','#128a83'][i],hair=style?.hair??['#9f4734','#494660','#753c32','#543341'][i]
+ const coat=i===3&&arch.reef.dress>=0?Reef.palette[arch.reef.dress%10]:style?.coat??['#ec6b49','#437fa7','#99539a','#128a83'][i],hair=style?.hair??['#9f4734','#494660','#753c32','#543341'][i]
  shadow(x,y,8)
  for(let k of [-1,1])box(x+k*3-1,y-5,3,5+(step*k),ink)
  y-=abs(step)
@@ -224,7 +225,12 @@ function coast(s,t,actor){
   else if(season!==1)box(x,(j*73+t*9)%270,2,season===3?2:1,['#ffcee4',cream,'#ffac37','#ffffff'][season])
  }
 }
+let groundSeason=0
 function paint(s,p,t,npcs){
+ const season=Letters.season()
+ if(season!==groundSeason){
+  terrain(season);background.getContext('2d').drawImage(c.canvas,0,0);groundSeason=season
+ }
  if(steady.matches)t=0
  c.drawImage(background,0,0);seed=76
  for(let i=0;i<420;i++){
@@ -233,7 +239,8 @@ function paint(s,p,t,npcs){
  }
  for(let [x,y] of [[93,87],[114,74],[193,64],[211,62],[269,63],[310,70],[393,119],[409,144],[390,174],[99,176],[119,192],[197,211],[283,209],[312,201],[337,210]]){
   if((s.built[0]&&x===197)||(s.built[2]&&x===283))continue
-  tree(x,y,11+x%5,x%4===1)
+  tree(x,y,11+x%5,season===2||x%4===1)
+  if(season===3)oval(x,y-29,9,4,'#edf8ff')
  }
  cottage(145,88,['#a3363d','#e65a3b','#ff9960'])
  cottage(237,76,['#30536a','#327c86','#73c3aa'])
@@ -287,6 +294,20 @@ function paint(s,p,t,npcs){
  for(let i=0;i<3;i++)if(s.votes[i]>=0){
   let x=210+i*20
   box(x,113,1,6,wood);oval(x,120,4,5,s.votes[i]?'#ff8b46':'#62d6dd');box(x-1,117,3,6,cream)
+ }
+ // Market awnings and lamps at dusk.
+ for(let j=0;j<2;j++){
+  const x=259+j*28,y=104
+  shadow(x,y+12,13);box(x-11,y-6,22,18,wood);box(x-9,y-4,18,10,'#ffe8ab')
+  for(let k=0;k<5;k++){
+   box(x-12+k*5,y-8,5,8,k%2?cream:j?'#378889':'#dc5746')
+   oval(x-10+k*5,y+4,2,2,['#e44d42','#ffb020','#82b84b'][k%3])
+  }
+ }
+ for(let [x,y] of [[184,163],[264,164],[317,154],[124,119],[217,190]]){
+  shadow(x,y,4);box(x-1,y-13,3,13,wood)
+  box(x-3,y-16,7,8,ink);box(x-2,y-15,5,6,'#ffb731');box(x-1,y-14,3,4,cream)
+  if(s.energy<3)oval(x,y-12,10,9,'#ffc93e49')
  }
  improvements(s,t)
  coast(s,t,p)

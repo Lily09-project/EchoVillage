@@ -153,6 +153,7 @@ function project(i){
  panel(job.name+' ・ '+names[i],job.wish+'\n\n'+job.perk+'。\n'+(s.built[i]?'已完工':materials(i)+(s.friends[i]?'':'　先送一份麵包')),choices)
 }
 function refresh(){
+ $('sky').textContent='春夏秋冬'[Letters.season()]+' · '+Letters.weather()+' · '+arch.home.coins+' 貝'
  $('envelope').textContent=arch.camp?'續航 · '+Arch.islands[arch.camp[0]]:arch.job>=0?'送往'+Arch.islands[arch.job]:arch.visited&2?'回聲郵局 · '+Letters.weather():'霧笛礁來信'
  $('sail').textContent=s.mail.length===2?'⚓ 日誌':'⚓ 出航'
  const lamps=s.votes.filter(v=>v!==-1).length
@@ -283,9 +284,11 @@ const published=location.protocol.startsWith('http')&&!document.querySelector('m
 const webLinks=published?[['經典版',()=>location.assign('./classic/')],['旅人手冊',()=>location.assign('./help/')],['下載離線版',()=>{
  const link=document.createElement('a');link.href='./index.html';link.download='回聲村_潮燈祭.html';link.click()
 }]]:[]
+$('life').onclick=Almanac.open
+$('trail').onclick=()=>Almanac.walk(0)
 $('book').onclick=$('goal').onclick=journal
 $('sail').onclick=voyage
-$('menu').onclick=()=>panel('回聲村 ・ 群島來信 5.0',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[['群島來信',Letters.hub],['存檔管理',()=>slots()],['操作手札',journal],...webLinks,['重新遊玩',restart]])
+$('menu').onclick=()=>panel('回聲村 ・ 群島來信 6.0',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[['群島來信',Letters.hub],['存檔管理',()=>slots()],['操作手札',journal],...webLinks,['重新遊玩',restart]])
 $('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'♫ 開':'♫ 關';chime()}
 c.canvas.onpointerdown=e=>{
  const r=c.canvas.getBoundingClientRect(),pos=[(e.clientX-r.left)*480/r.width,(e.clientY-r.top)*270/r.height]
@@ -308,6 +311,7 @@ window.onkeydown=e=>{
   else if(k==='e'||k===' '){e.preventDefault();($('choices').contains(document.activeElement)?document.activeElement:$('choices').firstChild).click()}
   return
  }
+ if(k==='l')Almanac.open()
  if(k==='m')Letters.hub()
  if(k==='j')journal()
  if(k==='v')voyage()
@@ -343,14 +347,17 @@ function move(dt){
 let last=performance.now()
 function frame(ms){
  const dt=Math.min(.05,(ms-last)/1000);last=ms;clock+=dt
- if($('shade').hidden&&!document.querySelector('dialog[open]'))move(dt)
+ const overlay=document.querySelector('dialog[open]')
+ if($('shade').hidden&&!overlay)move(dt)
  if(casting){
   reel=50+48*sin(clock*3)
   $('fish').firstChild.style.left=reel+'%'
   $('fish').classList.toggle('active',reel>=30&&reel<=70)
  }
+ if(overlay||(!$("shade").hidden&&!casting))return requestAnimationFrame(frame)
  walkToWork(dt)
  paint(s,p,clock,sites.slice(5,8))
+ Almanac.weather(clock)
  const tag=$('tags').lastChild
  tag.style.left=p.x/4.8+'%';tag.style.top=(p.y-26+sin(clock*4))/2.7+'%'
  requestAnimationFrame(frame)

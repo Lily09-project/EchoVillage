@@ -7,7 +7,7 @@ const slotKey=n=>'echo.tide.'+n
 const saveKey=slotKey(slot),backupKey=saveKey+'.previous'
 const decode=raw=>Arch.read(raw,Tide,Home)
 function newer(raw){
- try{return JSON.parse(raw)?.version>5}catch{return false}
+ try{return JSON.parse(raw)?.version>6}catch{return false}
 }
 // A failed browser transaction must never delete or replace the synchronous rescue copy.
 const VoyageVault=(()=>{
@@ -81,7 +81,7 @@ function loadVoyage(){
  }catch{persistent=false;statusMessage('無法儲存，進度僅保留在本頁。')}
 }
 function exportVoyage(){
- return JSON.stringify({version:5,rev,base:s,arch})
+ return JSON.stringify({version:6,rev,base:s,arch})
 }
 function save(){
  if(locked)return false
@@ -93,10 +93,10 @@ function save(){
   if(previous!==lastRaw){
    persistent=false;statusMessage('另一分頁已變更進度。請匯出本頁後重新載入。');return false
   }
-  const payload=JSON.stringify({version:5,rev:rev+1,base:s,arch})
+  const payload=JSON.stringify({version:6,rev:rev+1,base:s,arch})
   if(!decode(payload))throw Error('invalid save')
   if(decode(previous)){
-   if(JSON.parse(previous).version<5&&!localStorage.getItem(saveKey+'.legacy'))localStorage.setItem(saveKey+'.legacy',previous)
+   if(JSON.parse(previous).version<6&&!localStorage.getItem(saveKey+'.legacy'))localStorage.setItem(saveKey+'.legacy',previous)
    localStorage.setItem(backupKey,previous)
   }
   localStorage.setItem(saveKey,payload)
@@ -106,7 +106,9 @@ function save(){
  }
 }
 function commitVoyage(){
- const ok=save();refresh();return ok
+ const ok=save();refresh()
+ if(!ok)queueMicrotask(refresh) // reflect any caller rollback
+ return ok
 }
 function downloadVoyage(raw){
  const a=document.createElement('a')

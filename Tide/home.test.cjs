@@ -119,7 +119,7 @@ test('two income routes fund expansion and preserve three independent layouts af
   arch.home=h
   for(let i=0;i<3;i++){
    h.active=i
-   const loaded=A.read(JSON.stringify({version:5,rev:1,base:s,arch}),T,H)
+   const loaded=A.read(JSON.stringify({version:6,rev:1,base:s,arch}),T,H)
    assert.deepEqual(loaded.arch.home,h)
   }
  }
