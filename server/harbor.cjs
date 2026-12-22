@@ -33,9 +33,15 @@ function serve({dbPath,now=Date.now,limit=600,origin=''}={}){
  );
  CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, value TEXT, expires INTEGER);
  `)
- const get=(q,...p)=>db.prepare(q).get(...p)
- const run=(q,...p)=>db.prepare(q).run(...p)
- const list=(q,...p)=>db.prepare(q).all(...p)
+ // SQL text is fixed by this module. Values remain bound for every call.
+ const statements=new Map()
+ function statement(q){
+  if(!statements.has(q))statements.set(q,db.prepare(q))
+  return statements.get(q)
+ }
+ const get=(q,...p)=>statement(q).get(...p)
+ const run=(q,...p)=>statement(q).run(...p)
+ const list=(q,...p)=>statement(q).all(...p)
  const linked=(a,b,k)=>!!get('SELECT 1 FROM links WHERE src=? AND dst=? AND kind=?',a,b,k)
  const blocked=(a,b)=>linked(a,b,'block')||linked(b,a,'block')
  const link=(a,b,k)=>run('INSERT OR IGNORE INTO links VALUES(?,?,?)',a,b,k)
@@ -45,8 +51,8 @@ function serve({dbPath,now=Date.now,limit=600,origin=''}={}){
  }
  function roomAction(user,q){
   const t=now(),id=user.id
-  run('DELETE FROM rooms WHERE expires<=?',t)
   if(q.op==='create'){
+   run('DELETE FROM rooms WHERE expires<=?',t)
    check(typeof q.port==='boolean')
    check(get('SELECT count(*) n FROM rooms').n<500,503,'港口忙碌中')
    const code=random(6)
@@ -57,7 +63,7 @@ function serve({dbPath,now=Date.now,limit=600,origin=''}={}){
    return {code}
   }
   check(typeof q.code==='string'&&/^[a-f0-9]{12}$/.test(q.code))
-  const row=get('SELECT value FROM rooms WHERE code=?',q.code)
+  const row=get('SELECT value FROM rooms WHERE code=? AND expires>?',q.code,t)
   check(row,404,'邀請已過期或房間已關閉')
   const r=JSON.parse(row.value)
   for(const [k,p] of Object.entries(r.players))if(t-p.seen>120000)delete r.players[k]

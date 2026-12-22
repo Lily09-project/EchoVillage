@@ -102,7 +102,13 @@ def expansion():
     log=run('expansion',['node','--test','Tide/arch.test.cjs','Tide/home.test.cjs','Tide/world.test.cjs','server/harbor.test.cjs'],env={**ENV,'HARBOR_LOAD':'yes'})
     result=re.search(r'pass (\d+)',log)
     need(result and int(result[1])>0,'no expansion tests')
-    return result[1]+' 項通過，群島、工坊、地圖及本機服務'
+    loads=[json.loads(line.split('LOAD_RESULT ',1)[1]) for line in log.splitlines() if 'LOAD_RESULT ' in line]
+    need([r['rooms'] for r in loads]==[1,10,100],'missing load tier')
+    dump(OUT/'load.json',loads)
+    delays=sorted(loads[-1]['delays'])
+    rss=loads[-1]['rssIncrease']
+    need(len(delays)==3600 and delays[3419]<250 and delays[3563]<500 and rss<=256*1024**2,'100 room budget')
+    return result[1]+f' 項通過，100 房 3600 次 P95 {delays[3419]:.2f} ms、P99 {delays[3563]:.2f} ms、同程序 RSS 增量 {rss} B'
 def browser():
     run('browser',[sys.executable,'quality/browser.py',str(OUT)])
     d=read(OUT/'latency.json')

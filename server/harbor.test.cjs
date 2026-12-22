@@ -115,6 +115,18 @@ test('file-backed cloud and active room survive application restart',async t=>{
  assert.equal((await second.request('state',{code},p.token)).launched,true)
  await second.stop()
 })
+function checkLoad(p95,p99,rss){
+ assert(p95<250,'P95 must be below 250 ms')
+ assert(p99<500,'P99 must be below 500 ms')
+ assert(rss<=256*1024*1024,'RSS growth above 256 MiB')
+}
+test('load gates reject equality on latency and excess memory',()=>{
+ const cap=256*1024*1024
+ checkLoad(249.999,499.999,cap)
+ assert.throws(()=>checkLoad(250,310,0),/P95/)
+ assert.throws(()=>checkLoad(240,500,0),/P99/)
+ assert.throws(()=>checkLoad(30,40,cap+1),/RSS/)
+})
 test('isolated load, 100 rooms, 1200 distinct players, 3 polls each', {skip:process.env.HARBOR_LOAD!=='yes'}, async t=>{
  const {create}=await start(t,{limit:20000})
  const clients=[],baseline=process.memoryUsage().rss
@@ -135,8 +147,10 @@ test('isolated load, 100 rooms, 1200 distinct players, 3 polls each', {skip:proc
    for(let i=0;i<clients.length;i+=24)delays.push(...await Promise.all(clients.slice(i,i+24).map(fn=>fn())))
   }
   delays.sort((a,b)=>a-b)
-  const percentiles=[.5,.95,.99].map(p=>delays[Math.ceil(p*delays.length)-1].toFixed(2))
-  console.log({rooms:count,samples:delays.length,percentiles,rssIncrease:process.memoryUsage().rss-baseline})
-  assert(+percentiles[2]<1500)
+  const percentiles=[.5,.95,.99].map(p=>delays[Math.ceil(p*delays.length)-1])
+  const rssIncrease=process.memoryUsage().rss-baseline
+  console.log('LOAD_RESULT '+JSON.stringify({rooms:count,samples:delays.length,percentiles,rssIncrease,delays}))
+  assert.equal(delays.length,count*36)
+  checkLoad(percentiles[1],percentiles[2],rssIncrease)
  }
 })
