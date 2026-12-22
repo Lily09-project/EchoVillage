@@ -1,5 +1,7 @@
 'use strict'
 const Arch=(()=>{
+ const extensions=typeof module==='undefined'?{fields:Fields,tales:Tales,reef:Reef,almanac:Almanac}:
+  {fields:require('./fields.js'),tales:require('./tales.js'),reef:require('./reef.js'),almanac:require('./almanac.js')}
  const islands='回聲港 霧笛礁 松脂島 珊瑚灣 風箏丘 沉鐘城 白鹽港 紅帆埠 琥珀林 月鯨海 極光臺 無名驛'.split(' ')
  // Name, discovery, promise A/B, permanent outcome A/B
  const people=[
@@ -32,7 +34,9 @@ const Arch=(()=>{
  const group=i=>i<3?0:Math.floor(i/2)
  const between=(n,a,b)=>Number.isSafeInteger(n)&&a<=n&&n<=b
  const vector=(a,n,lo,hi)=>Array.isArray(a)&&a.length===n&&a.every(x=>between(x,lo,hi))
- const start=home=>({home:home.start(),visited:0,unlocked:2,stories:Array(24).fill(0),policy:[-1,-1,-1],
+ const start=home=>({
+  ...Object.fromEntries(Object.entries(extensions).map(([name,rules])=>[name,rules.start()])),
+  home:home.start(),visited:0,unlocked:2,stories:Array(24).fill(0),policy:[-1,-1,-1],
   catBond:0,catDays:[0,0,0],following:false,partner:0,camp:null,news:null,careDay:0,habitats:0,history:[],projects:0,festivals:0,lastDay:0,trips:0,job:-1,sent:0,cargo:null,corrected:false,stampDay:0})
  const has=(d,i)=>!!(d.visited&(1<<i))
  function can(d,i){
@@ -146,20 +150,28 @@ const Arch=(()=>{
   return can(d,i)&&between(room,0,2)&&between(flags,0,3)&&typeof moves==='string'
    &&/^[012]{0,2}$/.test(moves)&&(!moves||(flags===3&&!room))
  }
+ const schema=start({start:()=>null})
  function read(raw,tide,home){
   try{
    if(typeof raw!=='string'||raw.length>262144||new TextEncoder().encode(raw).length>262144)return null
    const data=JSON.parse(raw)
-   if(data.version!==5){
+   if(data.version!==5&&data.version!==6){
     const base=tide.read(raw)
     if(!base)return null
     const arch=start(home)
     if(base.mail.length)rescue(arch,base.sailed,base.mail[0])
-    return {version:5,base,rev:0,arch}
+    return {version:6,base,rev:0,arch}
    }
    const base=tide.read(JSON.stringify(data.base)),d=data.arch
    if(d&&typeof d==='object'&&!Object.hasOwn(d,'camp'))d.camp=null
    if(base&&d&&typeof d==='object'){
+    // Only migrate intact legacy records. Reject partial expansion data.
+    const legacy=Object.keys(extensions).every(name=>!Object.hasOwn(d,name))
+    if(legacy!==(data.version===5))return null
+    for(const [name,rules] of Object.entries(extensions)){
+     if(legacy)d[name]=rules.start()
+     else if(!rules.valid(d[name],base.day))return null
+    }
     if(!Object.hasOwn(d,'catDays')){d.catDays=[0,0,0];d.catBond=0;d.following=false}
     if(!Object.hasOwn(d,'partner'))d.partner=0
     if(!Object.hasOwn(d,'news'))d.news=null
@@ -167,7 +179,7 @@ const Arch=(()=>{
     if(!Object.hasOwn(d,'history'))d.history=[]
     if(d.news===null&&base.mail.length)rescue(d,base.sailed,base.mail[0])
    }
-   if(!base||!vector(d.catDays,3,0,base.day)||!between(d.catBond,0,7)||typeof d.following!=='boolean'||
+   if(!base||d.almanac.stamps.some((n,i)=>n&&i&&!has(d,i))||!vector(d.catDays,3,0,base.day)||!between(d.catBond,0,7)||typeof d.following!=='boolean'||
      (d.following&&d.catBond<3)||(d.catBond&&!d.home.cat)||!between(d.partner,0,3)||!between(d.careDay,0,base.day)||!between(d.habitats,0,7)||
      [8,9,3].some((zone,j)=>(d.habitats&(1<<j))&&!has(d,zone))||
      !(d.news===null||(vector(d.news,2,0,base.sailed)&&d.news[0]>0&&d.news[1]===base.mail[0]))||
@@ -182,8 +194,8 @@ const Arch=(()=>{
      d.stories.some((n,i)=>[4,5].includes(n)||(n&&!has(d,group(i))))||
      d.policy.some((n,i)=>n>=0&&!has(d,7+2*i))||islands.some((_,i)=>has(d,i)&&!can(d,i))||
      !(d.cargo===null||(vector(d.cargo,3,0,11)&&d.cargo[0]<3&&d.cargo[1]>=6&&d.cargo[2]===2&&can(d,d.cargo[1])))||
-     Object.keys(d).some(k=>!Object.hasOwn(start(home),k)))return null
-   return {version:5,rev:data.rev,base,arch:d}
+     Object.keys(d).some(k=>!Object.hasOwn(schema,k)))return null
+   return {version:6,rev:data.rev,base,arch:d}
   }catch{return null}
  }
  return {migration,freight,pet,schedule,knows,route,rescue,witness,care,vote,islands,people,group,policy,start,read,visit,story,can,has,outcome}
