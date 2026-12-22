@@ -67,7 +67,7 @@ const Letters=(()=>{
    const fresh=Arch.visit(arch,i)
    const pay=fresh?20:0
    if(i===festivalIsland)arch.festivals|=1<<season()
-   const delivery=arch.job===i
+   const delivery=arch.job===i&&arch.sent<1e9
    if(delivery){arch.sent++;arch.job=-1}
    const escort=i&&s.built[1]?arch.partner:0
    const salvage=journey.event==='漂木'&&s.bag[2]<1e10
@@ -95,6 +95,7 @@ const Letters=(()=>{
    if(arch.projects&(1<<i)){
     text+=builds[i]+' 已完工，成為回郵站。\n'
     if(arch.job===i&&arch.stampDay!==s.day)choices.push(['委託轉交 · 10 貝幣',()=>{
+     if(arch.home.coins>1e12-10||arch.sent>=1e9)return panel('委託仍保留','請先確認錢包與投遞上限。')
      arch.sent++;arch.job=-1;arch.home.coins+=10;arch.stampDay=s.day;commitVoyage();post()
     }])
    }
@@ -102,6 +103,14 @@ const Letters=(()=>{
    else text+='備好一份松木可建'+builds[i]+'。\n'
    if([7,9,11].includes(i)){
     const k=(i-7)/2
+    const policy=arch.policy[k]
+    text+='議會 · '+(Arch.policy[k][policy]||'待議')+'\n'
+    if(policy>=0)text+=[
+     ['小嶼讓出前排座位，孩子們正搭船回家。','兩排貨箱沿碼頭排開，夜班工人正在點貨。'],
+     ['漁網已收起，月鯨帶著幼鯨穿過水道。','禾音正帶著觀察員替鯨群記錄呼吸。'],
+     ['文舟在展櫃前掛上寄信人同意公開的名字。','青瓦逐一蓋好郵戳，把信收進沒有名牌的木箱。']
+    ][k][policy]+'\n'
+
     Arch.policy[k].forEach((v,j)=>choices.push(['提案 · '+v,()=>{if(!Arch.vote(arch,s.day,k,j))return panel('議會休會','每條航線每季投票一次。下一季可以再議。')
      commitVoyage();book()}]))
    }
@@ -137,7 +146,11 @@ const Letters=(()=>{
  }
  function letter(i){
   const row=people[i],stage=arch.stories[i],step=stage%4,b=stage>>2
-  const advance=j=>{if(Arch.story(arch,i,j)){if(step===2)arch.home.coins+=15;commitVoyage()}letter(i)}
+  const advance=j=>{
+   if(step===2&&arch.home.coins>1e12-15)return panel('承諾仍保留','請先為 15 貝幣的謝禮騰出空間。')
+   if(Arch.story(arch,i,j)){if(step===2)arch.home.coins+=15;commitVoyage()}
+   letter(i)
+  }
   const text=['「'+['我把每一筆都抄過，唯獨這件事對不上。','我想今天就出發。你願意陪我走一趟嗎？','如果把兩張舊照片疊在一起，會看到什麼呢？','這封信先別給別人看。等我查清楚再說。','說不定還來得及！一起想個辦法吧。','我在這裡等了很久。現在換你聽聽這段故事。'][i%6]+'」','「我想過兩條路。你覺得呢？」','「我們約好要'+row[2+b]+'。今天就動手吧。」',row[4+b]+'。\n這段回憶已收進年鑑。'][step]
   const actions=[[['收下信件',()=>advance(0)]],[[row[2],()=>advance(0)],[row[3],()=>advance(1)]],[['履行承諾 · 15 貝幣',()=>advance(b)]],[]][step]
   panel(row[0]+'　·　'+row[1],islands[group(i)]+' · '+Arch.schedule(i,shift(),weather())+'　'+['相遇','共事','約定','後日談'][step]+'\n'+text,actions.concat([['回'+islands[group(i)],()=>port(group(i))]]))

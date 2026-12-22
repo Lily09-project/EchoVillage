@@ -13,7 +13,7 @@ function check(ok,status=400,message='格式錯誤'){
  if(!ok)throw Object.assign(new Error(message),{status})
 }
 
-function serve({dbPath,now=Date.now,limit=600,origin='',paused=()=>false}={}){
+function serve({dbPath,continuity=false,now=Date.now,limit=600,origin='',paused=()=>false}={}){
  const db=new DatabaseSync(dbPath)
  db.exec(`
  PRAGMA foreign_keys=ON;
@@ -37,6 +37,7 @@ function serve({dbPath,now=Date.now,limit=600,origin='',paused=()=>false}={}){
  );
  CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, value TEXT, expires INTEGER);
  `)
+ if(continuity)require("./continuity.cjs").attach(db,path.dirname(dbPath))
  // SQL text is fixed by this module. Values remain bound for every call.
  const statements=new Map()
  function statement(q){
@@ -223,6 +224,10 @@ function serve({dbPath,now=Date.now,limit=600,origin='',paused=()=>false}={}){
    res.end(JSON.stringify(result))
   }
   try{
+   if(req.method==='GET'&&req.url==='/healthz'){
+    const ready=!paused()
+    return reply(ready?200:503,{ready})
+   }
    if(req.method==='GET'&&req.url==='/'){
     const page=fs.readFileSync(path.join(__dirname,'../Tide/回聲村_潮燈祭.html'))
     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'})
@@ -262,6 +267,26 @@ if(require.main===module){
  const dir=process.env.HARBOR_DIR||path.join(__dirname,'private')
  fs.mkdirSync(dir,{recursive:true,mode:0o700})
  const port=Number(process.env.PORT||8787)
- serve({dbPath:path.join(dir,'harbor.db'),origin:process.env.HARBOR_ORIGIN,paused:()=>fs.existsSync(path.join(dir,'maintenance'))})
-  .listen(port,'127.0.0.1',()=>console.log('http://127.0.0.1:'+port+'/'))
+ const origin=process.env.HARBOR_ORIGIN||''
+ const external=process.env.HARBOR_PUBLIC==='1'
+ const copies=process.env.HARBOR_BACKUPS
+ if(external&&(!origin.startsWith('https://')||new URL(origin).origin!==origin||!process.env.HARBOR_DIR||!copies))
+  throw Error('Public hosting needs an HTTPS origin, persistent data and backup paths')
+ if(copies&&path.resolve(copies)===path.resolve(dir))throw Error('Use a dedicated backup directory')
+ const app=serve({dbPath:path.join(dir,'harbor.db'),continuity:true,origin,paused:()=>fs.existsSync(path.join(dir,'maintenance'))})
+ const host=external?'0.0.0.0':'127.0.0.1'
+ if(copies){
+  let running=false
+  const tick=async()=>{
+   if(running)return
+   running=true
+   try{await require('./continuity.cjs').snapshot(dir,copies)}
+   catch{console.error('Harbor snapshot failed')}
+   finally{running=false}
+  }
+  setInterval(tick,900000).unref()
+  tick()
+ }
+ app.listen(port,host,()=>console.log('http://'+host+':'+app.address().port+'/'))
+ process.on('SIGTERM',()=>app.close())
 }

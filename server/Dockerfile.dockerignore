@@ -1,0 +1,9 @@
+**
+!server/
+!server/continuity.cjs
+!server/harbor.cjs
+!Tide/
+!Tide/arch.js
+!Tide/home.js
+!Tide/rules.js
+!Tide/回聲村_潮燈祭.html

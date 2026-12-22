@@ -1,0 +1,10 @@
+FROM node:24-bookworm-slim
+WORKDIR /app
+COPY --chown=node:node server/harbor.cjs server/continuity.cjs ./server/
+COPY --chown=node:node Tide/arch.js Tide/rules.js Tide/home.js Tide/回聲村_潮燈祭.html ./Tide/
+RUN mkdir -p /data && chown node:node /data
+USER node
+ENV HARBOR_PUBLIC=1 HARBOR_DIR=/data/live HARBOR_BACKUPS=/data/snapshots PORT=8787
+EXPOSE 8787
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["node","server/harbor.cjs"]
