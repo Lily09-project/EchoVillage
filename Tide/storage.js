@@ -7,7 +7,7 @@ const slotKey=n=>'echo.tide.'+n
 const saveKey=slotKey(slot),backupKey=saveKey+'.previous'
 const decode=raw=>Arch.read(raw,Tide,Home)
 function newer(raw){
- try{return JSON.parse(raw)?.version>6}catch{return false}
+ try{return JSON.parse(raw)?.version>7}catch{return false}
 }
 // A failed browser transaction must never delete or replace the synchronous rescue copy.
 const VoyageVault=(()=>{
@@ -81,7 +81,7 @@ function loadVoyage(){
  }catch{persistent=false;statusMessage('無法儲存，進度僅保留在本頁。')}
 }
 function exportVoyage(){
- return JSON.stringify({version:6,rev,base:s,arch})
+ return JSON.stringify({version:7,rev,base:s,arch})
 }
 function save(){
  if(locked)return false
@@ -93,14 +93,21 @@ function save(){
   if(previous!==lastRaw){
    persistent=false;statusMessage('另一分頁已變更進度。請匯出本頁後重新載入。');return false
   }
-  const payload=JSON.stringify({version:6,rev:rev+1,base:s,arch})
+  const payload=JSON.stringify({version:7,rev:rev+1,base:s,arch})
   if(!decode(payload))throw Error('invalid save')
-  if(decode(previous)){
-   if(JSON.parse(previous).version<6&&!localStorage.getItem(saveKey+'.legacy'))localStorage.setItem(saveKey+'.legacy',previous)
+  const prior=decode(previous)
+  if(prior){
+   if(JSON.parse(previous).version<7&&!localStorage.getItem(saveKey+'.legacy'))localStorage.setItem(saveKey+'.legacy',previous)
    localStorage.setItem(backupKey,previous)
   }
   localStorage.setItem(saveKey,payload)
-  lastRaw=payload;rev++;VoyageVault.record(slot,payload);persistent=true;statusMessage('');return true
+  lastRaw=payload;rev++;VoyageVault.record(slot,payload);persistent=true;statusMessage('')
+  // Optional history failures cannot undo committed transactions.
+  if(prior&&prior.base.day<s.day){
+   try{localStorage.setItem(saveKey+'.day'+prior.base.day%7,previous)}
+   catch{statusMessage('本次進度已保存，七日備份空間不足。')}
+  }
+  return true
  }catch{
   persistent=false;statusMessage('無法存檔，請保留此頁並檢查儲存空間或權限。');return false
  }
@@ -155,6 +162,10 @@ function slots(data=null){
    }])
   }
   if(data)return panel('匯入預覽',describe(data)+(choices.length?'\n請選擇空槽。':'\n沒有其他空槽。請先匯出備份。'),choices,'取消')
+  choices.push(['手動儲存',()=>{if(commitVoyage())toast('已儲存第 '+s.day+' 天')}])
+  const daily=Array.from({length:7},(_,i)=>localStorage.getItem(saveKey+'.day'+i))
+   .map(raw=>({raw,data:decode(raw)})).filter(x=>x.data).sort((a,b)=>b.data.base.day-a.data.base.day)
+  if(daily.length)choices.push(['每日備份',()=>panel('每日備份','選擇一天預覽，還原到其他空槽。',daily.map(({raw,data})=>['第 '+data.base.day+' 天',()=>previewImport(raw)]))])
   if(VoyageVault.enabled)choices.push(['查看網站備份',rescueBrowser])
   for(const [suffix,name] of [['.previous','上一代'],['.legacy','升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
    const raw=localStorage.getItem(saveKey+suffix)

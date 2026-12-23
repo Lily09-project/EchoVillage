@@ -3,16 +3,16 @@ const A=require('./arch.js'),T=require('./rules.js'),H=require('./home.js'),M=re
 const parse=x=>A.read(JSON.stringify(x),T,H)
 test('v5 migration preserves revision and rejects partial or forged records',()=>{
  const old={version:5,arch:A.start(H),base:T.start(),rev:31}
- for(const name of ['almanac','fields','reef','tales'])delete old.arch[name]
+ for(const name of ['almanac','fields','reef','tales','village','journey','estate','orchard','story','fair','galley','kin'])delete old.arch[name]
  const next=parse(old)
  assert.deepEqual(next.base,old.base)
  assert.equal(next.rev,31)
- assert.equal(next.version,6)
+ assert.equal(next.version,7)
  assert.equal(parse({...old,version:6}),null)
  assert.equal(parse({...next,version:5}),null)
  assert.deepEqual(next.arch.home,old.arch.home)
  assert.deepEqual(parse(next),next)
- for(const name of ['almanac','fields','reef','tales']){
+ for(const name of ['almanac','fields','reef','tales','village','journey','estate','orchard','story','fair','galley','kin']){
   const broken=structuredClone(next)
   delete broken.arch[name]
   assert.equal(parse(broken),null)
@@ -38,7 +38,7 @@ test('all 60 doors have walkable approaches, unique stamps and valid bit bounds'
  assert.equal(M.valid(d),false)
 })
 test('1120 days of integrated round trips retain all previous stamps',()=>{
- let state={version:6,arch:A.start(H),base:T.start(),rev:0}
+ let state={version:7,arch:A.start(H),base:T.start(),rev:0}
  for(let i=0;i<12;i++)A.visit(state.arch,i)
  for(let day=1;day<=1120;day++){
   state.base.day=day
@@ -51,11 +51,23 @@ test('1120 days of integrated round trips retain all previous stamps',()=>{
  assert.deepEqual(state.arch.almanac.stamps,Array(12).fill(31))
 })
 
-test('mini-map routes around walls and the lake on every island',()=>{
+test('daily light changes at each energy level and keeps festival lighting',()=>{
+ const colors=Array.from({length:7},(_,energy)=>M.light({energy,end:-1}))
+ assert.deepEqual(colors.map(([time])=>time),['入夜','黃昏','暮光','午後','正午','上午','晨光'])
+ assert.equal(new Set(colors.map(([,tint])=>tint)).size,7)
+ assert.deepEqual(M.light({energy:6,end:0}),['祭夜','#2020559c'])
+})
+
+test('twelve coastlines have distinct landmarks and routes around blocked terrain',()=>{
+ assert.equal(new Set(M.biomes.map(b=>b.landmark)).size,12)
+ assert.equal(new Set(M.biomes.map(b=>b.shore.join(','))).size,12)
  for(let i=0;i<12;i++){
-  assert.equal(M.trail(i,720,435,720,616),null)
+  const [,u,v]=M.biomes[i].feature
+  assert.equal(M.trail(i,720,435,u,v),null)
+  assert.equal(M.trail(i,720,435,0,0),null)
+  assert.equal(M.trail(i,0,0,720,435),null)
   for(const [a,b] of M.points(i)){
-   let point=M.trail(i,720,705,a,b+14)
+   let point=M.trail(i,720,435,a,b+14)
    assert.ok(point)
    while(point[2]){
     assert.ok(M.canWalk(i,point[0],point[1]))

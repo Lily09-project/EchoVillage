@@ -1,5 +1,6 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import hashlib
 import sys
 out=Path(sys.argv[1])
 names='回聲港 霧笛礁 松脂島 珊瑚灣 風箏丘 沉鐘城 白鹽港 紅帆埠 琥珀林 月鯨海 極光臺 無名驛'.split()
@@ -18,6 +19,7 @@ with sync_playwright() as pw:
   choose('航海圖')
   choose(name)
  p.screenshot(path=out/'new-harbor.png')
+ terrain=set()
  for i,name in enumerate(names):
   if i in (4,6,7,8,9,10,11):
    p.locator('#tags span').filter(has_text='回家').click()
@@ -43,11 +45,19 @@ with sync_playwright() as pw:
    travel(name);choose('提案');p.keyboard.press('Escape')
   p.reload()
   assert p.evaluate('arch.visited')==2**(i+1)-1
+  p.locator('#trail').click()
+  key('地圖')
+  choose(name+'　')
+  roam=p.locator('#roam')
+  roam.locator('output').filter(has_text=name).wait_for()
+  terrain.add(hashlib.sha256(roam.locator('canvas').screenshot()).hexdigest())
+  key('回港')
   print(name,'ok',flush=True)
+ assert len(terrain)==len(names),terrain
  assert p.evaluate('arch.policy')==[0,0,0]
  assert p.evaluate('arch.home.coins')==315
  p.locator('#atlas').click();choose('年鑑')
  assert '公共渡輪' in p.inner_text('#body')
  assert not errors,errors
  b.close()
- print('PASS 12 regions, 24 interiors, 3 policies, 12 reloads, 255 coins including 15 for rescues')
+ print('PASS 12 distinct outdoor maps, 24 interiors, 3 policies, 12 reloads, 255 coins including 15 for rescues')

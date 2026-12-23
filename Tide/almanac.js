@@ -16,6 +16,21 @@ const Almanac=(()=>{
  ].map(row=>row.split(' '))
  const relics='稻穗 霧笛 松果 海星 紙鳶 銅鐘 鹽晶 船錨 蟬翼 鯨尾 星盤 羽筆'.split(' ')
  const turf=['98c767','87ada1','619f6e','72caaa','b9d96c','93a7b4','e0d4ab','dca96d','c58749','6b95b5','b9dddf','bc9ac1']
+ // Coordinates describe the same landmarks used for drawing, collision and navigation.
+ const biomes=[
+  {shore:[628,335],feature:['pond',720,616,127,65],plants:'orchard',landmark:'回聲港農圃'},
+  {shore:[578,356],feature:['reef',560,591,153,52],plants:'fog',landmark:'霧笛潮池'},
+  {shore:[610,321],feature:['grove',983,568,129,62],plants:'pine',landmark:'老松保留林'},
+  {shore:[634,296],feature:['reef',850,560,182,50],plants:'coral',landmark:'礁湖育幼區'},
+  {shore:[579,333],feature:['kites',810,548,125,59],plants:'grass',landmark:'試風草原'},
+  {shore:[605,338],feature:['ruins',742,612,156,64],plants:'stone',landmark:'潮鐘斷橋'},
+  {shore:[632,305],feature:['salt',626,580,152,55],plants:'salt',landmark:'日曬鹽田'},
+  {shore:[620,332],feature:['yard',880,593,152,55],plants:'cargo',landmark:'紅帆船坞'},
+  {shore:[568,354],feature:['grove',550,574,150,70],plants:'amber',landmark:'琥珀古樹群'},
+  {shore:[650,286],feature:['pond',790,560,165,52],plants:'shell',landmark:'月影灣'},
+  {shore:[558,350],feature:['ice',846,600,134,61],plants:'ice',landmark:'星光冰原'},
+  {shore:[612,326],feature:['mail',594,570,138,58],plants:'paper',landmark:'漂流郵袋場'}
+ ]
  const start=()=>({stamps:Array(12).fill(0),music:false,surf:true,low:false})
  const valid=d=>!!d&&Object.keys(d).length===4&&['music','surf','low'].every(k=>typeof d[k]==='boolean')&&
   Array.isArray(d.stamps)&&d.stamps.length===12&&d.stamps.every(n=>Number.isInteger(n)&&n>=0&&n<=31)
@@ -24,6 +39,12 @@ const Almanac=(()=>{
   d.stamps[i]|=1<<k
   return true
  }
+ const hours=[
+  ['入夜','#2b326d51'],['黃昏','#ef64462b'],['暮光','#e9904c25'],
+  ['午後','#fac2691c'],['正午','#fff2aa11'],['上午','#fff2aa08'],
+  ['晨光','#f1d28018']
+ ]
+ const light=s=>s.end>=0?['祭夜','#2020559c']:hours[s.energy]
  const count=n=>n.toString(2).replaceAll('0','').length
  function open(){
   const d=arch.almanac
@@ -83,31 +104,31 @@ const Almanac=(()=>{
     box(159,190,42,20,wood)
     return layer
    }
+   const [width,height]=biomes[i].shore
    box(0,0,1440,810,'#217e9c')
-   for(let [w,h,col] of [[720,405,'#3cabb9'],[692,389,'#74dfce'],[675,375,cream],[668,370,'#ffd086'],[644,350,'#'+turf[i]]])oval(720,405,w,h,col)
+   for(let [w,h,col] of [[width+65,height+55,'#3cabb9'],[width+47,height+40,'#74dfce'],[width+31,height+26,cream],[width+23,height+17,'#ffd086'],[width+7,height+5,'#'+turf[i]]])oval(720,405,w,h,col)
    for(let j=0;j<9900;j++){
     const x=rand()*1440,y=rand()*810
-    if(land(x,y,640,345))box(x,y,2+rand()*5,2,j%2?'#ffffff31':'#28493621')
-    else if(!land(x,y,675,376))box(x,y,5+rand()*12,1,'#c2fff44a')
+    if(land(x,y,width,height))box(x,y,2+rand()*5,2,j%2?'#ffffff31':'#28493621')
+    else if(!land(x,y,width+30,height+25))box(x,y,5+rand()*12,1,'#c2fff44a')
    }
    for(const [x,y] of points(i)){
     line(720,410,x,y,'#aa784c60',21);line(721,410,x,y,'#f6ce87',18)
     oval(x,y,66,39,'#ffdc9c')
    }
-   for(let j=0;j<17;j++){
+   for(let j=0;j<(i===0?17:0);j++){
     let x=480+j*30,y=141+sin(j*3)*13
     for(let k=0;k<62;k++)box(x-k,y+k,k*2,1,k<15?cream:j%2?'#517775':'#406367')
    }
-   oval(720,616,127,65,cream);oval(720,616,124,62,'#56c8bc');oval(720,616,111,52,'#368aa0')
-   for(let j=0;j<70;j++)box(620+rand()*196,592+rand()*42,7,1,'#80e4df')
-   for(let j=0;j<24;j++){
+   landmark(i)
+   for(let j=0;j<(i===0?24:0);j++){
     const x=586+j%6*14,y=280+floor(j/6)*12
     box(x,y,13,11,wood);box(x,y,12,9,'#bc754a');oval(x+6,y+2,4,4,'#538442');box(x+3,y,4,3,cream)
    }
    for(let j=0;j<350;j++){
     const x=rand()*1440,y=rand()*810
     if(canWalk(i,x,y)&&Math.abs(x-720)>160&&Math.abs(y-405)>32&&points(i).every(([a,b])=>Math.hypot(x-a,y-b)>85))
-     tree(x,y,10+floor(rand()*10),Letters.season()===2||i===8)
+     scenery(biomes[i].plants,x,y)
    }
    for(const [k,[x,y]] of points(i).entries()){
     cottage(x,y,[['#913846','#e45e3c','#ffab54'],['#14485a','#31877f','#7bdad0'],['#52436e','#8962ae','#d998cb']][(k+i)%3])
@@ -117,15 +138,89 @@ const Almanac=(()=>{
   }finally{c=original;seed=initial}
   return layer
  }
- function land(x,y,w=628,h=335){return ((x-720)/w)**2+((y-405)/h)**2<1}
- const points=i=>[[720,405],[310,405+i*6],[1140,405-i*6],[495+i*8,210],[966-i*8,215]]
- function canWalk(i,x,y){
-  return land(x,y)&&((x-720)/127)**2+((y-616)/65)**2>1&&
-   !points(i).some(([a,b])=>Math.abs(x-a)<26&&y<b&&y>b-31)
+ function scenery(kind,x,y){
+  const n=8+floor(rand()*12)
+  if(['orchard','amber'].includes(kind))return tree(x,y,n,kind==='amber'||Letters.season()===2)
+  if(kind==='pine'){
+   box(x-2,y-7,4,7,wood)
+   for(let l=0;l<n;l++)box(x-l,y-n*2+l*1.5,l*2+1,2,l<n/2?'#3b826c':'#235c5a')
+   return
+  }
+  const colors={fog:['#d0dfe1','#687c8a'],coral:['#dc7765','#ffc282'],grass:['#668650','#e4d46e'],
+   stone:['#526678','#b0bbc6'],salt:['#b39b85','#f7f1dc'],cargo:['#87534e','#da8455'],
+   shell:['#53538c','#aeb7e3'],ice:['#6b9dbd','#e4fffa'],paper:['#695977','#e7cbbd']}
+  const [shade,light]=colors[kind]
+  oval(x,y,n,5,shade)
+  box(x-n+4,y-6,n+3,5,light)
+  if(kind==='coral'||kind==='grass'){
+   for(let j=-2;j<=2;j++)box(x+j*4,y-8-Math.abs(j)*2,2,7,light)
+  }else if(kind==='ice'||kind==='salt'){
+   line(x-n,y,x,y-n,light,3);line(x,y-n,x+n/2,y,light,3)
+  }else if(kind==='cargo'||kind==='paper'){
+   line(x-n+2,y-6,x+n-3,y,shade,2)
+  }
  }
+ function landmark(i){
+  const [kind,x,y,w,h]=biomes[i].feature
+  const water=['pond','reef','ice'].includes(kind)
+  oval(x,y,w,h,cream)
+  oval(x,y,w-4,h-4,water?'#61c2c1':kind==='ruins'?'#647680':'#ac9873')
+  oval(x,y,w-13,h-13,water?kind==='ice'?'#b8e0ee':'#388fa5':kind==='grove'?'#427052':'#c2a581')
+  if(kind==='salt'){
+   for(let n=-2;n<=2;n++){box(x+n*49-19,y-17,38,34,wood);box(x+n*49-17,y-15,34,28,'#edf6ef')}
+  }else if(kind==='ruins'){
+   for(let n=-2;n<=2;n++){box(x+n*48-9,y-29,18,47,wood);box(x+n*48-6,y-29,12,39,'#a6b8bd')}
+   line(x-105,y+13,x+105,y+13,ink,7)
+  }else if(kind==='kites'){
+   for(let n=-2;n<=2;n++){
+    line(x+n*43,y+22,x+n*47-16,y-20,wood,2)
+    oval(x+n*47-16,y-20,14,8,['#e6886b','#e3a255','#f6de70'][Math.abs(n)])
+   }
+  }else if(kind==='grove'){
+   for(let n=-3;n<=3;n++)tree(x+n*32,y+10-(Math.abs(n)%2)*14,17+Math.abs(n),i===8)
+  }else if(kind==='yard'||kind==='mail'){
+   for(let n=-2;n<=2;n++){
+    box(x+n*46-17,y-14,34,30,wood);box(x+n*46-14,y-11,28,23,kind==='yard'?'#c65d47':'#dfb08a')
+    line(x+n*46-12,y-10,x+n*46+12,y+9,cream,2)
+   }
+  }else{
+   for(let n=0;n<70;n++){
+    const dx=(rand()*2-1)*(w-16),dy=(rand()*2-1)*(h-12)
+    if((dx/w)**2+(dy/h)**2<.69)box(x+dx,y+dy,kind==='reef'?4:7,kind==='reef'?3:1,
+     kind==='reef'&&n%3===0?'#ffd89a':'#c5f6ed')
+   }
+  }
+  box(x-50,y+h-8,100,19,ink)
+  c.fillStyle=cream;c.font='bold 11px sans-serif';c.textAlign='center'
+  c.fillText(biomes[i].landmark,x,y+h+6)
+ }
+ function land(x,y,w=628,h=335){return ((x-720)/w)**2+((y-405)/h)**2<1}
+ const doors=[
+  [[720,405],[310,405],[1140,405],[495,210],[966,215]],
+  [[720,405],[385,324],[1048,360],[514,191],[866,245]],
+  [[720,405],[331,399],[1084,339],[460,256],[920,185]],
+  [[720,405],[300,427],[1130,408],[573,201],[976,255]],
+  [[720,405],[388,460],[1061,311],[554,238],[845,172]],
+  [[720,405],[327,318],[1085,433],[497,185],[997,197]],
+  [[720,405],[299,380],[1125,397],[525,222],[949,228]],
+  [[720,405],[351,435],[1125,359],[487,212],[996,231]],
+  [[720,405],[370,379],[1088,465],[531,200],[932,196]],
+  [[720,405],[307,427],[1095,375],[535,254],[999,230]],
+  [[720,405],[407,460],[1034,363],[554,183],[894,182]],
+  [[720,405],[346,342],[1102,485],[535,234],[987,209]]
+ ]
+ const points=i=>doors[i]
+ function canWalk(i,x,y){
+  const biome=biomes[i]
+  if(!biome||!land(x,y,...biome.shore))return false
+  const [,a,b,w,h]=biome.feature
+  return ((x-a)/w)**2+((y-b)/h)**2>1&&
+   !doors[i].some(([a,b])=>Math.abs(x-a)<26&&y<b&&y>b-31)
+ }
+ const routeSteps=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]
  // Eight-pixel walk grid, computed on demand for a selected landmark.
  function trail(i,x,y,u,v){
-  if(!canWalk(i,u,v))return null
+  if(!canWalk(i,x,y)||!canWalk(i,u,v))return null
   const stride=180,size=stride*102
   const id=(a,b)=>Math.round(a/8)+stride*Math.round(b/8)
   const origin=id(x,y),end=id(u,v),prev=new Int32Array(size).fill(-1)
@@ -133,9 +228,11 @@ const Almanac=(()=>{
   prev[origin]=origin
   for(let n=0;n<queue.length&&prev[end]<0;n++){
    const at=queue[n]
-   for(const delta of [1,-1,stride,-stride,stride+1,stride-1,1-stride,-1-stride]){
-    const j=at+delta
-    if(prev[j]===-1&&canWalk(i,j%stride*8,Math.floor(j/stride)*8)){
+   const a=at%stride,b=Math.floor(at/stride)
+   for(const [dx,dy] of routeSteps){
+    const j=a+dx+stride*(b+dy)
+    if(dx&&dy&&(!canWalk(i,(a+dx)*8,b*8)||!canWalk(i,a*8,(b+dy)*8)))continue
+    if(prev[j]===-1&&canWalk(i,(a+dx)*8,(b+dy)*8)){
      queue.push(j);prev[j]=at
     }
    }
@@ -155,7 +252,7 @@ const Almanac=(()=>{
   '今年第一朵鹽花，送給教我等潮的人。','紅帆補好了。回程的票一直替你留著。','一小塊琥珀，替整座林子留下了夏天。',
   '今晚船都停了，月亮下只剩兩頭鯨的和聲。','天光綠得像春麥，讓我想起港口的早餐。','沒有地址的那封信，終於到了你手裡。'
  ]
- function walk(i){
+ function walk(i,returnToSea=null){
   if(i!==0&&!Arch.has(arch,i)||!districts[i]||document.querySelector('dialog[open]'))return
   keys.clear();path=[];target=-1
   const d=arch.almanac,dlg=document.createElement('dialog')
@@ -172,10 +269,21 @@ const Almanac=(()=>{
    const [a,b]=places[(n+period+4)%5]
    return {id,name,a:a+40,b:b+22,where:Tales.schedule(id,s.day)[period]}
   })
+  for(let j=0;j<2;j++){
+   const id=i*2+j,[a,b]=places[3+j]
+   cast.push({id,name:Kin.cast[id][0],a:a-36,b:b+20,where:Kin.cast[id][2],kin:true})
+  }
+  const service=document.createElement('button')
+  service.className='service';service.hidden=true
+  const rooms=[['群島航記',()=>Journey.open()],['港邊商會',Village.open],['玻璃溫室',Orchard.open],['築屋工房',Estate.open],['島信',Story.open]]
+  service.onclick=()=>{if(room>=0){dlg.close();rooms[room][1]()}}
+  dlg.append(service)
   let contact,found=0
   const stop=()=>{cancelAnimationFrame(raf);window.removeEventListener('blur',clear);dlg.remove()}
   dlg.onclose=stop
-  exit.onclick=()=>dlg.close()
+  if(returnToSea)exit.textContent='回船'
+  exit.onclick=()=>{dlg.close();returnToSea?.()}
+  dlg.oncancel=e=>{e.preventDefault();exit.click()}
   chart.onclick=()=>{dlg.close();map()}
   function cleared(){ax=ay=0;pad.firstChild.style.transform='none'}
   function clear(){cleared();held.clear();goal=null}
@@ -216,7 +324,7 @@ const Almanac=(()=>{
   act.onclick=()=>{
    clear()
    if(room===-1){
-    if(contact){dlg.close();Tales.resident(contact.id);return}
+    if(contact){dlg.close();(contact.kin?Kin:Tales).resident(contact.id);return}
     if(nearby<0)return message('靠近屋門或點小地圖')
     found=0
     room=nearby;bg=terrainCache(i,room);x=180;y=166
@@ -231,18 +339,25 @@ const Almanac=(()=>{
      if(!commitVoyage()){d.stamps[i]^=1<<room;return message('儲存失敗，請回港檢查')}
      chime([660,880,990]);message('取得'+relics[i]+'印　'+count(d.stamps[i])+' / 5')
     }else if(d.stamps[i]===31){
-     dlg.close();panel(Arch.islands[i]+'的來信',notes[i],[['下一座島',map],['回到島上',()=>walk(i)]])
+     dlg.close();panel(Arch.islands[i]+'的來信',notes[i],[['下一座島',map],['回到島上',()=>walk(i,returnToSea)]])
     }else message('這枚印章已收入手冊')
    }else goal=[180,105]
   }
+  // Original sixteen-beat phrases, one score for each port. A dot is a rest.
+  const song=[
+   '02475420.2479754','0.357.53875310..','0479b740257420..','497540.2479c975.',
+   '579c97.57542.024','0.730.5320310...','25a9752.457972..','077a97525472.0..',
+   '372.057a875320..','0.7.c.b.97.4.20.','4b97.42.7cbe974.','0.425.794.27520.'
+  ][i]
   function play(ms){
-   if(!soundOn||document.hidden||ms<beat||!window.AudioContext||(!d.music&&!d.surf))return
+   if(!soundOn||!arch.journey.volume||document.hidden||ms<beat||!window.AudioContext||(!d.music&&!d.surf))return
    beat=ms+460+(i%4)*50
-   if(d.music)chime([220*2**(([0,3,7,10,12,7,5,3][(step*(i%2?3:1)+i)%8]+i)/12)])
+   const tone=parseInt(song[step%song.length],16)
+   if(d.music&&Number.isFinite(tone))chime([220*2**((tone+Letters.season()+i%3)/12)])
    if(d.surf&&step%8===0){
     audio??=new AudioContext()
     const buf=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate),arr=buf.getChannelData(0)
-    for(let j=1;j<arr.length;j++)arr[j]=arr[j-1]*.96+(Math.random()-.5)*.06*sin(Math.PI*j/arr.length)
+    for(let j=1;j<arr.length;j++)arr[j]=arr[j-1]*.96+(Math.random()-.5)*.03*arch.journey.volume*sin(Math.PI*j/arr.length)
     const source=audio.createBufferSource()
     source.buffer=buf;source.connect(audio.destination);source.start()
    }
@@ -273,6 +388,8 @@ const Almanac=(()=>{
    contact=room<0&&cast.find(({a,b})=>Math.hypot(x-a,y-b)<20)
    const shard=room>0&&!(d.stamps[i]&(1<<room))&&found<room?rune(i,room,found):null
    const label=contact?'拜訪'+contact.name:room<0?nearby<0?'尋找屋門':'進入'+districts[i][nearby]:y>174?'走出房間':shard?Math.hypot(x-shard[0],y-shard[1])>20?'尋找碎片':'拾起'+relics[i]:Math.hypot(x-180,y-94)<32?d.stamps[i]===31?'讀島信':'蓋印':'走向印台'
+   if(service.hidden!==(room<0))service.hidden=room<0
+   if(room>=0&&service.textContent!==rooms[room][0])service.textContent=rooms[room][0]
    if(act.textContent!==label)act.textContent=label
    const caption=ms<until?notice:contact?contact.where:(room<0?Arch.islands[i]:districts[i][room])+'　'+count(d.stamps[i])+'/5'
    if(out.textContent!==caption)out.textContent=caption
@@ -306,6 +423,8 @@ const Almanac=(()=>{
       c.fillText((d.stamps[i]&(1<<j)?'✓ ':'')+districts[i][j],u,v)
      }
     }
+    if(room<0&&arch.kin.travel.at(-1)?.[0]===i&&arch.kin.travel.at(-1)[1]===s.day)
+     person(x-ox+19,y-oy+3,arch.kin.partner%3,dx||dy?Math.round(sin(ms/48)):0)
     person(x-ox,y-oy,3,dx||dy?Math.round(sin(ms/48)):0)
     if(room<0){
      if(arch.reef.pet>=0){
@@ -313,7 +432,7 @@ const Almanac=(()=>{
       oval(u,v-4,6,5,ink);oval(u,v-5,5,4,Reef.palette[arch.reef.pet%10])
       box(u-3,v-6,1,2,ink);box(u+2,v-6,1,2,ink);box(u-1,v-3,2,1,cream)
      }
-     if(s.energy<2)box(0,0,w,h,'#5441764d')
+     box(0,0,w,h,light(s)[1])
      weather(ms/1000)
      box(w-101,45,92,53,ink);c.drawImage(field,w-100,46,90,51)
      places.forEach(([a,b],j)=>box(w-102+a/16,44+b/16,5,5,d.stamps[i]&(1<<j)?'#146057':cream))
@@ -323,6 +442,6 @@ const Almanac=(()=>{
   }
   render(performance.now())
  }
- return {start,valid,mark,open,walk,weather,canWalk,points,trail}
+ return {start,valid,mark,open,walk,weather,canWalk,points,trail,biomes,light}
 })()
 if(typeof module!=='undefined')module.exports=Almanac

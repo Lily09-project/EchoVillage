@@ -10,13 +10,13 @@ function statusMessage(text){
 loadVoyage()
 let soundOn=true,audio
 function chime(notes=[523,659,784]){
- if(!soundOn||!window.AudioContext)return
+ if(!soundOn||!arch.journey.volume||!window.AudioContext)return
  audio??=new AudioContext()
  audio.resume()
  notes.forEach((hz,i)=>{
   const o=audio.createOscillator(),g=audio.createGain(),at=audio.currentTime+i*.1
   o.frequency.value=hz;o.type='sine'
-  g.gain.setValueAtTime(.001,at);g.gain.exponentialRampToValueAtTime(.09,at+.02)
+  g.gain.setValueAtTime(.001,at);g.gain.exponentialRampToValueAtTime(.045*arch.journey.volume,at+.02)
   g.gain.exponentialRampToValueAtTime(.001,at+.65)
   o.connect(g).connect(audio.destination);o.start(at);o.stop(at+.7)
  })
@@ -153,11 +153,12 @@ function project(i){
  panel(job.name+' ・ '+names[i],job.wish+'\n\n'+job.perk+'。\n'+(s.built[i]?'已完工':materials(i)+(s.friends[i]?'':'　先送一份麵包')),choices)
 }
 function refresh(){
+ document.body.classList.toggle('contrast',arch.journey.contrast)
  $('sky').textContent='春夏秋冬'[Letters.season()]+' · '+Letters.weather()+' · '+arch.home.coins+' 貝'
  $('envelope').textContent=arch.camp?'續航 · '+Arch.islands[arch.camp[0]]:arch.job>=0?'送往'+Arch.islands[arch.job]:arch.visited&2?'回聲郵局 · '+Letters.weather():'霧笛礁來信'
  $('sail').textContent=s.mail.length===2?'⚓ 日誌':'⚓ 出航'
  const lamps=s.votes.filter(v=>v!==-1).length
- $('day').textContent='第 '+s.day+' 天 ・ '+(s.end>=0?'祭夜':s.energy>=5?'晨光':s.energy>=2?'午後':'黃昏')
+ $('day').textContent='第 '+s.day+' 天 ・ '+Almanac.light(s)[0]
  $('power').textContent='✦ '+s.energy+'/6'
  $('bag').textContent=things.map((t,i)=>t+' × '+s.bag[i]).join('　')+(s.bread?'　麵包 × '+s.bread:'')
  const task=s.end>=0?'祭典之夜':s.festival>=0?villageTask():lamps===3?'前往燈塔點燈':s.votes.some((v,i)=>v<0&&s.bag[i]>=2)?'把材料送給村民':!s.energy?'回紅屋休息':s.votes[0]<0&&!s.crop?'點田地播種':s.votes[0]<0&&s.crop<s.day?'收成金麥':s.votes[1]<0?'到碼頭釣魚':s.votes[2]<0?'到木堆取材':'回紅屋過夜'
@@ -284,11 +285,13 @@ const published=location.protocol.startsWith('http')&&!document.querySelector('m
 const webLinks=published?[['經典版',()=>location.assign('./classic/')],['旅人手冊',()=>location.assign('./help/')],['下載離線版',()=>{
  const link=document.createElement('a');link.href='./index.html';link.download='回聲村_潮燈祭.html';link.click()
 }]]:[]
+$('journey').onclick=()=>Journey.open()
+$('shop').onclick=Village.open
 $('life').onclick=Almanac.open
 $('trail').onclick=()=>Almanac.walk(0)
 $('book').onclick=$('goal').onclick=journal
 $('sail').onclick=voyage
-$('menu').onclick=()=>panel('回聲村 ・ 群島來信 6.0',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[['群島來信',Letters.hub],['存檔管理',()=>slots()],['操作手札',journal],...webLinks,['重新遊玩',restart]])
+$('menu').onclick=()=>panel('回聲村 ・ 群島來信 7.0',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[['群島來信',Letters.hub],['存檔管理',()=>slots()],['操作手札',journal],...webLinks,['重新遊玩',restart]])
 $('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'♫ 開':'♫ 關';chime()}
 c.canvas.onpointerdown=e=>{
  const r=c.canvas.getBoundingClientRect(),pos=[(e.clientX-r.left)*480/r.width,(e.clientY-r.top)*270/r.height]
@@ -311,12 +314,14 @@ window.onkeydown=e=>{
   else if(k==='e'||k===' '){e.preventDefault();($('choices').contains(document.activeElement)?document.activeElement:$('choices').firstChild).click()}
   return
  }
+ if(k==='g')Journey.open()
  if(k==='l')Almanac.open()
  if(k==='m')Letters.hub()
  if(k==='j')journal()
  if(k==='v')voyage()
  if(k==='escape')$('menu').click()
  if(k==='e'||k===' '){e.preventDefault();interact(near([p.x,p.y]))}
+ if(k==='shift')keys.add(k)
  if(['a','s','d','w','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
   e.preventDefault();keys.add(k);target=-1;path=[]
  }
@@ -339,7 +344,7 @@ function move(dt){
    if(distance([p.x,p.y],sites[i])<24)interact(i)
   }
  }else if(dx||dy){
-  const speed=dt*95/Math.hypot(dx,dy)
+  const speed=dt*(keys.has('shift')?155:95)/Math.hypot(dx,dy)
   if(walkable(p.x+dx*speed,p.y))p.x+=dx*speed
   if(walkable(p.x,p.y+dy*speed))p.y+=dy*speed
  }

@@ -8,7 +8,7 @@ test('legacy rescue preserves first cargo and rejects damaged migrations',()=>{
  assert.deepEqual(data.base,s)
  const raw=JSON.stringify(data)
  assert.deepEqual(parse(raw),data)
- for(const patch of [{version:7},{arch:null},{rev:-1},{base:{...s,energy:7}},{arch:{...data.arch,home:{}}},{arch:{...data.arch,stories:[-1]}}])
+ for(const patch of [{version:8},{arch:null},{rev:-1},{base:{...s,energy:7}},{arch:{...data.arch,home:{}}},{arch:{...data.arch,stories:[-1]}}])
   assert.equal(parse(JSON.stringify({...data,...patch})),null)
  assert.equal(parse(raw.padEnd(262145)),null)
 })
@@ -81,11 +81,11 @@ test('harbor events preserve source, seasonal care and policy votes',()=>{
  assert.equal(d.history.length,2)
 })
 
-test('v6 import uses the same UTF-8 byte limit as online backup',()=>{
+test('v7 import uses the same UTF-8 byte limit as online backup',()=>{
 
  const d=parse(JSON.stringify(Tide.start()))
  const text=JSON.stringify({...d,note:'港'})
- const limit=text.padEnd(262144-2)
+ const limit=text.padEnd(text.length+262144-Buffer.byteLength(text))
  assert.equal(Buffer.byteLength(limit),262144)
  assert.ok(parse(limit))
  assert.equal(parse(limit+' '),null)
