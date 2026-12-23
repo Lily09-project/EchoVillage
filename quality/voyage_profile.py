@@ -1,0 +1,86 @@
+"""Offline v6 to v7 compatibility, frame sampling and local persistence metrics."""
+from pathlib import Path
+import argparse,hashlib,json,subprocess,time
+from playwright.sync_api import sync_playwright
+
+base=Path(__file__).resolve().parents[1]
+parser=argparse.ArgumentParser()
+parser.add_argument('out',type=Path)
+parser.add_argument('--hours',type=float,default=0)
+args=parser.parse_args()
+args.out.mkdir(parents=True,exist_ok=True)
+name='Tide/回聲村_潮燈祭.html'
+source=(base/name).read_bytes()
+old=subprocess.check_output(['git','show','5604dd9:'+name],cwd=base)
+metrics={'sha256':hashlib.sha256(source).hexdigest()}
+with sync_playwright() as pw:
+ b=pw.chromium.launch(channel='msedge')
+ p=b.new_page(offline=True,viewport={'width':1280,'height':720})
+ errors=[]
+ p.on('pageerror',lambda e:errors.append(str(e)))
+ url='https://island.invalid/'
+ # Route only to checked-out files. Neither the production site nor real profiles are used.
+ def visit(body):
+  p.unroute_all()
+  p.route(url,lambda r:r.fulfill(body=body,content_type='text/html; charset=utf-8'))
+  p.goto(url)
+  p.wait_for_function('typeof arch!=="undefined"')
+ def measure():
+  return p.evaluate("""()=>{
+   const samples=[]
+   for(let i=0;i<200;i++){
+    const t=performance.now()
+    if(!commitVoyage())throw Error('save failed')
+    samples.push(performance.now()-t)
+   }
+   samples.sort((a,b)=>a-b)
+   return {p50:samples[99],p95:samples[189],p99:samples[197],bytes:new TextEncoder().encode(exportVoyage()).length}
+  }""")
+ visit(old)
+ p.evaluate('arch.home.coins=511;arch.almanac.stamps[0]=15;s.day=18')
+ metrics['v6']=measure()
+ legacy=p.evaluate('exportVoyage()')
+ visit(source)
+ assert p.evaluate('s.day===18&&arch.home.coins===511&&arch.almanac.stamps[0]===15&&rev===200')
+ metrics['v7']=measure()
+ assert p.evaluate("localStorage.getItem(saveKey+'.legacy')")==legacy
+ current=p.evaluate('exportVoyage()')
+ visit(old)
+ assert p.evaluate('locked&&!save()')
+ assert p.evaluate('localStorage.getItem(saveKey)')==current
+ metrics['downgrade_locked']=True
+ visit(source)
+ p.click('#sound')
+ p.click('#journey')
+ p.locator('#choices button').filter(has_text='揚帆出海').click()
+ for low in [False,True]:
+  metrics['low' if low else 'normal']=p.evaluate("""async low=>{
+   arch.almanac.low=low
+   const ctx=document.querySelector('#ocean canvas').getContext('2d')
+   const orig=ctx.fillRect,frames=[]
+   ctx.fillRect=function(...a){
+    if(a[2]===this.canvas.width&&a[3]===this.canvas.height)frames.push(performance.now())
+    return orig.apply(this,a)
+   }
+   await new Promise(r=>setTimeout(r,4000))
+   ctx.fillRect=orig
+   return {frames:frames.length,fps:(frames.length-1)*1000/(frames.at(-1)-frames[0])}
+  }""",low)
+ start=time.monotonic()
+ while time.monotonic()-start<args.hours*3600:
+  p.wait_for_timeout(30000)
+  assert p.evaluate('document.querySelector("#ocean").open') and not errors
+  p.keyboard.press('Escape')
+  p.keyboard.press('Escape')
+  assert p.evaluate('commitVoyage()&&arch.home.coins===511')
+  p.reload()
+  p.click('#journey')
+  p.locator('#choices button').filter(has_text='揚帆出海').click()
+  metrics['elapsed_seconds']=time.monotonic()-start
+  (args.out/'soak-progress.json').write_text(json.dumps(metrics))
+ b.close()
+ metrics['errors']=errors
+ (args.out/'profile.json').write_text(json.dumps(metrics,indent=2))
+ print(metrics)
+ assert not errors and metrics['v7']['p95']<=100
+ assert metrics['normal']['fps']>=57 and 27<=metrics['low']['fps']<=32

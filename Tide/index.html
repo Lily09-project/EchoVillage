@@ -119,6 +119,54 @@ article[data-mode=life] button:last-child{grid-column:1/-1;background:#eac58a;co
 #roam .action{position:absolute;right:16px;bottom:20px;background:#ffda80;color:#583326;border-color:#674134}
 #roam .stick{position:absolute;left:20px;bottom:20px;width:100px;height:100px;background:#1c48589c;border:2px solid #fff2af99;border-radius:50%;display:grid;place-items:center;touch-action:none}
 .stick i{border-radius:50%;background:#ffe2a5;border:4px solid #894b39;width:40px;height:40px;pointer-events:none}
+#launch{position:absolute;bottom:2.8%;left:50%;display:flex;gap:5px;transform:translateX(-50%)}
+#launch button{background:#123e51;border:2px solid #ffdc9a;border-radius:12px;padding:.5em 1em}
+#launch #journey{background:linear-gradient(#bd5432,#923732);color:#fff8ce}
+#launch button:hover,#launch button:focus-visible{color:#ffe57d;outline:2px solid #fff}
+@media(orientation:portrait){#launch{position:static;transform:none;order:-1;justify-content:center}}
+#body input{font:inherit;padding:5px;border:2px solid #895432;border-radius:6px;margin:5px;width:48%;max-width:190px}
+.cave{display:grid;grid-template-columns:repeat(15,1fr);padding:4px;gap:1px;border:4px solid #3c2b34;touch-action:manipulation}
+.cave button[data-cell]{display:grid;place-content:center;padding:0;aspect-ratio:1;min-width:0;min-height:0;border-radius:2px;background:#af835b;color:white;border:0;font-size:clamp(10px,1.4cqw,18px)}
+.cave button[data-cell=rock]{background:#111c2b8a;box-shadow:inset 0 3px #ffffff16}
+.cave button[data-cell=player]{background:#db5845;color:#fff09b}
+.cave button[data-cell=lift]{background:#ffc85d;color:#643041}
+.cave button[data-cell=gem]{background:#166b69;color:#b6ffec}
+#ocean{width:100vw;height:100dvh;margin:0;padding:0;max-width:none;max-height:none;border:0;background:#156f92;color:#fff4c9;touch-action:none}
+#ocean canvas{position:absolute;inset:0;width:100%;height:100%}
+#ocean nav,#ocean aside{position:absolute;display:flex;left:12px;right:12px;justify-content:space-between;align-items:center;gap:6px}
+#ocean nav{top:12px}
+#ocean aside{bottom:18px;justify-content:end}
+#ocean.left aside{justify-content:start}
+#ocean button,#ocean output{font:bold clamp(14px,1.6vw,20px)/1.4 system-ui;padding:10px 14px;min-height:44px;background:#103449ed;border:2px solid #ffe1a0;border-radius:12px}
+#ocean aside button:first-child{color:#533226;background:#ffda82}
+#ocean button:hover,#ocean button:focus-visible{outline:3px solid white;color:#ffda82}
+.contrast button,.contrast #tags span:not(.self){background:#081c2d;color:#fff;border-color:#fff}
+.contrast article{color:#10152a;background:white}
+main{background:radial-gradient(ellipse at top,#205764,#092939 75%)}
+#launch button,#quick button{letter-spacing:.05em}
+#body input{user-select:text}
+.cave button[data-cell=rock]:last-child{background:#111c2b8a}
+@media(orientation:portrait){
+ main{background:linear-gradient(155deg,#144254,#123749 38%,#0b2c3c 74%);gap:1.3dvh}
+ main>canvas{border-block:3px solid #7bcdc0}
+ header{gap:6px}header .panel{display:flex;justify-content:center;width:94%;background:none;border:0;box-shadow:none;gap:8px}
+ header nav{width:94%;gap:5px}header nav button{flex:1}
+ #tags span:not(.self){border-radius:10px;color:#fff5cf;box-shadow:inset 0 1px #b1d2c57a,0 2px #092336}
+ #launch,#quick{width:94%;align-self:center;gap:8px}
+ #launch button{flex:1;border-radius:10px}
+ #launch #journey{flex:2}
+ #quick button{flex:1}
+ #letterbox{width:94%;border-radius:10px;border-left:6px solid #e7684f}
+ #sky{white-space:nowrap}
+ #shade{background:#052538bf}
+ article{border-radius:16px;padding:16px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #launch button{font-size:12px;padding:5px 7px}
+ #quick{bottom:14%}
+}
+.estate strong{color:#653c2d}
+#roam .service{position:absolute;right:16px;bottom:76px}
 </style>
 <main>
 <canvas width="480" height="270" aria-label="回聲村海島"></canvas>
@@ -128,6 +176,7 @@ article[data-mode=life] button:last-child{grid-column:1/-1;background:#eac58a;co
 <nav><button id="atlas">✉ 群島</button><button id="sail">⚓ 出航</button><button id="sound" aria-label="音效開關">♫ 開</button><button id="book">手札</button><button id="menu">選單</button></nav>
 </header>
 <button id="letterbox" aria-label="打開港口郵袋">✉ <span id="envelope">霧笛礁來信</span></button>
+<aside id="launch"><button id="journey">⚓ 群島航記</button><button id="shop">商街</button></aside>
 <aside id="quick"><button id="life">✦ 島嶼生活</button><button id="trail">⌖ 漫遊</button><span id="sky"></span></aside>
 <footer><button id="goal"></button><div class="panel" id="bag"></div></footer>
 <div id="status" role="status" hidden></div>
@@ -137,5 +186,5 @@ article[data-mode=life] button:last-child{grid-column:1/-1;background:#eac58a;co
 <div id="chartView" hidden></div><div id="voyage" hidden></div><div id="fish" hidden><i></i></div><div id="choices"></div>
 </article></div>
 </main>
-<script src="rules.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="game.js"></script>
+<script src="rules.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="game.js"></script>
 </html>

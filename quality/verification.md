@@ -1,5 +1,7 @@
 # 回聲村本機驗證
 
+7.0 納入 quality/frontier.py。另可執行 `python -X utf8 quality/voyage_profile.py reports/acceptance/profile7`，需本機 Edge、Playwright 和 Git 歷史中的 5604dd9。[判定標準與量測](../docs/tide/frontier.md)。
+
 在 EchoVillage 根目錄執行 `python -X utf8 quality/system.py`。只驗證 Tide、企劃與 PR 規則可加 `--web-only`。每次輸出在 reports/acceptance 下獨立目錄，包含繁中報告、原始日誌、畫面與輸入雜湊。任何一關失敗即回傳非零。測試副本保留在 .test-data 下以便查錯。
 
 Windows 需 PowerShell 7、Windows PowerShell、Git、Node 24、Edge、Python 3.12，先執行 `python -m pip install -r quality/requirements.txt` 及 `python -m playwright install firefox`。若設定 PLAYWRIGHT_BROWSERS_PATH，安裝和執行時應使用相同路徑。完整測試需在 tools/godot 放入 Godot 4.5.2 主程式與 console 執行檔。首次完整測試會從官方來源抓取經固定雜湊驗證的 Web 範本和 npm 鎖檔套件。請在可信任的本機工作目錄執行。

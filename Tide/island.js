@@ -66,7 +66,7 @@ function terrain(season=0){
 function tree(x,y,r,type=0){
  shadow(x,y,r)
  box(x-3,y-17,7,17,ink);box(x-2,y-17,4,16,wood);box(x-2,y-9,1,7,'#cd7544')
- let palette=type?['#844046','#c25b39','#f58c39','#ffcc58']:['#245557','#25745b','#4f9e4e','#9ac945']
+ let palette=type===2?['#903b52','#bf5062','#f98990','#ffe0b1']:type?['#844046','#c25b39','#f58c39','#ffcc58']:['#245557','#25745b','#4f9e4e','#9ac945']
  for(let [a,b,z] of [[0,0,1],[-.62,-.22,.64],[.58,-.36,.66],[0,-.8,.78]]){
   let i=x+r*a,j=y-r-7+r*b,h=Math.round(z*r)
   oval(i,j,h,h,palette[0]);oval(i-1,j-2,h-1,h-1,palette[1])
@@ -109,21 +109,27 @@ function beacon(x,y){
  for(let i=0;i<11;i++)box(x-i-2,y-68+i,5+i*2,1,i<8?'#df493b':ink)
  box(x,y-76,1,10,wood);box(x+1,y-76,9,5,'#ff6b45')
 }
-function person(x,y,i,step){
+function person(x,y,i,step,time=0){
  const style=i===3?Home.look(arch.home.colors):null
- const coat=i===3&&arch.reef.dress>=0?Reef.palette[arch.reef.dress%10]:style?.coat??['#ec6b49','#437fa7','#99539a','#128a83'][i],hair=style?.hair??['#9f4734','#494660','#753c32','#543341'][i]
+ const coat=i===3&&arch.journey.coat?Journey.paint[arch.journey.coat]:i===3&&arch.reef.dress>=0?Reef.palette[arch.reef.dress%10]:style?.coat??['#ec6b49','#437fa7','#99539a','#128a83'][i],hair=style?.hair??['#9f4734','#494660','#753c32','#543341'][i]
  shadow(x,y,8)
  for(let k of [-1,1])box(x+k*3-1,y-5,3,5+(step*k),ink)
- y-=abs(step)
+ y-=abs(step)+Number(!step&&sin(time*2+i)>0.75)
  box(x-6,y-11,13,9,ink);box(x-5,y-11,11,7,coat)
  box(x-4,y-10,2,6,cream);box(x+4,y-7,2,3,'#ffbe85')
  box(x-7,y-20,15,11,ink);box(x-5,y-17,11,8,style?.skin??'#ffcc93')
- for(let k of [-3,2])box(x+k,y-14,2,3,ink)
+ for(let k of [-3,2])box(x+k,y-14,2,(time+i*.9)%4<.14?1:3,ink)
  box(x-6,y-20,13,4,hair);box(x-5,y-22,10,3,hair);box(x-6,y-18,2,6,hair)
  box(x-2,y-18,4,3,hair);box(x+5,y-19,2,6,hair)
  if(i===3){
   box(x-10,y-19,21,3,wood);box(x-9,y-19,19,2,'#ffdd78')
   box(x-6,y-24,13,5,'#ffb941');box(x-4,y-25,9,2,cream);box(x-6,y-21,13,2,'#e24a36')
+  if(arch.journey.hat){
+   const hat=['','#30566e','#b43945','#236b5b'][arch.journey.hat]
+   box(x-10,y-19,21,3,hat);box(x-6,y-24,13,5,hat)
+   if(arch.journey.hat===2)oval(x,y-25,3,2,cream)
+   if(arch.journey.hat===3)box(x+4,y-26,3,5,'#faac5b')
+  }
   box(x-6,y-10,11,2,style.bag)
  }
  if(i===1){box(x-7,y-21,15,4,'#eff5d5');box(x-4,y-24,9,4,'#eff5d5');box(x-6,y-18,13,2,ink)}
@@ -239,7 +245,7 @@ function paint(s,p,t,npcs){
  }
  for(let [x,y] of [[93,87],[114,74],[193,64],[211,62],[269,63],[310,70],[393,119],[409,144],[390,174],[99,176],[119,192],[197,211],[283,209],[312,201],[337,210]]){
   if((s.built[0]&&x===197)||(s.built[2]&&x===283))continue
-  tree(x,y,11+x%5,season===2||x%4===1)
+  tree(x,y,11+x%5,season===0&&x%3!==1?2:season===2||x%4===1)
   if(season===3)oval(x,y-29,9,4,'#edf8ff')
  }
  cottage(145,88,['#a3363d','#e65a3b','#ff9960'])
@@ -295,6 +301,18 @@ function paint(s,p,t,npcs){
   let x=210+i*20
   box(x,113,1,6,wood);oval(x,120,4,5,s.votes[i]?'#ff8b46':'#62d6dd');box(x-1,117,3,6,cream)
  }
+ // Village gardens mirror the state of the player's fields.
+ for(let i=0;i<6;i++){
+  const x=265+i%3*11,y=190+floor(i/3)*10
+  const crop=arch.fields.plots[i]
+  box(x,y,10,9,'#895238');box(x+1,y,8,7,'#c78951')
+  if(crop){
+   const h=s.day>crop[1]?7:3
+   line(x+4,y+4,x+4,y+4-h,'#267154',2)
+   oval(x+2,y+3-h,2,2,'#62ab46');oval(x+6,y+2-h,2,2,'#37814e')
+   if(h>3)oval(x+4,y+3-h,2,2,['#f8754e','#ffce4e',cream][crop[0]%3])
+  }
+ }
  // Market awnings and lamps at dusk.
  for(let j=0;j<2;j++){
   const x=259+j*28,y=104
@@ -309,13 +327,29 @@ function paint(s,p,t,npcs){
   box(x-3,y-16,7,8,ink);box(x-2,y-15,5,6,'#ffb731');box(x-1,y-14,3,4,cream)
   if(s.energy<3)oval(x,y-12,10,9,'#ffc93e49')
  }
+ for(let j=0;j<3;j++){
+  const x=64+j*13+sin(t*.57)*16,y=68+j*5+cos(t*.78+j)*3
+  for(const dir of [-1,1])line(x,y,x+dir*4,y-2-sin(t*4+j)*2,cream)
+ }
+ for(let j=0;j<5;j++){
+  const x=165+j*32,y=216+Math.round(sin(j*9)*4)
+  if(j===2)continue
+  box(x,y-6,2,7,wood);box(x-3,y-9,8,4,'#398050')
+  for(let k=-1;k<=1;k++)oval(x+k*3,y-10+(k%2),2,2,j%2?'#ff9561':'#fff4af')
+ }
+ if(arch.village.built){
+  for(let k=0;k<arch.village.built;k++){
+   const x=177+k*9
+   box(x,85,2,13,wood);box(x+2,85,6,5,['#e14d50','#5aa8b5','#ffcd54','#5b8c55'][k])
+  }
+ }
  improvements(s,t)
  coast(s,t,p)
- const people=npcs.map(([x,y,step],i)=>[x,y,i,step||0])
- people.push([p.x,p.y,3,p.move?Math.round(sin(t*21)):0])
+ const people=npcs.map(([x,y,step],i)=>[x,y,i,step||0,t])
+ people.push([p.x,p.y,3,p.move?Math.round(sin(t*(keys.has('shift')?31:21))):0,t])
  people.sort((a,b)=>a[1]-b[1]).forEach(a=>person(...a))
  let night=s.end>=0
- box(0,0,480,270,night?'#2020559c':s.energy<2?'#ef64462b':'#0000')
+ box(0,0,480,270,Almanac.light(s)[1])
  if(night){
   for(let i=0;i<42;i++){
    let x=rand()*480,y=(rand()*270+270-t*8%270)%270
