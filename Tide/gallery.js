@@ -28,15 +28,12 @@ const Gallery=(()=>{
   dlg.setAttribute('aria-label','群島博物館')
   dlg.className='tideGallery'
   dlg.innerHTML=`<style>
-   dialog.tideGallery{box-sizing:border-box;width:min(94vw,820px,128dvh);max-height:94dvh;overflow:auto;padding:10px;background:#173443;color:#fff2cd;border:3px solid #d5a869;border-radius:12px;font:15px/1.55 sans-serif}
-   .tideGallery::backdrop{background:#061626cc}
+   dialog.tideGallery{box-sizing:border-box;width:min(94vw,820px,128dvh);max-height:94dvh;overflow:auto;font:15px/1.6 "Microsoft JhengHei",sans-serif}
    .tideGallery canvas{display:block;position:static;width:100%;height:auto;aspect-ratio:16/9;image-rendering:pixelated;cursor:crosshair}
    .tideGallery div{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:5px 0}
-   .tideGallery button{border:1px solid #87b1ab;padding:7px;border-radius:6px;font:bold 14px/1.4 sans-serif}
-   .tideGallery button[aria-pressed=true]{background:#ffdb81;color:#183748}
    .tideGallery :focus-visible{outline:2px solid white;outline-offset:1px}
    .tideGallery details{max-height:25dvh;overflow:auto}
-   .tideGallery summary{cursor:pointer;color:#9ae7da;position:sticky;top:0;background:#173443}
+   .tideGallery summary{cursor:pointer;color:#9ae7da;position:sticky;top:0;background:#0f2c39;padding:6px 0}
    .tideGallery ul{padding:0;margin:0;list-style:none;columns:15em}
    .tideGallery li{break-inside:avoid}
   </style>

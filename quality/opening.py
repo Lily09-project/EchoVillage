@@ -176,7 +176,7 @@ def letter(page, rescue):
         assert page.evaluate('s.bag[2]') == 0
     g.back()
     assert page.evaluate("Courier.step(arch.courier,s.day)") == 'done'
-    assert page.locator('#harbor .quest button').count() == 1
+    assert page.locator('#harbor .quest button').filter(has_not_text='今日').count() == 1
     page.reload()
     assert page.evaluate("Courier.step(arch.courier,s.day)") == 'done'
     page.keyboard.press('j')

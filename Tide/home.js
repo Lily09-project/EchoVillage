@@ -180,15 +180,10 @@ const Home=(()=>{
   d.className='tide-home'
   d.setAttribute('aria-label',guest?'訪客明信片':'海岸小屋')
   d.innerHTML=`<style>
-   dialog.tide-home{width:min(780px,98vw);max-height:96dvh;overflow:auto;overscroll-behavior:contain;background:#fff2d1;border:4px solid #483247;border-radius:18px;color:#392c3c;padding:14px;font:16px/1.6 sans-serif}
-   .tide-home::backdrop{background:#122436bd}
-   .tide-home button,.tide-home select,.tide-home input{border-radius:9px;padding:6px 10px;min-height:44px;max-width:100%;font:bold 15px/1.45 sans-serif;white-space:normal}
-   .tide-home button{color:#fff5d6;background:#1d5260;border:2px solid #183744}
-   .tide-home button:hover,.tide-home button:focus-visible,.tide-home button[aria-pressed=true]{background:#ffd47a;color:#483247}
-   .tide-home canvas{position:static;width:min(100%,58dvh);height:auto;display:block;margin:10px auto;border:0;outline:3px solid #724346;cursor:crosshair}
+   .tide-home :is(button,select,input){max-width:100%}
+   .tide-home canvas{position:static;width:min(100%,58dvh);height:auto;display:block;margin:auto;cursor:crosshair}
    .tide-home div{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
    .tide-home output{display:block;color:#943620;min-height:26px}
-   .tide-home b{font-size:18px;margin-right:auto}
   </style><div><b></b><button>回港</button></div><div></div><output role="status"></output><section></section>`
   document.body.append(d)
   const title=d.querySelector('b'),nav=d.querySelectorAll('div')[1],notice=d.querySelector('output'),body=d.querySelector('section')

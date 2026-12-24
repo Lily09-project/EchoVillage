@@ -166,14 +166,8 @@ const Fair=(()=>{
    b.onclick=fn;return b
   }
   add(dlg,'style',`
-   #fair{box-sizing:border-box;width:min(96vw,620px);max-height:94dvh;background:#fff2cf;color:#253e46;border:4px solid #235154;border-radius:18px;padding:14px;font:16px/1.55 sans-serif;overflow:auto}
-   #fair::backdrop{background:#0d2736ac}
-   #fair button{font:bold 15px/1.45 sans-serif;white-space:pre-line;background:#265759;color:#fff9da;padding:7px;border:2px solid #214749;border-radius:9px;min-height:44px;touch-action:manipulation}
-   #fair button:hover,#fair button:focus-visible{outline:3px solid #c96125;outline-offset:1px}
-   #fair button[aria-current]{background:#944129}
    #fair section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(115px,44%),1fr));gap:7px;margin:7px 0}
-   #fair article{box-sizing:border-box;width:100%;max-height:none;overflow:visible;overflow-wrap:anywhere;border:0;box-shadow:none;color:#253e46;font:inherit;white-space:pre-line;padding:16px;background:#fae1a8;border-radius:10px;line-height:1.8;margin:12px 0}
-   #fair strong{color:#253e46}
+   #fair article{box-sizing:border-box;width:100%;max-height:none;overflow:visible;overflow-wrap:anywhere;border:0;box-shadow:none;color:#253e46;font:inherit;white-space:pre-line;padding:16px;background:#f3e5c5;border-radius:10px;line-height:1.8;margin:12px 0}
    #fair header{position:static;width:auto;pointer-events:auto;display:flex;flex-flow:row wrap;justify-content:space-between;align-items:center;gap:6px}
    #fair output{display:block;text-align:center;font-size:22px;font-weight:bold;color:#863619}
   `)

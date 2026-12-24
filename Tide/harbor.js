@@ -91,6 +91,15 @@ const Harbor=(()=>{
  const pier=(x,y)=>Math.abs(x-124)<=1&&y===133
  const footbridge=(x,y)=>(y===118||y===119)&&Math.abs(x-river(y))<=3
  const table=(x,y)=>y===127&&x>=131&&x<=133
+ // Today's happening may close a road or let the tide uncover new ground.
+ let event=-1,shut=new Set(),extra=new Set()
+ function happen(k){
+  if(k===event)return false
+  event=k
+  const change=k<0?{shut:[],extra:[]}:(typeof module==='undefined'?Happenings:require('./happenings.js')).ground(k)
+  shut=new Set(change.shut.map(([a,b])=>a+size*b));extra=new Set(change.extra.map(([a,b])=>a+size*b))
+  return true
+ }
  function works(flags){
   const changed=flags.some((v,i)=>v!==built[i])
   built=flags.slice()
@@ -98,7 +107,8 @@ const Harbor=(()=>{
  }
  function walk(x,y){
   if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>=size||y<0||y>=size)return false
-  if(built[0]&&footbridge(x,y)||built[1]&&pier(x,y))return true
+  if(shut.has(x+size*y))return false
+  if(extra.has(x+size*y)||built[0]&&footbridge(x,y)||built[1]&&pier(x,y))return true
   return !(built[2]&&table(x,y))&&!solid[x+size*y]
  }
  // A stale or damaged position always falls back to the closest safe tile.
@@ -434,14 +444,54 @@ const Harbor=(()=>{
   if(!course.length&&then){after=null;then()}
   return true
  }
+ // Neighbours walk to their next job instead of appearing there.
+ const walkers=new Map()
+ function escort(r){
+  let w=walkers.get(r.name)
+  if(!w)walkers.set(r.name,w={x:r.x,y:r.y,path:[],goal:r.x+size*r.y,dx:0,dy:1})
+  if(w.goal!==r.x+size*r.y){
+   w.goal=r.x+size*r.y
+   w.path=route(...safe(w.x,w.y),r.x,r.y)
+   if(!w.path.length){w.x=r.x;w.y=r.y}
+  }
+  r.at=w
+ }
+ function stroll(dt){
+  const visited=dest===null?null:stops[dest]?.at
+  for(const w of walkers.values()){
+   // A neighbour who sees you coming waits for you.
+   if(w===visited&&Math.hypot(w.x-x,w.y-y)<3){w.dx=Math.sign(Math.round(x-w.x));w.dy=Math.sign(Math.round(y-w.y))||1;continue}
+   let left=dt*4.2
+   while(w.path.length&&left>0){
+    const [a,b]=w.path[0],d=Math.hypot(a-w.x,b-w.y)
+    if(d>3||d<=left){w.x=a;w.y=b;w.path.shift();left-=d;continue}
+    w.dx=Math.sign(Math.round(a-w.x));w.dy=Math.sign(Math.round(b-w.y))
+    w.x+=(a-w.x)*left/d;w.y+=(b-w.y)*left/d;left=0
+   }
+   if(!w.path.length){w.dx=0;w.dy=1}
+  }
+ }
+ const spotOf=r=>r.at??r
+ // Someone being visited may walk on, so the traveller keeps heading for where they are now.
+ let nextLook=0
+ function follow(ms){
+  const r=dest===null?null:stops[dest]
+  if(!r?.person||!course.length&&!r.at?.path.length||ms<nextLook&&course.length>2)return
+  const [u,v]=beside(r),[a,b]=course.at(-1)??[x,y]
+  if(Math.hypot(u-a,v-b)<=1)return
+  nextLook=ms+300
+  const path=route(...safe(x,y),u,v)
+  if(path.length)course=path
+ }
  // Everything the traveller can use right now, rebuilt after each committed action.
  function populate(){
-  residents=roster(s.day,shift())
+  residents=roster(s.day,shift());residents.forEach(escort)
   stops=places.map(([name,a,b,fn],i)=>({name,x:a,y:b,fn,verb:'進入',id:i}))
   const jobs=[s.crop?s.crop<s.day?'收成金麥':'等待發芽':'播種','釣魚','取木']
   spots.forEach(([name,a,b,site],i)=>stops.push({name:name+' · '+jobs[i],verb:'',x:a,y:b,fn:()=>interact(site),id:'site'+site,up:[26,-22,52][i]}))
-  residents.forEach(({name,x:a,y:b,id,kin,job})=>stops.push({name:name+' · '+job,verb:'拜訪',x:a,y:b,id:kin?'kin'+id:'site'+(5+id),
+  residents.forEach(({name,x:a,y:b,id,kin,job,at})=>stops.push({name:name+' · '+job,verb:'拜訪',x:a,y:b,at,id:kin?'kin'+id:'site'+(5+id),
    fn:()=>kin?Kin.resident(id):id<3?interact(5+id):Tales.resident(id),person:true}))
+  if(event>=0){const [name,[a,b]]=Happenings.list[event];stops.push({name,verb:'處理',x:a,y:b,fn:Happenings.meet,id:'event',up:52})}
   const now=Courier.step(arch.courier,s.day)
   if(now==='find')stops.push({name:'被風吹走的信',verb:'撿起',x:105,y:128,fn:Courier.letter,id:'letter'})
   if(now==='choose'||now==='evening')stops.push({name:'受傷的信差',verb:'關心',x:113,y:118,fn:Courier.runner,id:'runner',person:true})
@@ -466,7 +516,7 @@ const Harbor=(()=>{
   if(index>=0)menu.children[index]?.focus()
  }
  // Stand in front of a person instead of on top of them.
- const beside=r=>r.person&&walk(r.x,r.y+1)?[r.x,r.y+1]:[r.x,r.y]
+ const beside=r=>{const a=Math.round(spotOf(r).x),b=Math.round(spotOf(r).y);return r.person&&walk(a,b+1)?[a,b+1]:walk(a,b)?[a,b]:[r.x,r.y]}
  const stopOf=key=>stops.findIndex(r=>r.id===key)
  const siteStop=i=>stopOf(i===3?0:i===4?13:i===8?16:'site'+i)
  function goTo(key,act=true){
@@ -477,7 +527,8 @@ const Harbor=(()=>{
  function refreshHud(){
   if(!root)return
   const old=dest===null?null:stops[dest]?.id
-  if(works(s.built)){chunks.clear();paintKey=''}
+  const fresh=happen(s.end<0?Happenings.open(arch.happenings,s.day):-1)
+  if(works(s.built)||fresh){chunks.clear();paintKey=''}
   populate()
   if(old!==null){dest=stopOf(old);if(dest<0)dest=null}
   if(!walk(...[x,y].map(Math.round)))[x,y]=safe(x,y)
@@ -500,6 +551,7 @@ const Harbor=(()=>{
    i<0?journal():navigate(...beside(stops[i]),i)
   })
   if(side)line('來信',side[0],()=>goTo(side[1],false))
+  if(event>=0)line('今日',Happenings.list[event][0],()=>goTo('event',false))
   lessonStep()
  }
  function lessonStep(){
@@ -530,8 +582,8 @@ const Harbor=(()=>{
   const hungry=names.flatMap((name,i)=>s.bread&&s.gifts[i]!==s.day&&s.friends[i]<3&&stopOf('site'+(5+i))>=0?[['送給'+name,()=>goTo('site'+(5+i))]]:[])
   panel('食物袋','麵包 ×'+s.bread+'\n'+(s.bread?'每位村民每天可以收一份。':'帶兩份金麥到風車磨坊就能烤麵包。'),[...hungry,['去風車磨坊',()=>goTo(16)],['雙園食堂的料理',()=>goTo(4)]])
  }
- const toolset=[['鋤頭','⛏',()=>goTo('site0')],['水壺','≋',()=>goTo(7,false)&&(after=waterAll,course.length||(after=null,waterAll()))],
-  ['釣竿','⚲',()=>goTo('site1')],['斧頭','⚒',()=>goTo('site2')],['食物','◒',food],['背包','▣',()=>Satchel.open()]]
+ const toolset=[['鋤頭','hoe',()=>goTo('site0')],['水壺','can',()=>goTo(7,false)&&(after=waterAll,course.length||(after=null,waterAll()))],
+  ['釣竿','rod',()=>goTo('site1')],['斧頭','axe',()=>goTo('site2')],['食物','food',food],['背包','bag',()=>Satchel.open()]]
  function photo(){
   hidden=!hidden
   root.classList.toggle('photo',hidden)
@@ -556,6 +608,22 @@ const Harbor=(()=>{
  function zoom(by){
   Controls.data.zoom=Math.min(2,Math.max(.75,Math.round(Controls.data.zoom*by*100)/100));Controls.store()
  }
+ const paints={k:'#1a2430',w:'#a4643a',l:'#ffe3a0',m:'#8fa6b2',s:'#e8f3f6',r:'#d4623f',g:'#f0bd62',b:'#58a6c8',c:'#fff6dc'}
+ const emblems={
+  hoe:'....kkkkk.../...kmssssk../...kkkkwmsk./......kwkmk./.....kwk.k../....kwk...../...kwk....../..kwk......./.kwk......../kwk........./kk..........',
+  can:'............/..kkkk....../.k....k..kk./.kkkkkkkkbk./.kbsssbkbk../.kbssbbbk.../.kbbbbbk..../.kbbbbbk..../.kbbbbbk..../.kkkkkkk....',
+  rod:'.........kk./........kwkc/.......kwk.c/......kwk..c/.....kwk...c/....kwk....c/...kwk....rr/..kgk.....cc/.kwk......../kwk........./kk..........',
+  axe:'....kkkk..../...ksmmmkk../..ksmmmmwlk./..ksmmmwwk../...kkmwwk.../....kwwk..../....kwk...../...kwk....../..kwk......./.kwk......../.kk.........',
+  food:'............/............/...kkkkkk.../..kggllggk../.kgglggglgk./.kggggggggk./.kwggggggwk./.kwwwwwwwwk./..kkkkkkkk..',
+  bag:'....kkkk..../...kw..wk.../..kkkkkkkk../.krrrrrrrrk./.krrrrrrrrk./.kkkkggkkkk./.krrrggrrrk./.krrrrrrrrk./.krrrrrrrrk./..kkkkkkkk..'
+ }
+ // Tool pictures are drawn from the same pixels as the world.
+ function emblem(name){
+  const e=document.createElement('canvas'),g=e.getContext('2d')
+  e.width=e.height=12;e.setAttribute('aria-hidden','true')
+  emblems[name].split('/').forEach((row,j)=>[...row].forEach((k,i)=>{if(paints[k]){g.fillStyle=paints[k];g.fillRect(i,j,1,1)}}))
+  return e
+ }
  function build(){
   root=document.createElement('div')
   root.id='harbor'
@@ -579,7 +647,7 @@ const Harbor=(()=>{
   root.addEventListener('click',e=>{if(e.detail&&root.contains(document.activeElement))document.activeElement.blur()})
   for(const [name,icon,fn] of toolset){
    const b=document.createElement('button')
-   b.innerHTML='<i aria-hidden="true"></i>';b.firstChild.textContent=icon;b.append(name)
+   b.append(emblem(icon),name)
    b.onclick=()=>s.end>=0?festival():fn()
    tools.append(b)
   }
@@ -618,7 +686,7 @@ const Harbor=(()=>{
    const r=view.getBoundingClientRect()
    const u=Math.round(x+((e.clientX-r.left)/r.width-.5)*view.width/tile)
    const v=Math.round(y+((e.clientY-r.top)/r.height-.58)*view.height/tile)
-   let id=stops.findIndex(r=>r.person&&Math.abs(r.x-u)<=1&&v>=r.y-2&&v<=r.y+1)
+   let id=stops.findIndex(r=>r.person&&Math.abs(spotOf(r).x-u)<=1&&v>=spotOf(r).y-2&&v<=spotOf(r).y+1)
    if(id<0)id=stops.findIndex((r,i)=>i<places.length?Math.abs(r.x-u)<=2&&v>=r.y-4&&v<=r.y+1:Math.abs(r.x-u)<=1&&Math.abs(r.y-v)<=1)
    if(id<0&&u>=107&&u<=111&&v>=124&&v<=127)id=stopOf('site0')
    if(id<0)navigate(u,v)
@@ -669,7 +737,7 @@ const Harbor=(()=>{
    c=layer.getContext('2d')
    for(let a=0;a<16;a++)for(let b=0;b<16;b++){
     const u=cx*16+a,v=cy*16+b
-    const type=built[0]&&footbridge(u,v)||built[1]&&pier(u,v)?'bridge':kind(u,v)
+    const type=extra.has(u+size*v)&&kind(u,v)==='sea'?'sand':built[0]&&footbridge(u,v)||built[1]&&pier(u,v)?'bridge':kind(u,v)
     ground(a*tile,b*tile,type,(u*71+v*119+u*v)%397,season,kind(u,v+1),kind(u,v-1))
    }
   }finally{c=original}
@@ -716,7 +784,7 @@ const Harbor=(()=>{
    if(tap(13)||tap(15))list[(at+1)%list.length]?.focus()
    if(tap(12)||tap(14))list[(at-1+list.length)%list.length]?.focus()
    if(tap(0))(at<0?list[0]:list[at])?.click()
-   if(tap(1)){if(!menu.hidden)menu.hidden=true;else if(!$('shade').hidden&&s.end<0)closePanel()}
+   if(tap(1)){if(!menu.hidden)menu.hidden=true;else if(!$('shade').hidden&&s.end<0)retreat()}
   }
   const next={on:true,x:ax,y:ay}
   g.buttons.forEach((b,i)=>next[i]=b.pressed)
@@ -759,6 +827,8 @@ const Harbor=(()=>{
    if(ms-nextPaint>=1000/30)nextPaint=ms
    nextPaint+=1000/30
   }
+  if(!idle)stroll(Math.min(.05,(ms-last)/1000))
+  if(!idle)follow(ms)
   const moving=!idle&&!hidden&&move(Math.min(.05,(ms-last)/1000))
   last=ms
   if(wasMoving&&!moving)remember()
@@ -808,19 +878,22 @@ const Harbor=(()=>{
    }
    const at=(a,b,fn,r)=>{const px=a*tile-ox,py=b*tile-oy;if(shown(px,py,r))sprites.push([b,()=>fn(px,py)])}
    at(147,127.6,logs)
+   if(event>=0){const [a,b]=Happenings.list[event][1];at(a,b-.3,(u,v)=>Happenings.draw(event,u,v,time),70)}
    if(built[2])at(132,127.4,longTable,60)
    if(built[1])at(126.5,134,(a,b)=>boat(a,b+Math.round(sin(time*1.5))))
    const now=Courier.step(arch.courier,s.day)
-   if(now==='choose'||now==='evening'){at(112,117.4,cart);at(113,118,(a,b)=>person(a,b,1,0,time))}
+   if(now==='choose'||now==='evening'){at(112,117.4,cart);at(113,118,(a,b)=>person(a,b,8,0,time))}
    if(now==='find')at(105,128,(a,b)=>{box(a-6,b-9+sin(time*4)*2,13,9,ink);box(a-5,b-8+sin(time*4)*2,11,7,cream);box(a-1,b-5+sin(time*4)*2,3,3,'#d65336')})
-   for(const r of residents)at(r.x,r.y,(a,b)=>person(a,b,r.id%3,0,time))
+   for(const r of residents){const m=r.at,go=m.path.length>0;at(m.x,m.y,(a,b)=>person(a,b,r.kin?4+r.id:r.id<3?r.id:6+r.id%6,go?Math.round(sin(ms/1000*15)):0,time,m.dx,m.dy))}
+   const dark=s.end>=0||s.energy<=1
+   Wildlife.draw(sprites,{ox,oy,w,h},kind,(a,b)=>walk(a,b)&&!['road','bridge','stairs'].includes(kind(a,b)),season,dark,time)
    sprites.push([y+.01,()=>person(w/2,h*.58,3,moving?Math.round(sin(ms/1000*19)):0,time,dx,dy)])
    sprites.sort((a,b)=>a[0]-b[0]).forEach(([,paint])=>paint())
    // Closest names win. A crowded name moves up a line, and hides when there is no room.
    const scale=innerHeight/h,letter=parseFloat(getComputedStyle(root).fontSize),taken=[]
-   const order=stops.map((r,i)=>[Math.hypot(r.x-x,r.y-y)+(i<places.length?0:-1),i]).sort((a,b)=>a[0]-b[0])
+   const order=stops.map((r,i)=>[Math.hypot(spotOf(r).x-x,spotOf(r).y-y)+(i<places.length?0:-1),i]).sort((a,b)=>a[0]-b[0])
    order.forEach(([,i])=>{
-    const r=stops[i],label=signs[i],a=r.x*tile-ox,b=r.y*tile-oy
+    const r=stops[i],label=signs[i],a=spotOf(r).x*tile-ox,b=spotOf(r).y*tile-oy
     label.hidden=hidden||a<-20||a>w+20||b<0||b>h+40||i<places.length&&Math.hypot(x-r.x,y-r.y)<2
     if(label.hidden)return
     label.style.left=a/w*100+'%'
@@ -836,6 +909,14 @@ const Harbor=(()=>{
    square(ox,oy,w,h)
    if(s.end>=0||s.festival>=0)lanterns(ox,oy,w,h,time)
    box(0,0,w,h,Almanac.light(s)[1])
+   if(s.end>=0||s.energy<=1)box(0,0,w,h,s.energy&&s.end<0?'#2a1c4a33':'#0d1a4a5c')
+   if(s.end>=0||s.energy<=2){
+    const lamps=[]
+    for(const side of [-1,1])for(const v of [-18,35])lamps.push([128*tile-ox+side*40,130*tile-oy+v-22,54])
+    for(const [i,[,a,b]] of places.entries())for(const u of i===16?[0]:[-14,14])lamps.push([a*tile-ox+u,b*tile-oy-14,34])
+    lamps.push([186*tile-ox+30,184*tile-oy-60,90,'255,226,150'])
+    Wildlife.glow(ctx,lamps.filter(([a,b,r])=>a>-r&&a<w+r&&b>-r&&b<h+r),time,s.end>=0||!s.energy?1:s.energy===1?.75:.4)
+   }
    if(!still){
     if(sky==='海霧')box(0,0,w,h,'#ecfbff38')
     if(sky==='陣雨'||season===3)for(let j=0;j<85;j++){
@@ -847,7 +928,9 @@ const Harbor=(()=>{
   }finally{c=original;seed=previousSeed}
   near=-1
   let best=1.5
-  stops.forEach((r,i)=>{const d=Math.hypot(x-r.x,y-r.y)-(r.person?.3:0);if(d<best){best=d;near=i}})
+  stops.forEach((r,i)=>{const d=Math.hypot(x-spotOf(r).x,y-spotOf(r).y)-(r.person?.3:0);if(d<best){best=d;near=i}})
+  // Whoever the traveller came to see goes first, even when someone else stands closer.
+  if(dest!==null&&stops[dest]&&Math.hypot(x-spotOf(stops[dest]).x,y-spotOf(stops[dest]).y)<1.8)near=dest
   const label=hidden?'儲存照片':near<0?'附近地點':stops[near].verb+stops[near].name
   const title=course.length&&dest!==null?'前往'+stops[dest].name+' · '+course.length:'回聲港 · '+Almanac.light(s)[0]
   if(use.textContent!==label)use.textContent=label
@@ -959,7 +1042,9 @@ const Harbor=(()=>{
   if(last!=='festival')show()
  }
  function update(){if(active){root.classList.toggle('left',arch.journey.flip);refreshHud()}}
- return {size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
+ // Step ashore at the end of the south pier.
+ function dock(){halt();[x,y]=safe(128,213);remember();if(active)refreshHud()}
+ return {dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
   get active(){return active},get spot(){return [x,y]}}
 })()
 if(typeof module!=='undefined')module.exports=Harbor

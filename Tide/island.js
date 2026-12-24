@@ -109,8 +109,15 @@ function beacon(x,y){
  for(let i=0;i<11;i++)box(x-i-2,y-68+i,5+i*2,1,i<8?'#df493b':ink)
  box(x,y-76,1,10,wood);box(x+1,y-76,9,5,'#ff6b45')
 }
+// Neighbours beyond the first three: coat, hair, skin and one thing people recognise them by.
+const folk=[
+ ['#3f8f6b','#6b3f2a','#f6c08d','scarf'],['#4c62a8','#2f2b45','#e8a978','cap'],['#d9a441','#33293a','#ffd2a3','bow'],
+ ['#8a5a9c','#c98a3a','#ffcc93','bun'],['#2f7f94','#8b8f9c','#eab88a','glasses'],['#c4566e','#4a2f2a','#c98a5e','braid'],
+ ['#6c7a3c','#a5552f','#ffcf9d','straw'],['#54607a','#e3d6bd','#f1bd8c','beard']
+]
 function person(x,y,i,step,time=0,dx=0,dy=1){
- const style=i===3?Home.look(arch.home.colors):null
+ const own=i>3?folk[(i-4)%folk.length]:null
+ const style=i===3?Home.look(arch.home.colors):own?{coat:own[0],hair:own[1],skin:own[2]}:null
  const coat=i===3&&arch.journey.coat?Journey.paint[arch.journey.coat]:i===3&&arch.reef.dress>=0?Reef.palette[arch.reef.dress%10]:style?.coat??['#ec6b49','#437fa7','#99539a','#128a83'][i],hair=style?.hair??['#9f4734','#494660','#753c32','#543341'][i]
  shadow(x,y,8)
  for(let k of [-1,1])box(x+k*3-1,y-5,3,5+(step*k),ink)
@@ -136,6 +143,16 @@ function person(x,y,i,step,time=0,dx=0,dy=1){
  if(i===1){box(x-7,y-21,15,4,'#eff5d5');box(x-4,y-24,9,4,'#eff5d5');box(x-6,y-18,13,2,ink)}
  if(i===0)box(x+4,y-21,4,4,cream)
  if(i===2)oval(x+4,y-22,4,4,hair)
+ if(!own)return
+ const mark=own[3]
+ if(mark==='scarf'){box(x-6,y-10,13,3,'#f3dca6');box(x+3,y-8,3,6,'#f3dca6')}
+ else if(mark==='cap'){box(x-6,y-23,13,4,'#24344f');box(x-4,y-25,9,3,'#24344f');if(dy>=0)box(x-7,y-19,15,1,'#f3dca6')}
+ else if(mark==='bow'){box(x-8,y-24,5,4,'#d4523f');box(x-2,y-24,5,4,'#d4523f');box(x-4,y-23,3,2,'#ffb7a0')}
+ else if(mark==='bun'){oval(x,y-25,4,4,ink);oval(x,y-25,3,3,hair)}
+ else if(mark==='glasses'&&dy>=0){box(x-5,y-14,4,3,ink);box(x+1,y-14,4,3,ink);box(x-4,y-13,2,1,'#dff3f7');box(x+2,y-13,2,1,'#dff3f7')}
+ else if(mark==='braid'){box(x+6,y-14,3,8,hair);box(x+6,y-7,3,2,'#f3dca6')}
+ else if(mark==='straw'){box(x-9,y-20,19,2,'#d9a95a');box(x-5,y-24,11,5,'#efc877');box(x-5,y-21,11,1,'#8a4c38')}
+ else if(mark==='beard'&&dy>=0){box(x-5,y-11,11,4,hair);box(x-3,y-8,7,2,hair)}
 }
 terrain()
 const background=document.createElement('canvas')

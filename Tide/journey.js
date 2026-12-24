@@ -98,7 +98,7 @@ const Journey=(()=>{
    '\n航圖 '+bits(d.charted)+'/12　漁獲 '+d.fish+'　晶石 '+d.ore+'　船帆 '+d.sails+'/4'+
    ((s.day-1)%112+1===d.birthday?'\n今天是你的生日，生日快樂！':''),[
     ['揚帆出海',()=>sail(Math.max(0,arch.story.port))],['五卷島信 · '+arch.story.page+'/30',Story.open],['礦坑 · '+d.floor+'/200',()=>mine()],
-    ['燈下航記',book],['地層拓本',archive],['旅人衣櫥',()=>tailor()],
+    ['燈下航記',book],['小島札記 · '+Isles.found(arch.isles)+'/24',Isles.book],['港邊見聞',Happenings.book],['地層拓本',archive],['旅人衣櫥',()=>tailor()],
     ...(d.sails<4?[['改帆 · '+(d.sails+1)*3+' 晶石',()=>open(transact('rig')?'迎風速度提高了。':'晶石不足或無法保存。')]]:[]),
     ['群島鄰居',Kin.open],['果園與牧場',Orchard.open],['雙園食堂',()=>Galley.open()],['群島博物館',Gallery.open],['築屋工房',Estate.open],['節慶遊藝',Fair.open],['港邊商會',Village.open],['農園與別館',Fields.open],['回聲港漫遊',()=>Almanac.walk(0)]])
   $('shade').querySelector('article').dataset.mode='life'
@@ -214,7 +214,7 @@ const Journey=(()=>{
   }
   draw();grid.focus()
  }
- function sail(from){
+ function sail(from,spot=null){
   const dialog=document.createElement('dialog')
   dialog.id='ocean'
   dialog.innerHTML='<canvas aria-label="海上航行"></canvas><nav><button>返航</button><output></output><button>海圖</button></nav><aside><button>測繪</button><button>下潛</button><button>收線</button></aside>'
@@ -222,7 +222,8 @@ const Journey=(()=>{
   document.body.append(dialog);dialog.showModal()
   const view=dialog.querySelector('canvas'),ctx=view.getContext('2d'),out=dialog.querySelector('output')
   const [exit,map,chart,dive,fish]=dialog.querySelectorAll('button')
-  let x=sites[from][0],y=sites[from][1]+92,tx=x,ty=y,u=0,v=0,angle=0,at=from,under=false
+  const islet=()=>under?-1:Isles.list.findIndex(r=>Math.hypot(x-r[1],y-r[2])<66)
+  let x=spot?.[0]??sites[from][0],y=spot?.[1]??sites[from][1]+92,tx=x,ty=y,u=0,v=0,angle=0,at=from,under=false
   let air=45,frame,last=performance.now(),notice='',until=0,target=-1,ended=false
   const held=new Set(),d=arch.journey
   const box=(a,b,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(Math.round(a),Math.round(b),w,h)}
@@ -240,7 +241,12 @@ const Journey=(()=>{
   }
   const clear=()=>{held.clear();tx=x;ty=y}
   window.addEventListener('blur',clear)
-  exit.onclick=()=>{end();open()}
+  // Leaving the water from the map puts the traveller back on the pier.
+  exit.onclick=()=>{
+   end()
+   if(!Harbor.active)return open()
+   Harbor.dock();toast('船靠岸了，歡迎回到回聲港。')
+  }
   dialog.oncancel=e=>{e.preventDefault();exit.click()}
   map.onclick=()=>{
    end()
@@ -282,6 +288,8 @@ const Journey=(()=>{
    tell(under?'向發光寶箱移動，靠近後打撈':'已回到船上')
   }
   chart.onclick=()=>{
+   const near=islet()
+   if(near>=0){const back=[Isles.list[near][1],Isles.list[near][2]+62];end();return Isles.visit(near,()=>sail(at,back))}
    if(under){
     if(dist(...treasure())>24)return tell('請靠近發光寶箱')
     if(arch.journey.relics&1<<at)return tell('此處已調查')
@@ -415,6 +423,13 @@ const Journey=(()=>{
      const a=sites[k][0]+ox,b=sites[k][1]+oy
      if(a>-102&&a<w+102&&b>-62&&b<h+65)art(a,b,k)
     }
+    ctx.font='bold 10px sans-serif';ctx.textAlign='center'
+    Isles.list.forEach(([name,m,n],k)=>{
+     const a=m+ox,b=n+oy
+     if(a<-50||a>w+50||b<-40||b>h+40)return
+     Isles.draw(box,oval,a,b,k,arch.isles.picks[k]>=0)
+     ctx.fillStyle='#fff1bf';ctx.fillText(name,a,b-38)
+    })
     const a=w/2,b=h/2
     oval(a,b+6,22,6,'#103455');oval(a,b+3,20,5,'#a95638')
     box(a-19,b-1,39,3,'#ffcf7a');box(a-1,b-30,2,29,'#6b4037')
@@ -445,17 +460,18 @@ const Journey=(()=>{
    }
    if(!under){
     box(w-109,42,108,58,'#0b3648df')
+    Isles.list.forEach(([,a,b],j)=>box(w-108+a/27,43+b/30,2,2,arch.isles.picks[j]>=0?'#fff1bf':'#ed8f6a'))
     sites.forEach(([a,b],j)=>oval(w-108+a/27,43+b/30,3,2,arch.journey.charted&1<<j?'#ffe385':'#75cdb7'))
     box(w-110+x/27,41+y/30,4,4,'#ff6041')
    }
-   const label=under?'打撈':arch.journey.charted&1<<at?'登岸':'測繪'
+   const close=islet(),label=close>=0?'登島':under?'打撈':arch.journey.charted&1<<at?'登岸':'測繪'
    if(chart.textContent!==label)chart.textContent=label
-   const caption=under&&dist(...treasure())<24&&!(arch.journey.relics&1<<at)?'可打撈 · '+titles[at]:ms<until?notice:Arch.islands[at]+(under?' · 氧 '+(arch.reef.limit?Math.ceil(air):'∞'):' · '+Math.round(dist(...sites[at]))+' m')
+   const caption=under&&dist(...treasure())<24&&!(arch.journey.relics&1<<at)?'可打撈 · '+titles[at]:ms<until?notice:close>=0?Isles.names[close]+' · 可登島':Arch.islands[at]+(under?' · 氧 '+(arch.reef.limit?Math.ceil(air):'∞'):' · '+Math.round(dist(...sites[at]))+' m')
    if(out.textContent!==caption)out.textContent=caption
   }
   tell('點海面或方向鍵移動，靠近島嶼測繪')
   frame=requestAnimationFrame(draw)
  }
- return {paint,start,valid,apply,cave,relay,open,sail,mine,unlocked,settings:()=>tailor()}
+ return {paint,sites,start,valid,apply,cave,relay,open,sail,mine,unlocked,settings:()=>tailor()}
 })()
 if(typeof module!=='undefined')module.exports=Journey

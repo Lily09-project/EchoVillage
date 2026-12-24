@@ -122,7 +122,6 @@ const Orchard=(()=>{
  function open(){
   const dlg=document.createElement('dialog')
   dlg.id='orchard';dlg.setAttribute('aria-label','玻璃溫室')
-  dlg.style.cssText='width:min(620px,97vw);max-height:94dvh;overflow:auto;background:#f9edcc;color:#224046;padding:10px;border:4px solid #375854;border-radius:14px;font:15px/1.6 sans-serif'
   dlg.onkeydown=e=>e.stopPropagation()
   dlg.onclose=()=>dlg.remove()
   let page=0,id=0,note=''
@@ -135,9 +134,7 @@ const Orchard=(()=>{
    }
    const row=()=>add(dlg,'div','','display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin:5px 0')
    function button(parent,label,fn){
-    const b=add(parent,'button',label,'font:bold 14px/1.35 sans-serif;padding:6px;min-height:42px;white-space:normal;color:#fff9dd;background:#295555;border:1px solid #153a39;border-radius:7px')
-    b.onfocus=()=>b.style.outline='3px solid #f09c31'
-    b.onblur=()=>b.style.outline=''
+    const b=add(parent,'button',label)
     b.onclick=fn;return b
    }
    function go(op,k,j){
@@ -149,7 +146,7 @@ const Orchard=(()=>{
    button(top,'返回',()=>dlg.close())
    const tabs=row()
    ;['田園','加工出貨','牧舍','移除植株'].forEach((t,i)=>{
-    button(tabs,(page===i?'◆ ':'')+t,()=>{page=i;note='';draw()})
+    button(tabs,t,()=>{page=i;note='';draw()}).setAttribute('aria-pressed',page===i)
    })
    add(dlg,'div',note,'color:#914124').setAttribute('role','status')
    if(page===2){
@@ -174,7 +171,7 @@ const Orchard=(()=>{
     return
    }
    if(!page){
-    const controls=row(),select=add(controls,'select','','flex:1;min-width:140px;min-height:44px;font:16px sans-serif')
+    const controls=row(),select=add(controls,'select','','flex:1;min-width:140px')
     for(const [title,lo,hi] of [['蔬菜與穀物',0,44],['果樹',44,64],['花卉',64,114]]){
      const group=add(select,'optgroup','');group.label=title
      for(let i=lo;i<hi;i++){
@@ -187,7 +184,7 @@ const Orchard=(()=>{
     if(!f.irrigated)button(controls,'自動灌溉 80',()=>go('irrigate'))
     add(dlg,'div','點空格播種，回紅屋過夜。'+(f.irrigated?'已安裝自動灌溉。':'播種附水，每日澆水保特級，缺水停長。')+'果樹可重複採收。')
    }else add(dlg,'b','點選植株後確認移除，不退還種子費。')
-   const grid=add(dlg,'div','','display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:6px 0')
+   const grid=add(dlg,'div','','display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0')
    f.plots.forEach((p,k)=>{
     const n=p?left(f,p,d):0,wet=f.irrigated||p&&p[1]===d
     const b=button(grid,p?names[p[0]]:page===3?'':'＋',()=>{
@@ -195,7 +192,7 @@ const Orchard=(()=>{
      if(p&&n&&wet){note='今日已澆水，還需 '+n+' 晚。';draw();return}
      go(!p?'plant':n?'water':'harvest',k,id)
     })
-    b.style.cssText+=';min-width:0;padding:2px;font-size:12px;background:'+(p&&!n?'#914124':p&&!wet?'#754c36':'#285456')
+    b.dataset.plot=!p?'empty':!n?'ripe':wet?'wet':'dry'
     sprite(b,p,n)
     b.disabled=page===3&&!p
     add(b,'div',!p?'空地':page===3?'移除':!n?'採收':wet?n+' 晚':'澆水')
