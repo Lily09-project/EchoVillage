@@ -109,7 +109,7 @@ function beacon(x,y){
  for(let i=0;i<11;i++)box(x-i-2,y-68+i,5+i*2,1,i<8?'#df493b':ink)
  box(x,y-76,1,10,wood);box(x+1,y-76,9,5,'#ff6b45')
 }
-function person(x,y,i,step,time=0){
+function person(x,y,i,step,time=0,dx=0,dy=1){
  const style=i===3?Home.look(arch.home.colors):null
  const coat=i===3&&arch.journey.coat?Journey.paint[arch.journey.coat]:i===3&&arch.reef.dress>=0?Reef.palette[arch.reef.dress%10]:style?.coat??['#ec6b49','#437fa7','#99539a','#128a83'][i],hair=style?.hair??['#9f4734','#494660','#753c32','#543341'][i]
  shadow(x,y,8)
@@ -118,7 +118,8 @@ function person(x,y,i,step,time=0){
  box(x-6,y-11,13,9,ink);box(x-5,y-11,11,7,coat)
  box(x-4,y-10,2,6,cream);box(x+4,y-7,2,3,'#ffbe85')
  box(x-7,y-20,15,11,ink);box(x-5,y-17,11,8,style?.skin??'#ffcc93')
- for(let k of [-3,2])box(x+k,y-14,2,(time+i*.9)%4<.14?1:3,ink)
+ if(dy<0)box(x-5,y-17,11,8,hair)
+ else for(let k of [-3,2])box(x+k+dx*2,y-14,2,(time+i*.9)%4<.14?1:3,ink)
  box(x-6,y-20,13,4,hair);box(x-5,y-22,10,3,hair);box(x-6,y-18,2,6,hair)
  box(x-2,y-18,4,3,hair);box(x+5,y-19,2,6,hair)
  if(i===3){

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>回聲港地圖編輯器</title>
+<style>
+body{background:#123441;color:#fff6d8;margin:0 auto;width:min(94%,1024px);font:16px/1.6 system-ui}
+main{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:24px}
+canvas{width:100%;image-rendering:pixelated;cursor:crosshair;outline:2px solid #b7f0d3}
+aside{display:grid;gap:12px;align-content:start}
+select,button,input{font:inherit;padding:9px;border:0;border-radius:6px;color:#112e39;background:#fff1cc;width:100%;box-sizing:border-box}
+button{cursor:pointer;background:#ffcc73;font-weight:bold}
+button:disabled{opacity:.5}
+output{white-space:pre-wrap}
+@media(max-width:660px){main{grid-template-columns:1fr}}
+</style>
+<h1>回聲港地圖編輯器</h1>
+<main>
+<canvas width="256" height="256" aria-label="回聲港 256 格地圖"></canvas>
+<aside>
+<label>選擇地點<select></select></label>
+<label>橫座標<input type="number" min="0" max="255"></label>
+<label>縱座標<input type="number" min="0" max="255"></label>
+<button id="place">移動入口</button>
+<button id="undo" disabled>復原</button>
+<button id="save">下載配置 JSON</button>
+<label>讀入配置<input type="file" accept=".json"></label>
+<output aria-live="polite">選好地點後，點擊地圖可移動入口。紅點為選取位置，黃色為原始建築。</output>
+</aside></main>
+<script src="../Tide/rules.js"></script>
+<script src="../Tide/fields.js"></script>
+<script src="../Tide/tales.js"></script>
+<script src="../Tide/reef.js"></script>
+<script src="../Tide/almanac.js"></script>
+<script src="../Tide/story.js"></script>
+<script src="../Tide/fair.js"></script>
+<script src="../Tide/gallery.js"></script>
+<script src="../Tide/galley.js"></script>
+<script src="../Tide/kin.js"></script>
+<script src="../Tide/orchard.js"></script>
+<script src="../Tide/estate.js"></script>
+<script src="../Tide/journey.js"></script>
+<script src="../Tide/village.js"></script>
+<script src="../Tide/arch.js"></script>
+<script src="../Tide/home.js"></script>
+<script src="../Tide/world.js"></script>
+<script src="../Tide/harbor.js"></script>
+<script src="harbor-layout.js"></script>
+<script>
+const map=document.querySelector('canvas'),ctx=map.getContext('2d')
+const menu=document.querySelector('select'),output=document.querySelector('output')
+const [x,y,file]=document.querySelectorAll('input')
+const undo=document.querySelector('#undo')
+const historyStack=[]
+let layout=HarborLayout.start(Harbor)
+for(const [name] of layout)menu.add(new Option(name))
+function draw(){
+ for(let j=0;j<256;j++)for(let i=0;i<256;i++){
+  ctx.fillStyle=Harbor.walk(i,j)?'#87bc73':'#2c8095'
+  ctx.fillRect(i,j,1,1)
+ }
+ for(const [,a,b] of Harbor.places){
+  ctx.fillStyle='#ffe198'
+  ctx.fillRect(a-2,b-4,5,4)
+ }
+ for(const [i,[,a,b]] of layout.entries()){
+  ctx.fillStyle=i===menu.selectedIndex?'#c83c36':'#183648'
+  ctx.fillRect(a-2,b-4,5,5)
+ }
+ const [,a,b]=layout[menu.selectedIndex]
+ x.value=a;y.value=b
+ undo.disabled=!historyStack.length
+}
+function update(next){
+ const error=HarborLayout.error(Harbor,next)
+ if(error){output.textContent=error;draw();return}
+ historyStack.push(layout)
+ layout=next
+ output.textContent='配置已更新。匯出後請執行離線路徑檢查。'
+ draw()
+}
+function move(a,b){
+ const next=structuredClone(layout)
+ next[menu.selectedIndex]=[menu.value,a,b]
+ update(next)
+}
+menu.onchange=draw
+map.onclick=e=>{
+ const r=map.getBoundingClientRect()
+ move(Math.floor((e.clientX-r.left)*256/r.width),Math.floor((e.clientY-r.top)*256/r.height))
+}
+document.querySelector('#place').onclick=()=>move(x.valueAsNumber,y.valueAsNumber)
+undo.onclick=()=>{layout=historyStack.pop();output.textContent='已復原';draw()}
+file.onchange=async()=>{
+ const f=file.files[0]
+ if(!f)return
+ try{
+  if(f.size>16384)throw Error()
+  update(JSON.parse(await f.text()))
+ }catch{output.textContent='無法讀取配置，請檢查檔案格式與大小。'}
+ file.value=''
+}
+document.querySelector('#save').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(layout,null,2)],{type:'application/json'}))
+ a.download='harbor-layout.json';a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+draw()
+</script>
+</html>

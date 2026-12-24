@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict')
 const S=require('./story'),A=require('./arch'),T=require('./rules'),H=require('./home'),V=require('./village')
 test('story evidence gates, all twelve home ports and permanent ending',()=>{
- const arch=A.start(H),base=T.start(),save={version:7,arch,base,rev:0}
+ const arch=A.start(H),base=T.start(),save={version:8,arch,base,rev:0}
  const read=()=>A.read(JSON.stringify(save),T,H)
  arch.story=S.next(arch,base)
  assert.equal(S.next(arch,base),null)

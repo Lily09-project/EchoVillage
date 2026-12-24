@@ -3,9 +3,44 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 import sys, json
 out=Path(sys.argv[1])
-sizes=[(320,568),(360,800),(390,844),(430,932),(844,390),(768,1024),(1024,768),
+sizes=[(375,667),(412,915),(1280,800),(320,568),(360,800),(390,844),(430,932),(844,390),(768,1024),(1024,768),
        (1366,768),(1920,1080),(2560,1440),(3840,2160),(3440,1440)]
 url=(Path(__file__).resolve().parents[1]/'Tide/回聲村_潮燈祭.html').as_uri()
+def walk_cave(page, goals, avoid_seal=False):
+ grid=page.locator('.cave button')
+ slots=grid.evaluate_all("bs=>bs.map(b=>b.disabled?null:b.textContent)")
+ assert len(slots)==135
+ pos=slots.index('●')
+ for goal in goals:
+  to=slots.index(goal)
+  paths={pos:[]}
+  queue=[pos]
+  for n in queue:
+   for step in [-1,1,-15,15]:
+    m=n+step
+    if not 0<=m<135 or slots[m] is None or m in paths:continue
+    if avoid_seal and slots[m]=='◆':continue
+    paths[m]=paths[n]+[m]
+    queue.append(m)
+  for m in paths[to]:grid.nth(m).click(timeout=2500)
+  pos=to
+
+def solve_relay(page):
+ assert '初代郵局' in page.inner_text('#title')
+ def hit(name):
+  page.locator('#choices button').filter(has_text=name).click(timeout=2500)
+ hit('接通升降梯')
+ assert '未對齊' in page.inner_text('#body')
+ assert page.evaluate('arch.journey.floor===199&&arch.journey.ore===594')
+ target=page.inner_text('#body').split('壁畫　')[-1].splitlines()[0].split()
+ assert len(target)==3
+ for side,glyph in zip('左中右',target):
+  name='轉動'+side+'鼓'
+  for _ in range(2):
+   if glyph in page.locator('#choices button').filter(has_text=name).inner_text():break
+   hit(name)
+ hit('接通升降梯')
+
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel='msedge')
  errors=[]
@@ -39,6 +74,29 @@ with sync_playwright() as pw:
    move(.04)
    return Math.abs(walk-3.8)<.001&&Math.abs(sprint-6.2)<.001&&p.x===x&&!keys.size
   }""")
+  p.tap('#district')
+  p.locator('#harbor output').filter(has_text='回聲港').wait_for()
+  if w in (390,1366):
+   p.screenshot(path=out/f'harbor8-{w}.png')
+   if w==390:
+    btn('導覽');btn('小禾 · 市集')
+    btn('拜訪小禾 · 市集')
+    assert '小禾' in p.inner_text('#title')
+    close();p.tap('#district')
+   if w==1366:
+    radar=p.locator('#harbor .radar')
+    rect=radar.bounding_box()
+    radar.tap(position={'x':rect['width']*89/256,'y':rect['height']*130/256})
+    p.get_by_role('button',name='進入農園',exact=True).wait_for()
+    btn('導覽');btn('港口碼頭')
+    p.get_by_role('button',name='進入港口碼頭',exact=True).wait_for(timeout=15000)
+    p.screenshot(path=out/'pier8.png')
+   btn('導覽');btn('港灣驛站')
+   p.get_by_role('button',name='進入港灣驛站',exact=True).tap(timeout=15000)
+   assert p.locator('#harbor').count()==0 and p.locator('#shade').is_visible()
+   close()
+  else:
+   btn('離開')
   p.tap('#journey');choose('揚帆出海')
   p.wait_for_selector('#ocean')
   if w in (390,1366):
@@ -94,21 +152,7 @@ with sync_playwright() as pw:
    p.tap('#journey');choose('礦坑')
    p.screenshot(path=out/f'mine7-{w}.png')
    # Solve using the rendered buttons only.
-   grid=p.locator('.cave button')
-   slots=grid.evaluate_all("bs=>bs.map(b=>b.disabled?null:b.textContent)")
-   pos=slots.index('●')
-   for goal in ['1','2','3','▣']:
-    to=slots.index(goal)
-    paths={pos:[]}
-    queue=[pos]
-    for n in queue:
-     for step in [-1,1,-15,15]:
-      m=n+step
-      if 0<=m<135 and slots[m]!=None and m not in paths:
-       paths[m]=paths[n]+[m]
-       queue.append(m)
-    for m in paths[to]:grid.nth(m).tap()
-    pos=to
+   walk_cave(p,'123▣')
    assert p.evaluate('arch.journey.ore===3&&arch.journey.floor===1')
    choose('築屋工房')
    p.locator('.estate select').select_option('9')
@@ -127,8 +171,45 @@ with sync_playwright() as pw:
    p.click('#menu');choose('存檔管理');choose('每日備份');choose('第 1 天')
    assert '預覽' in p.inner_text('#title')
    close()
+   if w==1366:
+    # Start from a valid late-game fixture with one sail upgrade.
+    assert p.evaluate('()=>{Object.assign(arch.journey,{floor:100,ore:297});return commitVoyage()}')
+    p.tap('#journey');choose('礦坑')
+    walk_cave(p,'◆123▣')
+    assert p.evaluate('arch.journey.floor===101&&arch.journey.ore===300')
+    choose('礦坑')
+    walk_cave(p,'123▣',avoid_seal=True)
+    assert p.evaluate('arch.journey.floor===101&&arch.journey.ore===300')
+    walk_cave(p,'◆')
+    # Lift was hidden underneath the player until the first move away.
+    walk_cave(p,'▣')
+    assert p.evaluate('arch.journey.floor===102&&arch.journey.ore===303')
+    close()
+    assert p.evaluate('()=>{Object.assign(arch.journey,{floor:199,ore:594});return commitVoyage()}')
    p.evaluate("""()=>{const original=Storage.prototype.setItem
     Storage.prototype.setItem=function(k,v){if(k==='echo.tide.1')throw Error('quota');return original.call(this,k,v)}}""")
+   if w==1366:
+    p.tap('#journey');choose('礦坑')
+    walk_cave(p,'◆123▣')
+    solve_relay(p)
+    assert '保存失敗' in p.inner_text('#body')
+    assert p.evaluate('arch.journey.floor===199&&arch.journey.ore===594')
+    p.reload()
+    p.tap('#journey');choose('礦坑')
+    walk_cave(p,'◆123▣')
+    solve_relay(p)
+    choose('礦坑')
+    assert '兩百層礦脈已修復' in p.inner_text('#body')
+    p.reload()
+    assert p.evaluate('arch.journey.floor===200&&arch.journey.ore===597')
+    p.tap('#journey');choose('地層拓本')
+    assert '10/10' in p.inner_text('#title')
+    choose('B200')
+    assert '船桅' in p.inner_text('#body')
+    print('B101, B102 locked lift, B200 quota rollback and reload PASS')
+    assert not errors,errors
+    p.close()
+    continue
    p.tap('#journey');choose('旅人衣櫥');choose('外套')
    assert p.evaluate("arch.journey.coat===0")
    assert '無法保存' in p.inner_text('#body')
@@ -138,4 +219,4 @@ with sync_playwright() as pw:
   print(w,h,'ok',flush=True)
   p.close()
  b.close()
- print('12 種畫面入口與航行、雙尺寸測繪打撈、礦坑改帆、商店、每日備份及儲存失敗回復通過')
+ print('15 種畫面入口與航行、雙尺寸測繪打撈、礦坑改帆、商店、每日備份及儲存失敗回復通過')

@@ -44,6 +44,16 @@ def run(label,args,cwd=COPY,seconds=180,fail=False,env=None):
         r=sp.run(args,cwd=cwd,env=env or ENV,stdout=f,stderr=sp.STDOUT,timeout=seconds)
     need((r.returncode!=0)==fail,f'{label} exit={r.returncode}')
     return log.read_text(encoding='utf8',errors='replace')
+def endurance():
+    hours=8
+    run('endurance',[sys.executable,'quality/voyage_profile.py',str(OUT),'--hours',str(hours)],seconds=hours*3600+600)
+    metrics=read(OUT/'profile.json')
+    expected=read(OUT/'inputs.json')['Tide/回聲村_潮燈祭.html']
+    need(metrics['sha256']==expected,'離線版本與快照不同')
+    need(metrics['elapsed_seconds']>=hours*3600 and not metrics['errors'],'耐久時間不足或發生錯誤')
+    need(metrics['two_archives'] and metrics['downgrade_locked'],'舊版原檔或覆寫保護失敗')
+    return f"{metrics['elapsed_seconds']:.1f} 秒，存檔 P95 {metrics['v8']['p95']:.2f} ms，航行 {metrics['normal']['fps']:.2f} FPS，省電 {metrics['low']['fps']:.2f} FPS"
+
 def gate(label,fn):
     t=time.monotonic()
     try:
@@ -95,7 +105,12 @@ def visual():
     run('matrix',['pwsh','-NoProfile','-File','tools/run_visual_qa_matrix.ps1','-GodotExecutable',ENV['GODOT_EXECUTABLE'],'-OutputRoot',str(OUT/'matrix')],seconds=820)
     data=read(OUT/'matrix/matrix-report.json')
     need(data['capture_count']==19 and len(data['resolutions'])==4,'expected 76 PNG')
-    return '19 個情境 × 4 種解析度'
+    for folder in (OUT/'matrix').iterdir():
+        if folder.is_dir():
+            images=list(folder.glob('*.png'))
+            need(len(images)==19 and len({hashlib.sha256(f.read_bytes()).digest() for f in images})==19,
+                 'missing or duplicate frames in '+folder.name)
+    return '19 個不同情境 × 4 種解析度'
 def rules():
     log=run('rules',['node','--test','--experimental-test-coverage','--test-coverage-include=Tide/rules.js',
                      '--test-coverage-lines=100','--test-coverage-branches=95','--test-coverage-functions=100',
@@ -110,7 +125,7 @@ def recovery():
     return f'隔離中斷、毀損副本、還原、撤銷與郵戳核對，還原 {elapsed[1]} ms'
 
 def expansion():
-    log=run('expansion',['node','--test','Tide/arch.test.cjs','Tide/fields.test.cjs','Tide/tales.test.cjs','Tide/reef.test.cjs','Tide/almanac.test.cjs','Tide/village.test.cjs','Tide/journey.test.cjs','Tide/estate.test.cjs','Tide/orchard.test.cjs','Tide/kin.test.cjs','Tide/galley.test.cjs','Tide/gallery.test.cjs','Tide/fair.test.cjs','Tide/story.test.cjs','Tide/home.test.cjs','Tide/world.test.cjs','server/harbor.test.cjs'],env={**ENV,'HARBOR_LOAD':'yes'})
+    log=run('expansion',['node','--test','Tide/harbor.test.cjs','Tide/arch.test.cjs','Tide/fields.test.cjs','Tide/tales.test.cjs','Tide/reef.test.cjs','Tide/almanac.test.cjs','Tide/village.test.cjs','Tide/journey.test.cjs','Tide/estate.test.cjs','Tide/orchard.test.cjs','Tide/kin.test.cjs','Tide/galley.test.cjs','Tide/gallery.test.cjs','Tide/fair.test.cjs','Tide/story.test.cjs','Tide/home.test.cjs','Tide/world.test.cjs','server/harbor.test.cjs'],env={**ENV,'HARBOR_LOAD':'yes'})
     result=re.search(r'pass (\d+)',log)
     need(result and int(result[1])>0,'no expansion tests')
     loads=[json.loads(line.split('LOAD_RESULT ',1)[1]) for line in log.splitlines() if 'LOAD_RESULT ' in line]
@@ -200,18 +215,25 @@ def main():
         gate('visual',visual)
         gate('portable',portable)
         gate('web',web)
+    gate('harbor-atlas',lambda:run('harbor-atlas',[sys.executable,'tools/harbor_atlas.py',str(OUT)]).strip())
+    gate('harbor-editor',lambda:run('harbor-editor',[sys.executable,'quality/harbor_editor.py',str(OUT)]).strip())
+    gate('harbor-engines',lambda:run('harbor-engines',[sys.executable,'quality/harbor_engines.py',str(OUT)]).strip().replace('\n',' / '))
     gate('frontier',lambda:run('frontier',[sys.executable,'quality/frontier.py',str(OUT)]).strip().splitlines()[-1])
+    gate('mine-run',lambda:run('mine-run',[sys.executable,'quality/mine_run.py',str(OUT)],seconds=420).strip().splitlines()[-1])
     gate('life',lambda:run('life',[sys.executable,'quality/life.py',str(OUT)]).strip().splitlines()[-1])
     gate('browser',browser)
     gate('journey',lambda:run('journey',[sys.executable,'quality/archipelago.py',str(OUT)]).strip())
     if '--web-only' not in sys.argv:
         gate('odyssey',lambda:run('odyssey',[sys.executable,'quality/odyssey.py',str(OUT)],seconds=420).strip().splitlines()[-1])
     gate('year',lambda:run('year',[sys.executable,'quality/year.py',str(OUT)],seconds=420).strip().splitlines()[-1])
+    gate('decade',lambda:run('decade',[sys.executable,'quality/decade.py',str(OUT)],seconds=420).strip())
     gate('transfer',lambda:run('transfer',[sys.executable,'quality/transfer.py'],seconds=300).strip().splitlines()[-1])
     gate('rooms',lambda:run('rooms',[sys.executable,'server/smoke.py']).strip().splitlines()[-1])
     gate('play',lambda:screens(False))
     gate('plan',lambda:screens(True))
     gate('audit',security)
+    if '--endurance' in sys.argv:
+        gate('endurance',endurance)
 if __name__=='__main__':
     main()
     failed=any(row[1]!='通過' for row in rows)

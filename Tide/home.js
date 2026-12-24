@@ -368,6 +368,6 @@ const Home=(()=>{
   }
   draw()
  }
- return {start,valid,validLayout,act,price,ask,items,rank,look,snapshot,open:()=>open(),visit}
+ return {start,valid,validLayout,act,price,ask,items,rank,look,snapshot,scene,open:()=>open(),visit}
 })()
 if(typeof module!=='undefined')module.exports=Home

@@ -286,12 +286,13 @@ const webLinks=published?[['經典版',()=>location.assign('./classic/')],['旅�
  const link=document.createElement('a');link.href='./index.html';link.download='回聲村_潮燈祭.html';link.click()
 }]]:[]
 $('journey').onclick=()=>Journey.open()
+$('district').onclick=Harbor.open
 $('shop').onclick=Village.open
 $('life').onclick=Almanac.open
 $('trail').onclick=()=>Almanac.walk(0)
 $('book').onclick=$('goal').onclick=journal
 $('sail').onclick=voyage
-$('menu').onclick=()=>panel('回聲村 ・ 群島來信 7.0',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[['群島來信',Letters.hub],['存檔管理',()=>slots()],['操作手札',journal],...webLinks,['重新遊玩',restart]])
+$('menu').onclick=()=>panel('回聲村 ・ 群島來信 8.0 開發版',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[['群島來信',Letters.hub],['存檔管理',()=>slots()],['操作手札',journal],...webLinks,['重新遊玩',restart]])
 $('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'♫ 開':'♫ 關';chime()}
 c.canvas.onpointerdown=e=>{
  const r=c.canvas.getBoundingClientRect(),pos=[(e.clientX-r.left)*480/r.width,(e.clientY-r.top)*270/r.height]
@@ -314,6 +315,7 @@ window.onkeydown=e=>{
   else if(k==='e'||k===' '){e.preventDefault();($('choices').contains(document.activeElement)?document.activeElement:$('choices').firstChild).click()}
   return
  }
+ if(k==='h')return Harbor.open()
  if(k==='g')Journey.open()
  if(k==='l')Almanac.open()
  if(k==='m')Letters.hub()

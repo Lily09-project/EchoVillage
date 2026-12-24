@@ -92,6 +92,7 @@ article[data-mode=chart] p{font-size:clamp(15px,1.2cqw,18px);margin:4px 0}
 @media(orientation:landscape) and (max-height:500px){#letterbox{font-size:12px;top:16%}#chartView svg{max-height:64dvh}}
 #portrait{position:static;float:left;width:clamp(60px,7cqw,104px);height:auto;margin:0 14px 6px 0;background:#7bcacd;border:3px solid #523b3e;border-radius:14px}
 #choices{clear:both}
+canvas.slotPreview{position:static;display:block;width:96px;height:auto;max-width:100%;aspect-ratio:auto;margin:4px auto;border:2px solid #302d42;border-radius:4px;pointer-events:none}
 @media(orientation:landscape){header nav{gap:.42cqw}#letterbox{top:15%}}
 #quick{position:absolute;right:1.7%;bottom:13%;display:flex;flex-direction:column;gap:.4cqw;align-items:end}
 #quick button{background:#12655f;border:2px solid #153848;color:#fff2bf;box-shadow:inset 0 0 0 1px #fff4c879,0 3px #113c4f88}
@@ -167,6 +168,24 @@ main{background:radial-gradient(ellipse at top,#205764,#092939 75%)}
 }
 .estate strong{color:#653c2d}
 #roam .service{position:absolute;right:16px;bottom:76px}
+#harbor{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;touch-action:none;background:#217e9c;color:#fff5d7}
+#harbor canvas{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
+ #harbor span{position:absolute;transform:translateX(-50%);padding:3px 8px;border-radius:6px;font:bold clamp(13px,1.3vw,19px) system-ui;background:#123948ec;white-space:nowrap;pointer-events:none}
+#harbor nav{position:absolute;top:12px;left:12px;right:12px;justify-content:space-between}
+#harbor button,#harbor output{font:bold clamp(14px,1.3vw,19px)/1.4 system-ui;border:2px solid #ffe3a2;border-radius:11px;min-height:44px;padding:10px;background:#143c48ed}
+#harbor button:hover,#harbor button:focus-visible,#harbor .use{background:#ffda86;color:#503326}
+#harbor .radar{inset:72px 16px auto auto;width:clamp(78px,16vmin,150px);height:auto;aspect-ratio:1;border:2px solid #fff2ba;border-radius:12px;cursor:pointer;box-shadow:0 3px #0a324a66}
+#harbor.left .pad{right:16px;left:auto}
+#harbor.left .use{left:16px;right:auto}
+#harbor:has(section:not([hidden])) .radar{display:none}
+@media(max-height:350px){#harbor .radar{width:60px;top:62px}}
+#harbor .pad{position:absolute;bottom:16px;left:16px;display:grid;place-items:center;width:96px;height:96px;touch-action:none;border:2px solid #ffedbb;background:#103b4a88;border-radius:50%}
+#harbor .pad i{width:34px;height:34px;background:#ffe6a4;border-radius:50%;box-shadow:0 3px #82533d}
+#harbor:has(section:not([hidden])) .pad{display:none}
+#harbor .use{position:absolute;bottom:18px;right:16px}
+#harbor section:not([hidden]){position:absolute;inset:70px 4% 74px;max-width:580px;margin:auto;height:fit-content;max-height:calc(100dvh - 144px);overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;background:#133849ee;border-radius:16px;padding:10px;touch-action:pan-y}
+#launch #district{background:#166c62}
+@media(orientation:portrait){#launch #journey{flex:1}#launch button{padding-inline:6px;font-size:clamp(12px,3.7vw,17px)}}
 </style>
 <main>
 <canvas width="480" height="270" aria-label="回聲村海島"></canvas>
@@ -176,7 +195,7 @@ main{background:radial-gradient(ellipse at top,#205764,#092939 75%)}
 <nav><button id="atlas">✉ 群島</button><button id="sail">⚓ 出航</button><button id="sound" aria-label="音效開關">♫ 開</button><button id="book">手札</button><button id="menu">選單</button></nav>
 </header>
 <button id="letterbox" aria-label="打開港口郵袋">✉ <span id="envelope">霧笛礁來信</span></button>
-<aside id="launch"><button id="journey">⚓ 群島航記</button><button id="shop">商街</button></aside>
+<aside id="launch"><button id="journey">⚓ 群島航記</button><button id="district">逛回聲港</button><button id="shop">商街</button></aside>
 <aside id="quick"><button id="life">✦ 島嶼生活</button><button id="trail">⌖ 漫遊</button><span id="sky"></span></aside>
 <footer><button id="goal"></button><div class="panel" id="bag"></div></footer>
 <div id="status" role="status" hidden></div>
@@ -186,5 +205,5 @@ main{background:radial-gradient(ellipse at top,#205764,#092939 75%)}
 <div id="chartView" hidden></div><div id="voyage" hidden></div><div id="fish" hidden><i></i></div><div id="choices"></div>
 </article></div>
 </main>
-<script src="rules.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="game.js"></script>
+<script src="rules.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="harbor.js"></script><script src="game.js"></script>
 </html>

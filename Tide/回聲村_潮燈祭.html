@@ -92,6 +92,7 @@ article[data-mode=chart] p{font-size:clamp(15px,1.2cqw,18px);margin:4px 0}
 @media(orientation:landscape) and (max-height:500px){#letterbox{font-size:12px;top:16%}#chartView svg{max-height:64dvh}}
 #portrait{position:static;float:left;width:clamp(60px,7cqw,104px);height:auto;margin:0 14px 6px 0;background:#7bcacd;border:3px solid #523b3e;border-radius:14px}
 #choices{clear:both}
+canvas.slotPreview{position:static;display:block;width:96px;height:auto;max-width:100%;aspect-ratio:auto;margin:4px auto;border:2px solid #302d42;border-radius:4px;pointer-events:none}
 @media(orientation:landscape){header nav{gap:.42cqw}#letterbox{top:15%}}
 #quick{position:absolute;right:1.7%;bottom:13%;display:flex;flex-direction:column;gap:.4cqw;align-items:end}
 #quick button{background:#12655f;border:2px solid #153848;color:#fff2bf;box-shadow:inset 0 0 0 1px #fff4c879,0 3px #113c4f88}
@@ -167,6 +168,24 @@ main{background:radial-gradient(ellipse at top,#205764,#092939 75%)}
 }
 .estate strong{color:#653c2d}
 #roam .service{position:absolute;right:16px;bottom:76px}
+#harbor{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;touch-action:none;background:#217e9c;color:#fff5d7}
+#harbor canvas{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
+ #harbor span{position:absolute;transform:translateX(-50%);padding:3px 8px;border-radius:6px;font:bold clamp(13px,1.3vw,19px) system-ui;background:#123948ec;white-space:nowrap;pointer-events:none}
+#harbor nav{position:absolute;top:12px;left:12px;right:12px;justify-content:space-between}
+#harbor button,#harbor output{font:bold clamp(14px,1.3vw,19px)/1.4 system-ui;border:2px solid #ffe3a2;border-radius:11px;min-height:44px;padding:10px;background:#143c48ed}
+#harbor button:hover,#harbor button:focus-visible,#harbor .use{background:#ffda86;color:#503326}
+#harbor .radar{inset:72px 16px auto auto;width:clamp(78px,16vmin,150px);height:auto;aspect-ratio:1;border:2px solid #fff2ba;border-radius:12px;cursor:pointer;box-shadow:0 3px #0a324a66}
+#harbor.left .pad{right:16px;left:auto}
+#harbor.left .use{left:16px;right:auto}
+#harbor:has(section:not([hidden])) .radar{display:none}
+@media(max-height:350px){#harbor .radar{width:60px;top:62px}}
+#harbor .pad{position:absolute;bottom:16px;left:16px;display:grid;place-items:center;width:96px;height:96px;touch-action:none;border:2px solid #ffedbb;background:#103b4a88;border-radius:50%}
+#harbor .pad i{width:34px;height:34px;background:#ffe6a4;border-radius:50%;box-shadow:0 3px #82533d}
+#harbor:has(section:not([hidden])) .pad{display:none}
+#harbor .use{position:absolute;bottom:18px;right:16px}
+#harbor section:not([hidden]){position:absolute;inset:70px 4% 74px;max-width:580px;margin:auto;height:fit-content;max-height:calc(100dvh - 144px);overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;background:#133849ee;border-radius:16px;padding:10px;touch-action:pan-y}
+#launch #district{background:#166c62}
+@media(orientation:portrait){#launch #journey{flex:1}#launch button{padding-inline:6px;font-size:clamp(12px,3.7vw,17px)}}
 </style>
 <main>
 <canvas width="480" height="270" aria-label="回聲村海島"></canvas>
@@ -176,7 +195,7 @@ main{background:radial-gradient(ellipse at top,#205764,#092939 75%)}
 <nav><button id="atlas">✉ 群島</button><button id="sail">⚓ 出航</button><button id="sound" aria-label="音效開關">♫ 開</button><button id="book">手札</button><button id="menu">選單</button></nav>
 </header>
 <button id="letterbox" aria-label="打開港口郵袋">✉ <span id="envelope">霧笛礁來信</span></button>
-<aside id="launch"><button id="journey">⚓ 群島航記</button><button id="shop">商街</button></aside>
+<aside id="launch"><button id="journey">⚓ 群島航記</button><button id="district">逛回聲港</button><button id="shop">商街</button></aside>
 <aside id="quick"><button id="life">✦ 島嶼生活</button><button id="trail">⌖ 漫遊</button><span id="sky"></span></aside>
 <footer><button id="goal"></button><div class="panel" id="bag"></div></footer>
 <div id="status" role="status" hidden></div>
@@ -393,7 +412,7 @@ function beacon(x,y){
  for(let i=0;i<11;i++)box(x-i-2,y-68+i,5+i*2,1,i<8?'#df493b':ink)
  box(x,y-76,1,10,wood);box(x+1,y-76,9,5,'#ff6b45')
 }
-function person(x,y,i,step,time=0){
+function person(x,y,i,step,time=0,dx=0,dy=1){
  const style=i===3?Home.look(arch.home.colors):null
  const coat=i===3&&arch.journey.coat?Journey.paint[arch.journey.coat]:i===3&&arch.reef.dress>=0?Reef.palette[arch.reef.dress%10]:style?.coat??['#ec6b49','#437fa7','#99539a','#128a83'][i],hair=style?.hair??['#9f4734','#494660','#753c32','#543341'][i]
  shadow(x,y,8)
@@ -402,7 +421,8 @@ function person(x,y,i,step,time=0){
  box(x-6,y-11,13,9,ink);box(x-5,y-11,11,7,coat)
  box(x-4,y-10,2,6,cream);box(x+4,y-7,2,3,'#ffbe85')
  box(x-7,y-20,15,11,ink);box(x-5,y-17,11,8,style?.skin??'#ffcc93')
- for(let k of [-3,2])box(x+k,y-14,2,(time+i*.9)%4<.14?1:3,ink)
+ if(dy<0)box(x-5,y-17,11,8,hair)
+ else for(let k of [-3,2])box(x+k+dx*2,y-14,2,(time+i*.9)%4<.14?1:3,ink)
  box(x-6,y-20,13,4,hair);box(x-5,y-22,10,3,hair);box(x-6,y-18,2,6,hair)
  box(x-2,y-18,4,3,hair);box(x+5,y-19,2,6,hair)
  if(i===3){
@@ -2937,7 +2957,7 @@ const Journey=(()=>{
  const bits=n=>n.toString(2).split('1').length-1
  function valid(d,day=1e9){
   return !!d&&Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k))&&
-   int(d.floor,100)&&int(d.ore,d.floor*3)&&int(d.fish,1e9)&&int(d.lastCast,day)&&int(d.today,6)&&d.today<=d.fish&&
+   int(d.floor,200)&&int(d.ore,d.floor*3)&&int(d.fish,1e9)&&int(d.lastCast,day)&&int(d.today,6)&&d.today<=d.fish&&
    Boolean(d.lastCast)===Boolean(d.today)&&d.fish<=Math.max(0,d.lastCast-1)*6+d.today&&int(d.sails,4)&&
    d.ore+3*d.sails*(d.sails+1)/2===3*d.floor&&int(d.charted,4095)&&int(d.relics,4095)&&
    !(d.relics&~d.charted)&&Array.isArray(d.log)&&d.log.length===bits(d.relics)&&
@@ -3027,15 +3047,15 @@ const Journey=(()=>{
   panel('群島航記　·　'+d.name,(msg||'迎風航行，靠近島嶼測繪。下潛尋寶，或到礦坑挖取改帆用的晶石。')+
    '\n航圖 '+bits(d.charted)+'/12　漁獲 '+d.fish+'　晶石 '+d.ore+'　船帆 '+d.sails+'/4'+
    ((s.day-1)%112+1===d.birthday?'\n今天是你的生日，生日快樂！':''),[
-    ['揚帆出海',()=>sail(Math.max(0,arch.story.port))],['五卷島信 · '+arch.story.page+'/30',Story.open],['礦坑 · '+d.floor+'/100',()=>mine()],
-    ['燈下航記',book],['旅人衣櫥',()=>tailor()],
+    ['揚帆出海',()=>sail(Math.max(0,arch.story.port))],['五卷島信 · '+arch.story.page+'/30',Story.open],['礦坑 · '+d.floor+'/200',()=>mine()],
+    ['燈下航記',book],['地層拓本',archive],['旅人衣櫥',()=>tailor()],
     ...(d.sails<4?[['改帆 · '+(d.sails+1)*3+' 晶石',()=>open(transact('rig')?'迎風速度提高了。':'晶石不足或無法保存。')]]:[]),
     ['群島鄰居',Kin.open],['果園與牧場',Orchard.open],['雙園食堂',()=>Galley.open()],['群島博物館',Gallery.open],['築屋工房',Estate.open],['節慶遊藝',Fair.open],['港邊商會',Village.open],['農園與別館',Fields.open],['回聲港漫遊',()=>Almanac.walk(0)]])
   $('shade').querySelector('article').dataset.mode='life'
  }
  // Each mine has a guaranteed winding path, a branch and three ordered crystals.
  function cave(level){
-  if(!int(level-1,99))return null
+  if(!int(level-1,199))return null
   const cells=new Set(),gems=[]
   let y=4,seed=level*197
   const pick=()=>{seed=seed*16807%2147483647;return seed%7+1}
@@ -3052,34 +3072,85 @@ const Journey=(()=>{
    const ys=[...cells].filter(n=>n%15===x).map(n=>Math.floor(n/15))
    for(let j=Math.min(...ys);j<=Math.max(...ys);j++)cells.add(j*15+x)
   }
-  return {cells,gems}
+  const switches=[...cells].filter(n=>!gems.includes(n)&&n!==61&&n!==73)
+  const seal=level>100?switches[level%switches.length]:null
+  return {cells,gems,seal}
+ }
+ function unlocked(level,taken,activated){
+  return taken===3&&(level<=100||activated)
+ }
+ // Every twentieth lift is a buried relay. Its three stone drums restore a route.
+ const strata=[
+  ['潮汐石','淹水的候船室','石椅下藏著渡船時刻表。最早一班往山裡開。'],
+  ['蜜蠟晶','松根庫房','樹根裹住了郵袋，封口的蠟上還能看見一片松針。'],
+  ['紫雲母','聽風井','井口的長管把島上的風聲送到這裡，礦工靠它辨認風暴。'],
+  ['海螢砂','無窗學堂','黑板上畫著星座。孩子們把會發光的砂粒嵌進北斗。'],
+  ['沉鐘銅','水下鐘房','鐘壁內刻著一句話，聽到第三響，就跟著郵差走。'],
+  ['冰紋銀','雪線診所','一排玻璃瓶裡封著雪水。藥架後方的地圖上多了一條隧道。'],
+  ['孔雀岩','雙橋市集','兩座吊橋之間掛著秤盤，從前居民用它往返傳送食物。'],
+  ['琥珀金','避難燈室','斷電那晚，每戶都捐了一滴燈油。牆上還留著一百道刻痕。'],
+  ['星屑鐵','倒影觀測臺','水面映出十一盞星燈。第十二盞的燈座留給最後一班船。'],
+  ['晨曦晶','初代郵局','最後那艘船沒有失蹤。它把全村人送到山下，船桅成了今天的燈塔。']
+ ]
+ function relay(level){
+  if(!int(level,200)||!level||level%20)return null
+  const n=level/20-1
+  const [stone,room,note]=strata[n]
+  const target=[n%3,Math.floor(n/3)%3,(n*2+Math.floor(n/3)+Math.floor(n/9)+1)%3]
+  const drums=target.map((v,i)=>(v+1+(n+i)%2)%3)
+  return {stone,room,note,target,drums}
+ }
+ function archive(){
+  const count=Math.floor(arch.journey.floor/20)
+  panel('地層拓本　'+count+'/10','每二十層有一處地下遺跡。接通石鼓後留下礦脈和壁文的拓本。',[
+   ...strata.slice(0,count).map(([stone,room,note],i)=>['B'+(i+1)*20+'　'+stone,()=>panel(room,note,[['翻閱拓本',archive]])]),
+   ['返回航記',()=>open()]])
+ }
+ function restoreRelay(site,finish){
+  const glyphs=['山','月','潮']
+  const label=xs=>xs.map(i=>glyphs[i]).join('　')
+  function draw(warning=''){
+   panel(site.room+'　·　'+site.stone+'礦脈','沿著壁畫依序對齊三面石鼓。每轉一格按山、月、潮循環。\n壁畫　'+label(site.target)+'\n石鼓　'+label(site.drums)+warning,[
+    ...site.drums.map((v,i)=>['轉動'+['左','中','右'][i]+'鼓　'+glyphs[v],()=>{
+     site.drums[i]=(v+1)%3
+     chime([262,330,392].slice(i,i+1))
+     draw()
+    }]),
+    ['接通升降梯',()=>site.drums.every((v,i)=>v===site.target[i])?finish():draw('\n仍有石鼓未對齊。')],
+    ['安全撤離',()=>open()]])
+  }
+  draw()
  }
  function mine(msg=''){
   const level=arch.journey.floor+1
-  if(level>100)return open('百層礦脈已修復，山神在洞口留下了一盞長明燈。')
-  const {cells,gems}=cave(level)
-  let pos=61,taken=0
-  panel('晶燈坑道　B'+level,'從左向右依序點亮三顆水晶，再走到金色升降梯。點相鄰格或用方向鍵。'+msg,[['安全撤離',open]],'')
+  if(level>200)return open('兩百層礦脈已修復，山神在洞口留下了一盞長明燈。')
+  const {cells,gems,seal}=cave(level),site=relay(level)
+  let pos=61,taken=0,activated=false
+  panel('晶燈坑道　B'+level+(site?'　'+site.stone+'礦脈':''),(seal?'踏上 ◆ 啟動石印，':'')+'依序點亮三顆水晶，再走到金色升降梯。點相鄰格或用方向鍵。'+msg,[['安全撤離',open]],'')
   const grid=document.createElement('div')
   grid.className='cave'
   const colors=['#284359','#464268','#105864','#803d3c','#32615a']
-  grid.style.backgroundColor=colors[Math.floor((level-1)/20)]
+  grid.style.backgroundColor=colors[Math.floor((level-1)/20)%colors.length]
   $('body').append(grid)
+  function finish(){
+   if(!transact('mine',level))return mine('　保存失敗，請重試。')
+   open('第 '+level+' 層完成，獲得 3 顆晶石。'+(site?'\n已拓印'+site.stone+'。'+site.note:''))
+  }
   function move(n){
    if(!grid.isConnected||!cells.has(n)||![1,15].includes(Math.abs(n-pos)))return
    pos=n
    if(gems[taken]===pos){taken++;chime([440+110*taken])}
-   if(pos===73&&taken===3){
-    if(!transact('mine',level))return mine('　保存失敗，請重試。')
-    return open('第 '+level+' 層完成，獲得 3 顆晶石。')
+   if(pos===seal&&!activated){activated=true;chime([262,392,523])}
+   if(pos===73&&unlocked(level,taken,activated)){
+    return site?restoreRelay(site,finish):finish()
    }
    draw()
   }
   function draw(){
    for(const [n,b] of [...grid.children].entries()){
     const j=gems.indexOf(n)
-    b.textContent=n===pos?'●':n===73?'▣':j>=taken?String(j+1):''
-    b.dataset.cell=n===pos?'player':n===73?'lift':j===taken?'gem':cells.has(n)?'path':'rock'
+    b.textContent=n===pos?'●':n===73?'▣':n===seal?(activated?'✓':'◆'):j>=taken?String(j+1):''
+    b.dataset.cell=n===pos?'player':n===73?'lift':n===seal&&!activated?'gem':j===taken?'gem':cells.has(n)?'path':'rock'
    }
   }
   for(let j=0;j<135;j++){
@@ -3335,7 +3406,7 @@ const Journey=(()=>{
   tell('點海面或方向鍵移動，靠近島嶼測繪')
   frame=requestAnimationFrame(draw)
  }
- return {paint,start,valid,apply,cave,open,sail}
+ return {paint,start,valid,apply,cave,relay,open,sail,mine,unlocked}
 })()
 if(typeof module!=='undefined')module.exports=Journey
 
@@ -3710,12 +3781,12 @@ const Arch=(()=>{
   try{
    if(typeof raw!=='string'||raw.length>262144||new TextEncoder().encode(raw).length>262144)return null
    const data=JSON.parse(raw)
-   if(![5,6,7].includes(data.version)){
+   if(![5,6,7,8].includes(data.version)){
     const base=tide.read(raw)
     if(!base)return null
     const arch=start(home)
     if(base.mail.length)rescue(arch,base.sailed,base.mail[0])
-    return {version:7,base,rev:0,arch}
+    return {version:8,base,rev:0,arch}
    }
    const base=tide.read(JSON.stringify(data.base)),d=data.arch
    if(d&&typeof d==='object'&&!Object.hasOwn(d,'camp'))d.camp=null
@@ -3727,6 +3798,7 @@ const Arch=(()=>{
      if(legacy)d[name]=rules.start()
      else if(!rules.valid(d[name],base.day,d.fields.owned))return null
     }
+    if(data.version===7&&d.journey?.floor>100)return null
     for(const [name,rules] of Object.entries(frontier)){
      if(data.version<7){
       if(Object.hasOwn(d,name))return null
@@ -3756,7 +3828,7 @@ const Arch=(()=>{
      d.policy.some((n,i)=>n>=0&&!has(d,7+2*i))||islands.some((_,i)=>has(d,i)&&!can(d,i))||
      !(d.cargo===null||(vector(d.cargo,3,0,11)&&d.cargo[0]<3&&d.cargo[1]>=6&&d.cargo[2]===2&&can(d,d.cargo[1])))||
      Object.keys(d).some(k=>!Object.hasOwn(schema,k)))return null
-   return {version:7,rev:data.rev,base,arch:d}
+   return {version:8,rev:data.rev,base,arch:d}
   }catch{return null}
  }
  return {migration,freight,pet,schedule,knows,route,rescue,witness,care,vote,islands,people,group,policy,start,read,visit,story,can,has,outcome}
@@ -4134,7 +4206,7 @@ const Home=(()=>{
   }
   draw()
  }
- return {start,valid,validLayout,act,price,ask,items,rank,look,snapshot,open:()=>open(),visit}
+ return {start,valid,validLayout,act,price,ask,items,rank,look,snapshot,scene,open:()=>open(),visit}
 })()
 if(typeof module!=='undefined')module.exports=Home
 
@@ -4596,7 +4668,7 @@ const slotKey=n=>'echo.tide.'+n
 const saveKey=slotKey(slot),backupKey=saveKey+'.previous'
 const decode=raw=>Arch.read(raw,Tide,Home)
 function newer(raw){
- try{return JSON.parse(raw)?.version>7}catch{return false}
+ try{return JSON.parse(raw)?.version>8}catch{return false}
 }
 // A failed browser transaction must never delete or replace the synchronous rescue copy.
 const VoyageVault=(()=>{
@@ -4670,7 +4742,7 @@ function loadVoyage(){
  }catch{persistent=false;statusMessage('無法儲存，進度僅保留在本頁。')}
 }
 function exportVoyage(){
- return JSON.stringify({version:7,rev,base:s,arch})
+ return JSON.stringify({version:8,rev,base:s,arch})
 }
 function save(){
  if(locked)return false
@@ -4682,11 +4754,16 @@ function save(){
   if(previous!==lastRaw){
    persistent=false;statusMessage('另一分頁已變更進度。請匯出本頁後重新載入。');return false
   }
-  const payload=JSON.stringify({version:7,rev:rev+1,base:s,arch})
+  const payload=JSON.stringify({version:8,rev:rev+1,base:s,arch})
   if(!decode(payload))throw Error('invalid save')
   const prior=decode(previous)
   if(prior){
-   if(JSON.parse(previous).version<7&&!localStorage.getItem(saveKey+'.legacy'))localStorage.setItem(saveKey+'.legacy',previous)
+   if(JSON.parse(previous).version<8){
+    const archive=saveKey+'.legacy'
+    const first=localStorage.getItem(archive)
+    if(first===null)localStorage.setItem(archive,previous)
+    else if(first!==previous)localStorage.setItem(saveKey+'.before8',previous)
+   }
    localStorage.setItem(backupKey,previous)
   }
   localStorage.setItem(saveKey,payload)
@@ -4712,7 +4789,19 @@ function downloadVoyage(raw){
  a.download='EchoVillage-'+slot+'-'+Date.now()+'.json'
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
 }
-const describe=d=>'第 '+d.base.day+' 天 · 建設 '+d.base.built.filter(Boolean).length+'/3 · '+d.arch.unlocked+' 區'
+function thumbnail(d,index){
+ // Optional artwork must never prevent loading a save.
+ if(typeof document==='undefined')return
+ const canvas=document.createElement('canvas')
+ if(!canvas.getContext('2d'))return
+ const container=index===undefined?$('body'):$('choices').children[index]
+ canvas.className='slotPreview'
+ canvas.setAttribute('aria-label',d.arch.journey.name+'的家園')
+ const h=d.arch.home
+ Home.scene(canvas,h.layouts[h.active],h.expanded,0,false,h.cat)
+ container.append(canvas)
+}
+const describe=d=>d.arch.journey.name+' · 第 '+d.base.day+' 天 · 建設 '+d.base.built.filter(Boolean).length+'/3 · '+d.arch.unlocked+' 區'
 function previewImport(raw){
  const data=decode(raw)
  if(!data)return panel('未匯入','版本過新、內容不完整或檔案超過限制。原有存檔未變更。')
@@ -4720,7 +4809,7 @@ function previewImport(raw){
 }
 function slots(data=null){
  try{
-  const choices=[]
+  const choices=[],previews=[]
   const numbers=new Set([1,2,3,slot])
   for(let i=0;i<localStorage.length;i++){
    const match=/^echo\.tide\.([1-9]\d*)(?:\.|$)/.exec(localStorage.key(i))
@@ -4737,6 +4826,7 @@ function slots(data=null){
    const d=decode(old),empty=old===null&&backup===null
    if(data&&(!empty||n===slot))continue
    const label='槽 '+n+'　'+(data?'另存於此':d?describe(d):empty?'空白': '待救援')
+   if(d&&!data)previews.push([choices.length,d])
    choices.push([label,()=>{
     if(n===slot)return slots()
     panel('切換到存檔 '+n,'目前進度會保留。'+(data?'將建立獨立副本。':'請確認已存檔。'),[['確認切換',()=>{
@@ -4750,17 +4840,22 @@ function slots(data=null){
     }]],'取消')
    }])
   }
-  if(data)return panel('匯入預覽',describe(data)+(choices.length?'\n請選擇空槽。':'\n沒有其他空槽。請先匯出備份。'),choices,'取消')
+  if(data){
+   panel('匯入預覽',describe(data)+(choices.length?'\n請選擇空槽。':'\n沒有其他空槽。請先匯出備份。'),choices,'取消')
+   thumbnail(data)
+   return
+  }
   choices.push(['手動儲存',()=>{if(commitVoyage())toast('已儲存第 '+s.day+' 天')}])
   const daily=Array.from({length:7},(_,i)=>localStorage.getItem(saveKey+'.day'+i))
    .map(raw=>({raw,data:decode(raw)})).filter(x=>x.data).sort((a,b)=>b.data.base.day-a.data.base.day)
   if(daily.length)choices.push(['每日備份',()=>panel('每日備份','選擇一天預覽，還原到其他空槽。',daily.map(({raw,data})=>['第 '+data.base.day+' 天',()=>previewImport(raw)]))])
   if(VoyageVault.enabled)choices.push(['查看網站備份',rescueBrowser])
-  for(const [suffix,name] of [['.previous','上一代'],['.legacy','升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
+  for(const [suffix,name] of [['.previous','上一代'],['.legacy','首次升級前'],['.before8','v8 升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
    const raw=localStorage.getItem(saveKey+suffix)
    if(raw!==null)choices.push(['下載'+name,()=>downloadVoyage(raw)])
   }
   panel('存檔管理 · 槽 '+slot,'匯出可帶到另一台裝置。匯入僅寫入其他空槽。',choices.concat([['匯出目前進度',()=>downloadVoyage(exportVoyage())],['匯入檔案',pickFile]]))
+  for(const [i,d] of previews)thumbnail(d,i)
  }catch{panel('儲存權限不足','請先下載本頁的進度。',[['匯出目前進度',()=>downloadVoyage(exportVoyage())]])}
 }
 function pickFile(){
@@ -5168,6 +5263,547 @@ const onlineMenu=(()=>{
 
 </script><script>
 'use strict'
+const Harbor=(()=>{
+ const size=256, tile=16
+ const places=[
+  ['海風別院',120,128,()=>Estate.open()],
+  ['港灣驛站',128,125,()=>Letters.hub()],
+  ['商街',136,128,()=>Village.open()],
+  ['玻璃溫室',116,140,()=>Orchard.open()],
+  ['雙園食堂',139,141,()=>Galley.open()],
+  ['博物館',162,130,()=>Gallery.open()],
+  ['島信書房',162,114,()=>Story.open()],
+  ['農園',89,130,()=>Fields.open()],
+  ['松林工房',64,108,()=>Fields.open()],
+  ['山谷礦坑',128,60,()=>Journey.mine()],
+  ['林間牧場',106,60,()=>Orchard.open()],
+  ['星光湖畔',167,60,()=>Reef.open()],
+  ['港口碼頭',128,211,()=>Journey.sail(0)],
+  ['舊燈室',186,184,()=>Almanac.walk(0)],
+  ['海灘遊藝',87,184,()=>Fair.open()],
+  ['鄰居會館',128,184,()=>Kin.open()]
+ ]
+ const canal=(x,y)=>x>river(y)&&x<=201&&Math.abs(y-135-Math.round(Math.sin((x-128)/7)))<=1
+ const crossing=x=>[116,128,139,162,186].some(col=>Math.abs(x-col)<=1)
+ const river=y=>100+Math.round(5*Math.sin(y/13))
+ const bridge=y=>[60,130,184].some(row=>Math.abs(y-row)<=1)
+ const dist=(x,y)=>((x-128)/113)**2+((y-128)/99)**2
+ function terrain(x,y){
+  const d=dist(x,y)
+  if(d>1)return 'sea'
+  if(Math.abs(x-river(y))<=3)return bridge(y)?'bridge':'river'
+  if(canal(x,y))return crossing(x)?'bridge':'river'
+  if(d>.89)return 'sand'
+  if(Math.abs(x-128)<=1||bridge(y)||places.some(([,a,b])=>Math.abs(x-a)<=1&&y>=b&&y<=b+5))return 'road'
+  return y<52?'snow':y<90?'pine':'grass'
+ }
+ const blocked=new Set()
+ for(const [,x,y] of places){
+  for(let a=x-2;a<=x+2;a++)for(let b=y-4;b<y;b++)blocked.add(a+size*b)
+ }
+ function walk(x,y){
+  if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>=size||y<0||y>=size)return false
+  return dist(x,y)<=1&&(Math.abs(x-river(y))>3||bridge(y))&&(!canal(x,y)||crossing(x))&&!blocked.has(x+size*y)
+ }
+ function route(x,y,u,v){
+  if(!walk(x,y)||!walk(u,v))return []
+  const start=x+y*size,end=u+v*size
+  const from=new Int32Array(size*size).fill(-1),queue=[start]
+  from[start]=start
+  for(let i=0;i<queue.length&&from[end]<0;i++){
+   const at=queue[i]
+   for(const n of [at-1,at+1,at-size,at+size]){
+    if(from[n]===-1&&walk(n%size,Math.floor(n/size))){
+     from[n]=at
+     queue.push(n)
+    }
+   }
+  }
+  const path=[]
+  if(from[end]>=0)for(let n=end;n!==start;n=from[n])path.push([n%size,Math.floor(n/size)])
+  return path.reverse()
+ }
+ const roofs=[['#9f4244','#d96242','#ffb15c'],['#235865','#277b83','#79d8ba'],['#66406a','#a95879','#f8a075']]
+ const colors={sea:'#237ea0',river:'#37adbf',bridge:'#b47247',sand:'#ffe1a4',road:'#efc789',snow:'#ecf5ea',pine:'#619c70'}
+ function ground(x,y,kind,n,season){
+  const col=colors[kind]||['#9fce72','#7ac577','#deb155','#c4deda'][season]
+  box(x,y,tile,tile,col)
+  if(kind==='bridge'){
+   for(let j=0;j<16;j+=4){box(x+j,y,1,16,wood);box(x+j+1,y,1,16,'#eeb672')}
+  }else if(kind==='road'){
+   for(let j=0;j<16;j+=8){
+    box(x,y+j,16,1,'#daae77')
+    box(x+(j?4:12),y+j,1,8,'#daae77')
+    box(x+2,y+j+1,10,1,'#ffe1a4')
+   }
+  }else if(kind==='river'||kind==='sea'){
+   box(x+n%8,y+n%13,7,1,'#a9f5ee')
+  }else{
+   for(let j=0;j<4;j++)box(x+(n+j*7)%13,y+(n+j*9)%15,3,1,j%2?'#ffffd339':'#365c5324')
+   if(n%5===0){
+    box(x+8,y+6,1,5,'#468055')
+    box(x+7,y+6,3,2,season===3?cream:n%3?'#fff6b1':'#ff7775')
+   }
+  }
+ }
+ function house(x,y,i,time){
+  const roof=roofs[i%3]
+  cottage(x,y-4,roof)
+  for(const dir of [-1,1]){
+   const a=x+dir*26
+   box(a-7,y-8,15,7,wood);box(a-6,y-7,13,3,'#eda661')
+   for(let j=-5;j<6;j+=3){
+    box(a+j,y-10,3,4,'#407354')
+    box(a+j,y-12+Math.abs(j%3),3,3,j%2?cream:'#fd8d7e')
+   }
+  }
+  if(i===1){
+   box(x-9,y-59,19,21,ink);box(x-7,y-58,15,18,roof[1])
+   oval(x,y-49,6,6,cream)
+   line(x,y-49,x,y-53,ink);line(x,y-49,x+3,y-47,ink)
+   for(let j=0;j<10;j++)box(x-j,y-68+j,j*2+1,1,j%3?roof[0]:roof[2])
+   box(x,y-77,1,10,ink);box(x+1,y-77,8,5,'#f96443')
+  }else if([2,4,7,14].includes(i)){
+   for(let j=-4;j<=4;j++){
+    const a=x+j*6-3
+    box(a,y-28,6,7,j%2?'#f26b52':cream)
+    oval(a+3,y-21,3,2,j%2?'#bf4942':'#ffdb96')
+   }
+  }else if(i===13)beacon(x+30,y-4)
+  const block=(u,v,w,h,col)=>box(x+u,y+v,w,h,col)
+  const dot=(u,v,w,h,col)=>oval(x+u,y+v,w,h,col)
+  const gold='#ffc855',aqua='#8fe2d5',leaf='#46885e'
+  if(i===0){
+   // A climbing rose over the front door.
+   for(const side of [-1,1]){
+    block(side*8,-22,1,21,leaf)
+    for(let j=0;j<4;j++){
+     dot(side*8,-5-j*5,2,2,leaf)
+     dot(side*8+1,-6-j*5,1,1,'#ff6a7b')
+    }
+   }
+   block(-9,-23,19,2,wood)
+  }else if(i===3){
+   // Glasshouse ridges, copper mullions and young citrus trees.
+   for(let j=0;j<23;j++){
+    const w=16+Math.floor(j*.64)
+    block(-w,-52+j,w*2+1,1,ink)
+    block(1-w,-52+j,w*2-1,1,j%7?'#62bebb':cream)
+    for(let k=-2;k<=2;k++)block(Math.round(k*w/3),-52+j,2,1,ink)
+   }
+   for(const side of [-1,1]){
+    block(side*16-7,-25,15,20,ink)
+    block(side*16-6,-24,13,18,aqua)
+    block(side*16,-15,2,10,wood)
+    dot(side*16,-15,5,5,leaf)
+    dot(side*16-2,-17,2,2,gold)
+    dot(side*16+3,-14,1,1,gold)
+   }
+  }else if(i===5){
+   for(let j=0;j<18;j++){
+    block(-2*j,-52+j,4*j+1,1,j<2||j>14?ink:'#ffe5b4')
+   }
+   dot(0,-41,5,5,wood);dot(0,-41,3,3,gold)
+   block(-31,-33,63,5,wood)
+   for(const u of [-24,-9,9,24]){
+    block(u-3,-28,7,24,ink);block(u-2,-28,5,24,'#e9c498')
+    block(u-2,-28,2,23,cream);block(u-4,-6,9,4,wood)
+   }
+  }else if(i===6){
+   for(let j=0;j<3;j++){
+    const w=12+j*3
+    block(-w,-60+j*7,w*2,6,ink)
+    block(2-w,-59+j*7,w*2-4,4,cream)
+    block(-w,-61+j*7,w*2+2,2,roof[j])
+   }
+   block(5,-52,3,8,'#ed4b51')
+  }else if(i===7){
+   // Windmill with four rotating canvas blades.
+   block(-3,-63,7,26,wood)
+   for(let j=0;j<4;j++){
+    const a=time*.8+j*Math.PI/2
+    for(let r=2;r<=20;r++){
+     const u=Math.round(r*Math.cos(a)),v=Math.round(r*sin(a))-55
+     block(u-1,v-1,3,3,wood)
+     if(r>=8)block(u,v,4,4,r%6?cream:gold)
+    }
+   }
+   dot(0,-55,4,4,ink);dot(0,-55,2,2,gold)
+  }else if(i===8){
+   for(let j=0;j<3;j++){
+    const u=-22+(j%2)*12,v=-6-Math.floor(j/2)*10
+    dot(u,v,6,6,ink);dot(u,v,5,5,'#cb7341');dot(u,v,3,3,cream);dot(u,v,1,1,wood)
+   }
+   for(let j=0;j<7;j++)block(12+j*2,-64+j*3,2,16,'#297054')
+  }else if(i===9){
+   for(let j=0;j<4;j++){
+    const u=-18+j*12,h=[11,22,16,8][j]
+    for(let k=0;k<h;k++){
+     const r=Math.min(5,k)
+     block(u-r,-42-h+k,r*2+1,1,ink)
+     block(u-r+1,-42-h+k,r,1,aqua)
+     block(u,-42-h+k,r,1,'#488fb2')
+    }
+   }
+   block(-10,-24,21,24,wood);block(-7,-21,15,21,ink)
+   for(const u of [-5,4])block(u,-9,2,12,cream)
+  }else if(i===10){
+   block(-10,-24,21,23,cream)
+   block(-9,-23,19,21,'#be4432')
+   for(let j=0;j<19;j++){
+    block(j-9,j-23,2,2,cream);block(9-j,j-23,2,2,cream)
+   }
+   dot(0,-47,10,7,ink);dot(0,-48,9,6,cream)
+   for(const u of [-7,5])block(u,-53,4,5,wood)
+   dot(0,-45,5,3,'#ed8664')
+  }else if(i===11){
+   dot(0,-47,14,7,ink);dot(0,-48,13,6,aqua);dot(-7,-49,2,2,ink)
+   for(let j=0;j<7;j++)block(12+j,-48-j,1,1+2*j,'#2f91a2')
+   for(let j=0;j<3;j++)dot(-15+j*5,-55-j*5,2,2,cream)
+  }else if(i===12){
+   block(-2,-74,3,32,wood)
+   for(let j=0;j<26;j++)block(2,-71+j,1+Math.floor(j*.73),1,j%9?cream:'#ef5947')
+   for(let j=0;j<6;j++)block(j-20,-45+j,42-2*j,1,wood)
+   dot(20,-16,7,7,'#df5239');dot(20,-16,5,5,cream);dot(20,-16,3,3,ink)
+  }else if(i===14){
+   for(const u of [-19,0,19]){
+    block(u,-58,1,18,ink)
+    dot(u,-58,6,8,ink);dot(u,-59,5,7,u<0?gold:u?aqua:'#fc727d')
+    block(u-3,-63,2,3,cream)
+   }
+  }else if(i===15){
+   for(const u of [-18,18]){
+    block(u,-65,2,22,wood);block(u+2,-65,10,7,aqua)
+    block(u-3,-24,7,18,ink);block(u-2,-23,5,16,'#cf4f46')
+   }
+   dot(0,-41,8,8,ink);dot(0,-41,6,6,cream)
+   dot(-2,-43,2,2,'#e95555');dot(2,-43,2,2,'#e95555')
+   for(let j=0;j<5;j++)block(-4+j,-42+j,9-2*j,1,'#e95555')
+  }
+  if(i===0||i===4){
+   for(let j=0;j<3;j++){
+    const rise=(time*6+j*7)%21
+    oval(x+16+sin(rise/4)*3,y-56-rise,2+j,2,'#fffce692')
+   }
+  }
+
+ }
+ const stations={
+  農田:[89,134],碼頭:[128,215],長桌:[139,145],公共長桌:[139,145],
+  市集:[133,131],工坊:[64,112],候船室:[125,211],食堂:[139,145],
+  花店:[116,144],廣場:[123,131],驛站:[124,125],書房:[162,118]
+ }
+ function roster(day,period){
+  const people=typeof module==='undefined'?Tales:require('./tales.js')
+  const neighbors=typeof module==='undefined'?Kin:require('./kin.js')
+  const folk=people.people.flatMap(({name,island},id)=>island===0?
+   [{name,id,job:people.schedule(id,day)[period]}]:[])
+  for(const [id,jobs] of [['驛站','廣場','書房'],['書房','驛站','食堂']].entries()){
+   folk.push({id,kin:true,name:neighbors.cast[id][0],job:jobs[period]})
+  }
+  const occupied=new Set()
+  for(const person of folk){
+   const [x,y]=stations[person.job]
+   const stop=[0,3,-3,6,-6,9].map(n=>x+n).find(u=>
+    walk(u,y)&&!occupied.has(u+y*size)&&places.every(([,a,b])=>Math.hypot(u-a,y-b)>=3))
+   person.x=stop
+   person.y=y
+   occupied.add(stop+y*size)
+  }
+  return folk
+ }
+ let position=[128,130]
+ function open(){
+  if(document.querySelector('dialog[open]'))return
+  keys.clear();path=[];target=-1
+  const dialog=document.createElement('dialog')
+  dialog.id='harbor'
+  dialog.classList.toggle('left',arch.journey.flip)
+  dialog.innerHTML='<canvas aria-label="回聲港步行地圖"></canvas><nav><button>離開</button><output></output><button>導覽</button></nav><section hidden></section><button class="use">附近地點</button>'
+  document.body.append(dialog)
+  const view=dialog.querySelector('canvas'),ctx=view.getContext('2d')
+  const [exit,guide,use]=dialog.querySelectorAll('button')
+  const menu=dialog.querySelector('section'),status=dialog.querySelector('output')
+  let [x,y]=position,dx=0,dy=1,course=[],dest=null,raf,last=performance.now(),near=-1
+  const residents=roster(s.day,shift())
+  const stops=places.concat(residents.map(({name,x,y,id,kin,job})=>[
+   name+' · '+job,x,y,()=>(kin?Kin:Tales).resident(id)
+  ]))
+  const radar=document.createElement('canvas')
+  radar.width=radar.height=128
+  radar.className='radar'
+  radar.setAttribute('aria-label','回聲港小地圖，點選最近建築前往')
+  dialog.append(radar)
+  const map=document.createElement('canvas')
+  map.width=map.height=128
+  const base=map.getContext('2d'),overlay=radar.getContext('2d')
+  const palette={sea:'#1f7388',river:'#4bc5d8',bridge:'#d78544',road:'#ffe39c',grass:'#83ad61'}
+  for(let row=0;row<128;row++)for(let col=0;col<128;col++){
+   const kind=terrain(col*2,row*2)
+   base.fillStyle=palette[kind]||colors[kind]
+   base.fillRect(col,row,1,1)
+  }
+  for(const [,u,v] of places){
+   base.fillStyle='#4e3343'
+   base.fillRect(u/2-2,v/2-2,5,5)
+   base.fillStyle=cream
+   base.fillRect(u/2-1,v/2-1,3,3)
+  }
+  radar.onpointerdown=e=>{
+   const rect=radar.getBoundingClientRect()
+   const u=(e.clientX-rect.left)*size/rect.width,v=(e.clientY-rect.top)*size/rect.height
+   const distance=([,a,b])=>Math.hypot(u-a,v-b)
+   const closest=places.reduce((a,b)=>distance(a)<distance(b)?a:b)
+   navigate(closest[1],closest[2],places.indexOf(closest))
+  }
+  function compass(){
+   overlay.drawImage(map,0,0)
+   if(dest!==null){
+    overlay.fillStyle='#ffce50'
+    for(const [a,b] of course)overlay.fillRect(a/2,b/2,1.5,1.5)
+   }
+   overlay.fillStyle='#fff9e4'
+   overlay.fillRect(x/2-3,y/2-3,7,7)
+   overlay.fillStyle='#ee3e34'
+   overlay.fillRect(x/2-2,y/2-2,5,5)
+  }
+  const signs=stops.map(([name])=>{
+   const label=document.createElement('span')
+   label.textContent=name
+   dialog.insertBefore(label,dialog.querySelector('nav'))
+   return label
+  })
+  const pad=document.createElement('div')
+  pad.className='pad'
+  const stick=document.createElement('i')
+  pad.append(stick)
+  dialog.append(pad)
+  let horizontal=0,vertical=0
+  function release(){
+   horizontal=vertical=0
+   stick.style.transform='none'
+  }
+  pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);pad.onpointermove(e)}
+  pad.onpointermove=e=>{
+   if(!pad.hasPointerCapture(e.pointerId))return
+   const rect=pad.getBoundingClientRect()
+   const a=e.clientX-rect.left-rect.width/2,b=e.clientY-rect.top-rect.height/2
+   const length=Math.hypot(a,b)
+   if(length<6)return release()
+   course=[];dest=null
+   horizontal=a/length;vertical=b/length
+   stick.style.transform='translate('+horizontal*29+'px,'+vertical*29+'px)'
+  }
+  pad.onlostpointercapture=release
+  const held=new Set(),chunks=new Map()
+  let nextPaint=0
+  const season=Letters.season(),sky=Letters.weather()
+  function chunk(cx,cy){
+   const id=cx+cy*16
+   if(chunks.has(id))return chunks.get(id)
+   const layer=document.createElement('canvas')
+   layer.width=layer.height=256
+   const original=c
+   try{
+    c=layer.getContext('2d')
+    for(let a=0;a<16;a++)for(let b=0;b<16;b++){
+     const u=cx*16+a,v=cy*16+b
+     ground(a*tile,b*tile,terrain(u,v),(u*71+v*119+u*v)%397,season)
+    }
+   }finally{c=original}
+   if(chunks.size>=24)chunks.delete(chunks.keys().next().value)
+   chunks.set(id,layer)
+   return layer
+  }
+  function halt(){release();held.clear();course=[];dest=null}
+  function leave(){
+   position=[Math.round(x),Math.round(y)]
+   halt();cancelAnimationFrame(raf)
+   window.removeEventListener('blur',halt)
+   dialog.close();dialog.remove()
+  }
+  exit.onclick=leave
+  function navigate(u,v,i=null){
+   if(!walk(u,v))return
+   halt()
+   x=Math.round(x)
+   y=Math.round(y)
+   course=route(Math.round(x),Math.round(y),u,v)
+   dest=i
+   menu.hidden=true
+   guide.focus({preventScroll:true})
+  }
+  for(const [i,[name,u,v]] of stops.entries()){
+   const button=document.createElement('button')
+   button.textContent=name
+   button.onclick=()=>navigate(u,v,i)
+   menu.append(button)
+  }
+  guide.onclick=()=>{halt();menu.hidden=!menu.hidden}
+  use.onclick=()=>{
+   if(near<0)return guide.click()
+   leave();stops[near][3]()
+  }
+  dialog.oncancel=e=>{e.preventDefault();if(menu.hidden)leave();else menu.hidden=true}
+  window.addEventListener('blur',halt)
+  dialog.onkeydown=e=>{
+   const k=e.key.toLowerCase()
+   if(k==='e'&&menu.hidden&&!e.repeat){e.preventDefault();use.click();return}
+   if(!menu.hidden)return
+   if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){
+    e.preventDefault();held.add(k);course=[];dest=null
+   }
+  }
+  dialog.onkeyup=e=>held.delete(e.key.toLowerCase())
+  view.onpointerdown=e=>{
+   if(!menu.hidden){menu.hidden=true;return}
+   const r=view.getBoundingClientRect()
+   const u=Math.round(x+((e.clientX-r.left)/r.width-.5)*view.width/tile)
+   const v=Math.round(y+((e.clientY-r.top)/r.height-.58)*view.height/tile)
+   const visitor=residents.findIndex(r=>Math.abs(r.x-u)<=1&&v>=r.y-2&&v<=r.y+1)
+   if(visitor>=0){
+    const r=residents[visitor]
+    return navigate(r.x,r.y,places.length+visitor)
+   }
+   const id=places.findIndex(([,a,b])=>Math.abs(a-u)<=2&&v>=b-4&&v<=b+1)
+   if(id<0)navigate(u,v)
+   else navigate(places[id][1],places[id][2],id)
+  }
+  function move(dt){
+   const pressed=(a,b)=>Number(held.has(a)||held.has(b))
+   let vx=horizontal+pressed('d','arrowright')-pressed('a','arrowleft')
+   let vy=vertical+pressed('s','arrowdown')-pressed('w','arrowup')
+   if(course.length){vx=course[0][0]-x;vy=course[0][1]-y}
+   const length=Math.hypot(vx,vy)
+   if(!length)return false
+   dx=Math.sign(vx);dy=Math.sign(vy)
+   const step=Math.min(length,dt*(course.length?22:held.has('shift')?11:6))
+   const u=x+step*vx/length,v=y+step*vy/length
+   if(walk(Math.round(u),Math.round(y)))x=u
+   if(walk(Math.round(x),Math.round(v)))y=v
+   if(course.length&&Math.hypot(x-course[0][0],y-course[0][1])<.001){
+    ;[x,y]=course.shift()
+   }
+   return true
+  }
+  function render(ms){
+   raf=requestAnimationFrame(render)
+   if(document.hidden||!menu.hidden){last=ms;return}
+   if(arch.almanac.low){
+    if(ms+.5<nextPaint)return
+    if(ms-nextPaint>=1000/30)nextPaint=ms
+    nextPaint+=1000/30
+   }
+   const moving=move(Math.min(.05,(ms-last)/1000))
+   last=ms
+   const time=steady.matches?0:ms/1000
+   compass()
+   const h=Math.round((innerWidth<innerHeight?435:348)/arch.journey.zoom),w=Math.round(h*innerWidth/innerHeight)
+   if(view.width!==w||view.height!==h){view.width=w;view.height=h}
+   const ox=Math.round(x*tile-w/2),oy=Math.round(y*tile-h*.58)
+   const original=c,previousSeed=seed
+   try{
+    c=ctx
+    box(0,0,w,h,'#237ea0')
+    for(let a=Math.max(0,floor(ox/256));a<=Math.min(15,floor((ox+w)/256));a++){
+     for(let b=Math.max(0,floor(oy/256));b<=Math.min(15,floor((oy+h)/256));b++)
+      ctx.drawImage(chunk(a,b),a*256-ox,b*256-oy)
+    }
+    for(const [u,v] of course){
+     if(Math.abs(u-x)<w/32&&Math.abs(v-y)<h/32)oval(u*tile-ox,v*tile-oy,2,2,cream)
+    }
+    for(let v=floor(oy/tile);v<=(oy+h)/tile+5;v++){
+     for(let u=floor(x-w/32)-1;u<=x+w/32+1;u++){
+      seed=1+u*43+v*79
+      if((u*11+v*13+u*v)%17!==0||!['grass','pine','snow'].includes(terrain(u,v)))continue
+      if(canal(u,v+1)||canal(u,v-1)||places.some(([,a,b])=>Math.abs(u-a)<4&&Math.abs(v-b)<5))continue
+      ctx.globalAlpha=Math.abs(x-u)<1.5&&v>=y&&v-y<3?.35:1
+      tree(u*tile-ox,v*tile-oy,11,season===0&&u%3===0?2:season===2)
+      ctx.globalAlpha=1
+     }
+    }
+    for(const [i,[,a,b]] of places.entries()){
+     const px=a*tile-ox,py=b*tile-oy
+     const visible=px>-60&&px<w+60&&py>-20&&py<h+85
+     const label=signs[i]
+     label.hidden=!visible||Math.hypot(x-a,y-b)<2
+     if(!visible)continue
+     house(px,py,i,time)
+     if(!label.hidden){
+      label.style.left=px/w*100+'%'
+      label.style.top=(py+2)/h*100+'%'
+     }
+    }
+    for(let u=Math.max(104,floor(ox/tile));u<=Math.min(200,(ox+w)/tile);u++){
+     const a=u*tile-ox,b=(135+Math.round(Math.sin((u-128)/7)))*tile-oy
+     if(b<-30||b>h+30)continue
+     if(crossing(u)){
+      if(!crossing(u+1)||!crossing(u-1)){
+       const edge=a+(crossing(u+1)?1:12)
+       box(edge,b-18,3,53,wood)
+       for(let j=-18;j<=32;j+=10){box(edge-1,b+j,5,5,ink);box(edge-1,b+j,5,2,cream)}
+      }
+     }else{
+      for(const offset of [-16,29]){
+       box(a,b+offset,16,3,'#196e86')
+       box(a,b+offset,14,1,'#acede0')
+      }
+      box(a+3+sin(time*2+u)*3,b+8+sin(time+u)*6,8,1,cream)
+      if(u%4===0){oval(a+7,b+4,5,3,'#3f9366');oval(a+6,b+2,2,2,'#ffb1ae')}
+     }
+    }
+    for(const side of [-1,1]){
+     const a=128*tile-ox+side*40,b=130*tile-oy
+     if(Math.abs(a)>w+70||Math.abs(b)>h+80)continue
+     for(const offset of [-18,35]){
+      box(a-2,b+offset-25,4,26,wood)
+      box(a-5,b+offset-28,10,12,ink)
+      box(a-3,b+offset-26,6,8,'#ffb54a')
+      box(a-2,b+offset-25,4,6,cream)
+     }
+     for(let j=0;j<7;j++){
+      const px=a+side*j*9
+      box(px,b+31,8,6,wood);box(px,b+30,8,3,'#45824e')
+      oval(px+3,b+28,3,2,j%2?'#fe977b':'#fff9a4')
+     }
+    }
+    for(const [i,r] of residents.entries()){
+     const a=r.x*tile-ox,b=r.y*tile-oy
+     const sign=signs[places.length+i]
+     sign.hidden=a<-20||a>w+20||b<0||b>h+40
+     if(sign.hidden)continue
+     person(a,b,r.id%3,0,time)
+     sign.style.left=a/w*100+'%'
+     sign.style.top=(b-38)/h*100+'%'
+    }
+    person(w/2,h*.58,3,moving?Math.round(sin(time*19)):0,time,dx,dy)
+    box(0,0,w,h,Almanac.light(s)[1])
+    if(!steady.matches){
+     if(sky==='海霧')box(0,0,w,h,'#ecfbff38')
+     if(sky==='陣雨'||season===3){
+      for(let j=0;j<85;j++){
+       const a=(j*71+time*12)%w,b=(j*47+time*(season===3?12:94))%h
+       if(season===3)box(a,b,2,2,cream)
+       else line(a,b,a-1,b+4,'#d3f4ffac')
+      }
+     }
+    }
+   }finally{c=original;seed=previousSeed}
+   near=stops.findIndex(([,a,b])=>Math.hypot(x-a,y-b)<1.5)
+   const label=near<0?'附近地點':(near<places.length?'進入':'拜訪')+stops[near][0]
+   const title=course.length&&dest!==null?'前往'+stops[dest][0]+' · '+course.length:'回聲港 · '+Almanac.light(s)[0]
+   if(use.textContent!==label)use.textContent=label
+   if(status.textContent!==title)status.textContent=title
+  }
+  dialog.showModal()
+  render(performance.now())
+ }
+ return {size,places,walk,river,route,roster,open}
+})()
+if(typeof module!=='undefined')module.exports=Harbor
+
+</script><script>
+'use strict'
 const $=id=>document.getElementById(id)
 
 let s=Tide.start(),persistent=true,locked=false
@@ -5455,12 +6091,13 @@ const webLinks=published?[['經典版',()=>location.assign('./classic/')],['旅�
  const link=document.createElement('a');link.href='./index.html';link.download='回聲村_潮燈祭.html';link.click()
 }]]:[]
 $('journey').onclick=()=>Journey.open()
+$('district').onclick=Harbor.open
 $('shop').onclick=Village.open
 $('life').onclick=Almanac.open
 $('trail').onclick=()=>Almanac.walk(0)
 $('book').onclick=$('goal').onclick=journal
 $('sail').onclick=voyage
-$('menu').onclick=()=>panel('回聲村 ・ 群島來信 7.0',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[['群島來信',Letters.hub],['存檔管理',()=>slots()],['操作手札',journal],...webLinks,['重新遊玩',restart]])
+$('menu').onclick=()=>panel('回聲村 ・ 群島來信 8.0 開發版',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[['群島來信',Letters.hub],['存檔管理',()=>slots()],['操作手札',journal],...webLinks,['重新遊玩',restart]])
 $('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'♫ 開':'♫ 關';chime()}
 c.canvas.onpointerdown=e=>{
  const r=c.canvas.getBoundingClientRect(),pos=[(e.clientX-r.left)*480/r.width,(e.clientY-r.top)*270/r.height]
@@ -5483,6 +6120,7 @@ window.onkeydown=e=>{
   else if(k==='e'||k===' '){e.preventDefault();($('choices').contains(document.activeElement)?document.activeElement:$('choices').firstChild).click()}
   return
  }
+ if(k==='h')return Harbor.open()
  if(k==='g')Journey.open()
  if(k==='l')Almanac.open()
  if(k==='m')Letters.hub()

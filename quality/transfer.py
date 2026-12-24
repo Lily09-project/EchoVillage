@@ -28,11 +28,13 @@ try:
         assert a.evaluate('commitVoyage()')
         a.click('#atlas')
         button(a,'存檔管理')
+        assert a.locator('#choices canvas.slotPreview').count()==1
+        assert a.locator('#choices canvas.slotPreview').evaluate('el=>el.width===128&&el.height===96')
         with a.expect_download() as download:
             button(a,'匯出目前進度')
         file=download.value.path()
         raw=json.loads(file.read_text(encoding='utf8'))
-        assert raw['version']==7 and raw['base']['day']==5 and raw['base']['energy']==2
+        assert raw['version']==8 and raw['base']['day']==5 and raw['base']['energy']==2
         assert raw['base']['built']==[True]*3 and raw['base']['bag']==[0,1,0]
         b.evaluate("""()=>{for(let i=1;i<=3;i++)localStorage.setItem('echo.tide.'+i,JSON.stringify(Tide.start()))}""")
         b.reload()
@@ -41,6 +43,8 @@ try:
         with b.expect_file_chooser() as chooser:
             button(b,'匯入檔案')
         chooser.value.set_files(file)
+        b.locator('#body canvas.slotPreview').wait_for()
+        assert b.locator('#choices canvas.slotPreview').count()==0
         button(b,'槽 4')
         button(b,'確認切換')
         b.wait_for_function('slot===4')
@@ -76,7 +80,7 @@ try:
         assert not errors,errors
         edge.close()
         firefox.close()
-        print('PASS Edge v4 to Firefox v7 slot 4, original three retained, IndexedDB, revision conflict, offline room rejoin')
+        print('PASS Edge v4 to Firefox v8 slot 4, original three retained, IndexedDB, revision conflict, offline room rejoin')
 finally:
     service.terminate()
     service.wait()

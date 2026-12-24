@@ -7,7 +7,7 @@ const slotKey=n=>'echo.tide.'+n
 const saveKey=slotKey(slot),backupKey=saveKey+'.previous'
 const decode=raw=>Arch.read(raw,Tide,Home)
 function newer(raw){
- try{return JSON.parse(raw)?.version>7}catch{return false}
+ try{return JSON.parse(raw)?.version>8}catch{return false}
 }
 // A failed browser transaction must never delete or replace the synchronous rescue copy.
 const VoyageVault=(()=>{
@@ -81,7 +81,7 @@ function loadVoyage(){
  }catch{persistent=false;statusMessage('無法儲存，進度僅保留在本頁。')}
 }
 function exportVoyage(){
- return JSON.stringify({version:7,rev,base:s,arch})
+ return JSON.stringify({version:8,rev,base:s,arch})
 }
 function save(){
  if(locked)return false
@@ -93,11 +93,16 @@ function save(){
   if(previous!==lastRaw){
    persistent=false;statusMessage('另一分頁已變更進度。請匯出本頁後重新載入。');return false
   }
-  const payload=JSON.stringify({version:7,rev:rev+1,base:s,arch})
+  const payload=JSON.stringify({version:8,rev:rev+1,base:s,arch})
   if(!decode(payload))throw Error('invalid save')
   const prior=decode(previous)
   if(prior){
-   if(JSON.parse(previous).version<7&&!localStorage.getItem(saveKey+'.legacy'))localStorage.setItem(saveKey+'.legacy',previous)
+   if(JSON.parse(previous).version<8){
+    const archive=saveKey+'.legacy'
+    const first=localStorage.getItem(archive)
+    if(first===null)localStorage.setItem(archive,previous)
+    else if(first!==previous)localStorage.setItem(saveKey+'.before8',previous)
+   }
    localStorage.setItem(backupKey,previous)
   }
   localStorage.setItem(saveKey,payload)
@@ -123,7 +128,19 @@ function downloadVoyage(raw){
  a.download='EchoVillage-'+slot+'-'+Date.now()+'.json'
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
 }
-const describe=d=>'第 '+d.base.day+' 天 · 建設 '+d.base.built.filter(Boolean).length+'/3 · '+d.arch.unlocked+' 區'
+function thumbnail(d,index){
+ // Optional artwork must never prevent loading a save.
+ if(typeof document==='undefined')return
+ const canvas=document.createElement('canvas')
+ if(!canvas.getContext('2d'))return
+ const container=index===undefined?$('body'):$('choices').children[index]
+ canvas.className='slotPreview'
+ canvas.setAttribute('aria-label',d.arch.journey.name+'的家園')
+ const h=d.arch.home
+ Home.scene(canvas,h.layouts[h.active],h.expanded,0,false,h.cat)
+ container.append(canvas)
+}
+const describe=d=>d.arch.journey.name+' · 第 '+d.base.day+' 天 · 建設 '+d.base.built.filter(Boolean).length+'/3 · '+d.arch.unlocked+' 區'
 function previewImport(raw){
  const data=decode(raw)
  if(!data)return panel('未匯入','版本過新、內容不完整或檔案超過限制。原有存檔未變更。')
@@ -131,7 +148,7 @@ function previewImport(raw){
 }
 function slots(data=null){
  try{
-  const choices=[]
+  const choices=[],previews=[]
   const numbers=new Set([1,2,3,slot])
   for(let i=0;i<localStorage.length;i++){
    const match=/^echo\.tide\.([1-9]\d*)(?:\.|$)/.exec(localStorage.key(i))
@@ -148,6 +165,7 @@ function slots(data=null){
    const d=decode(old),empty=old===null&&backup===null
    if(data&&(!empty||n===slot))continue
    const label='槽 '+n+'　'+(data?'另存於此':d?describe(d):empty?'空白': '待救援')
+   if(d&&!data)previews.push([choices.length,d])
    choices.push([label,()=>{
     if(n===slot)return slots()
     panel('切換到存檔 '+n,'目前進度會保留。'+(data?'將建立獨立副本。':'請確認已存檔。'),[['確認切換',()=>{
@@ -161,17 +179,22 @@ function slots(data=null){
     }]],'取消')
    }])
   }
-  if(data)return panel('匯入預覽',describe(data)+(choices.length?'\n請選擇空槽。':'\n沒有其他空槽。請先匯出備份。'),choices,'取消')
+  if(data){
+   panel('匯入預覽',describe(data)+(choices.length?'\n請選擇空槽。':'\n沒有其他空槽。請先匯出備份。'),choices,'取消')
+   thumbnail(data)
+   return
+  }
   choices.push(['手動儲存',()=>{if(commitVoyage())toast('已儲存第 '+s.day+' 天')}])
   const daily=Array.from({length:7},(_,i)=>localStorage.getItem(saveKey+'.day'+i))
    .map(raw=>({raw,data:decode(raw)})).filter(x=>x.data).sort((a,b)=>b.data.base.day-a.data.base.day)
   if(daily.length)choices.push(['每日備份',()=>panel('每日備份','選擇一天預覽，還原到其他空槽。',daily.map(({raw,data})=>['第 '+data.base.day+' 天',()=>previewImport(raw)]))])
   if(VoyageVault.enabled)choices.push(['查看網站備份',rescueBrowser])
-  for(const [suffix,name] of [['.previous','上一代'],['.legacy','升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
+  for(const [suffix,name] of [['.previous','上一代'],['.legacy','首次升級前'],['.before8','v8 升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
    const raw=localStorage.getItem(saveKey+suffix)
    if(raw!==null)choices.push(['下載'+name,()=>downloadVoyage(raw)])
   }
   panel('存檔管理 · 槽 '+slot,'匯出可帶到另一台裝置。匯入僅寫入其他空槽。',choices.concat([['匯出目前進度',()=>downloadVoyage(exportVoyage())],['匯入檔案',pickFile]]))
+  for(const [i,d] of previews)thumbnail(d,i)
  }catch{panel('儲存權限不足','請先下載本頁的進度。',[['匯出目前進度',()=>downloadVoyage(exportVoyage())]])}
 }
 function pickFile(){
