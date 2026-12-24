@@ -1,5 +1,6 @@
 'use strict'
 const HarborLayout=(()=>{
+ const happenings=typeof module==='undefined'?Happenings:require('../Tide/happenings.js')
  const start=harbor=>harbor.places.map(([name,x,y])=>[name,x,y])
  function error(harbor,rows){
   if(!Array.isArray(rows)||rows.length!==harbor.places.length)return '地點數量錯誤'
@@ -19,6 +20,10 @@ const HarborLayout=(()=>{
   }
   for(const [name,x,y] of [...harbor.spots,...harbor.secrets,...harbor.portal.map(p=>['洞口',...p])]){
    if(used.has(tile(x,y)))return '須保留'+name
+  }
+  for(const [k,[name,[x,y]]] of happenings.list.entries()){
+   const {shut,extra}=happenings.ground(k)
+   if([[x,y],...shut,...extra].some(([a,b])=>used.has(tile(a,b))))return '須保留每日事件「'+name+'」的位置'
   }
   for(let day=1;day<=7;day++)for(let period=0;period<=2;period++){
    for(const p of harbor.roster(day,period)){

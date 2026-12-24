@@ -7,7 +7,7 @@ test('v5 migration preserves revision and rejects partial or forged records',()=
  const next=parse(old)
  assert.deepEqual(next.base,old.base)
  assert.equal(next.rev,31)
- assert.equal(next.version,8)
+ assert.equal(next.version,A.format)
  assert.equal(parse({...old,version:6}),null)
  assert.equal(parse({...next,version:5}),null)
  assert.deepEqual(next.arch.home,old.arch.home)
@@ -38,7 +38,7 @@ test('all 60 doors have walkable approaches, unique stamps and valid bit bounds'
  assert.equal(M.valid(d),false)
 })
 test('1120 days of integrated round trips retain all previous stamps',()=>{
- let state={version:8,arch:A.start(H),base:T.start(),rev:0}
+ let state={version:A.format,arch:A.start(H),base:T.start(),rev:0}
  for(let i=0;i<12;i++)A.visit(state.arch,i)
  for(let day=1;day<=1120;day++){
   state.base.day=day

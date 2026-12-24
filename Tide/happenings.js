@@ -47,6 +47,8 @@ const Happenings=(()=>{
   return base(day)
  }
  const open=(d,day)=>d.last===day?-1:kind(d,day)
+ // The sandbar stays until the day ends, even after its chest was opened.
+ const scene=(d,day)=>{const k=kind(d,day);return d.last!==day||k===18?k:-1}
  const things=['wheat','fish','wood']
  function afford(a,b,cost){
   return (cost.energy??0)<=b.energy&&things.every((k,i)=>(cost[k]??0)<=b.bag[i])&&(cost.bread??0)<=b.bread&&(cost.coins??0)<=a.home.coins
@@ -123,6 +125,6 @@ const Happenings=(()=>{
   else if(k===18)crate(-6,-12)
   else if(k===19){person(x,y,2,0,t);b(4,-12,8,10,ink);b(5,-11,6,8,'#dd9458');for(let j=0;j<2;j++)b(12+j*7,-24-((t*8+j*7)%14),2,5,ink)}
  }
- return {list,count,start,valid,base,kind,open,act,afford,ground,draw,meet,book}
+ return {list,count,start,valid,base,kind,open,scene,act,afford,ground,draw,meet,book}
 })()
 if(typeof module!=='undefined')module.exports=Happenings

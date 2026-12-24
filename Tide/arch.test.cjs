@@ -8,7 +8,7 @@ test('legacy rescue preserves first cargo and rejects damaged migrations',()=>{
  assert.deepEqual(data.base,s)
  const raw=JSON.stringify(data)
  assert.deepEqual(parse(raw),data)
- for(const patch of [{version:9},{arch:null},{rev:-1},{base:{...s,energy:7}},{arch:{...data.arch,home:{}}},{arch:{...data.arch,stories:[-1]}}])
+ for(const patch of [{version:A.format+1},{arch:null},{rev:-1},{base:{...s,energy:7}},{arch:{...data.arch,home:{}}},{arch:{...data.arch,stories:[-1]}}])
   assert.equal(parse(JSON.stringify({...data,...patch})),null)
  assert.equal(parse(raw.padEnd(262145)),null)
 })
@@ -196,4 +196,23 @@ test('full wallet defers freight until a complete payment fits',()=>{
  assert.deepEqual(d.cargo,[0,6,2])
  d.home.coins--
  assert.equal(A.freight(d,s,'deliver',6),24)
+})
+test('the server image holds every module the server loads',()=>{
+ const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..')
+ const listed=new Set(fs.readFileSync(path.join(root,'server/Dockerfile'),'utf8').split('\n').filter(l=>l.startsWith('COPY')).flatMap(l=>l.match(/\S+\.(?:c?js|html)/g)))
+ const need=new Set(['server/harbor.cjs'])
+ for(const file of need){
+  assert.ok(listed.has(file),file+' is missing from server/Dockerfile')
+  for(const [,name] of fs.readFileSync(path.join(root,file),'utf8').matchAll(/require\('(\.[^']+)'\)/g))
+   need.add(path.posix.join(path.posix.dirname(file),name))
+ }
+ assert.ok(need.has('Tide/isles.js')&&need.has('Tide/happenings.js'))
+})
+test('version 8 saves are read, and new saves carry a version the first 8.0 release refuses',()=>{
+ const A=require('./arch.js'),T=require('./rules.js'),H=require('./home.js')
+ const old={version:8,rev:4,base:T.start(),arch:A.start(H)}
+ delete old.arch.isles;delete old.arch.happenings
+ const next=A.read(JSON.stringify(old),T,H)
+ assert.ok(next.version>8&&next.arch.isles&&next.arch.happenings)
+ assert.deepEqual(A.read(JSON.stringify(next),T,H),next)
 })

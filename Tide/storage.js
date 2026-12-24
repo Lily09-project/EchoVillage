@@ -7,7 +7,7 @@ const slotKey=n=>'echo.tide.'+n
 const saveKey=slotKey(slot),backupKey=saveKey+'.previous'
 const decode=raw=>Arch.read(raw,Tide,Home)
 function newer(raw){
- try{return JSON.parse(raw)?.version>8}catch{return false}
+ try{return JSON.parse(raw)?.version>Arch.format}catch{return false}
 }
 // A failed browser transaction must never delete or replace the synchronous rescue copy.
 const VoyageVault=(()=>{
@@ -81,7 +81,7 @@ function loadVoyage(){
  }catch{persistent=false;statusMessage('無法儲存，進度僅保留在本頁。')}
 }
 function exportVoyage(){
- return JSON.stringify({version:8,rev,base:s,arch})
+ return JSON.stringify({version:Arch.format,rev,base:s,arch})
 }
 function save(){
  if(locked)return false
@@ -93,15 +93,16 @@ function save(){
   if(previous!==lastRaw){
    persistent=false;statusMessage('另一分頁已變更進度。請匯出本頁後重新載入。');return false
   }
-  const payload=JSON.stringify({version:8,rev:rev+1,base:s,arch})
+  const payload=JSON.stringify({version:Arch.format,rev:rev+1,base:s,arch})
   if(!decode(payload))throw Error('invalid save')
   const prior=decode(previous)
   if(prior){
-   if(JSON.parse(previous).version<8){
+   const from=JSON.parse(previous).version
+   if(!(from>=Arch.format)){
     const archive=saveKey+'.legacy'
     const first=localStorage.getItem(archive)
     if(first===null)localStorage.setItem(archive,previous)
-    else if(first!==previous)localStorage.setItem(saveKey+'.before8',previous)
+    else if(first!==previous)localStorage.setItem(saveKey+(from===8?'.before9':'.before8'),previous)
    }
    localStorage.setItem(backupKey,previous)
   }
@@ -189,7 +190,7 @@ function slots(data=null){
    .map(raw=>({raw,data:decode(raw)})).filter(x=>x.data).sort((a,b)=>b.data.base.day-a.data.base.day)
   if(daily.length)choices.push(['每日備份',()=>panel('每日備份','選擇一天預覽，還原到其他空槽。',daily.map(({raw,data})=>['第 '+data.base.day+' 天',()=>previewImport(raw)]))])
   if(VoyageVault.enabled)choices.push(['查看網站備份',rescueBrowser])
-  for(const [suffix,name] of [['.previous','上一代'],['.legacy','首次升級前'],['.before8','v8 升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
+  for(const [suffix,name] of [['.previous','上一代'],['.legacy','首次升級前'],['.before8','v8 升級前'],['.before9','v9 升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
    const raw=localStorage.getItem(saveKey+suffix)
    if(raw!==null)choices.push(['下載'+name,()=>downloadVoyage(raw)])
   }

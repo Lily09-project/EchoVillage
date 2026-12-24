@@ -42,3 +42,24 @@ test('costs are paid once, and poor, late or festival visits change nothing',()=
  assert.ok(!H.valid(arch.happenings,3))
  assert.ok(!H.valid({...arch.happenings,seen:[]},4))
 })
+test('the sandbar stays all day after its chest is opened, other scenes end at once',()=>{
+ for(let day=2;day<60;day++){
+  const {arch,base}=rich(day),k=H.open(arch.happenings,day)
+  assert.equal(H.scene(arch.happenings,day),k)
+  assert.ok(H.act(arch,base,1)||H.act(arch,base,0))
+  assert.equal(H.scene(arch.happenings,day),k===18?18:-1)
+ }
+ const [x,y]=H.list[18][1]
+ Harbor.happen(-1,18);assert.ok(Harbor.walk(x,y))
+ Harbor.happen(-1);assert.ok(!Harbor.walk(x,y))
+})
+test('a custom map cannot cover a happening',()=>{
+ const L=require('../tools/harbor-layout.js')
+ let covered=0
+ for(const [,[x,y]] of H.list)for(const [a,b] of [[x,y],[x,y+1],[x+1,y+2]]){
+  const rows=L.start(Harbor);rows[0]=[rows[0][0],a,b]
+  assert.ok(L.error(Harbor,rows))
+  covered+=/每日事件/.test(L.error(Harbor,rows))
+ }
+ assert.ok(covered>0)
+})

@@ -51,7 +51,7 @@ const Isles=(()=>{
   if(!act(arch,s,i,choice))return false
   if(commitVoyage()){chime([523,659,880]);return true}
   ;[arch.isles,arch.home.coins]=old
-  refresh();toast('儲存失敗，請再試一次。')
+  refresh()
   return false
  }
  const themes={
@@ -160,8 +160,9 @@ const Isles=(()=>{
    const pick=arch.isles.picks[i]
    close(()=>{
     if(pick>=0)return panel(row[0],row[4]+'\n\n'+row[7+pick],[],['再走走',()=>visit(i,leave)])
+    if(s.end>=0)return panel(row[0],row[4]+'\n\n今晚是祭典之夜。等祭典結束，再回來做決定吧。',[],['再走走',()=>visit(i,leave)])
     panel(row[0],row[4],[0,1].map(k=>[row[5+k],()=>{
-     if(!save(i,k))return visit(i,leave)
+     if(!save(i,k))return panel(row[0],'這個決定沒有存下來，島上還是原來的樣子。請檢查儲存空間後再試一次。',[],['再走走',()=>visit(i,leave)])
      panel(row[0],row[7+k]+'\n\n記入小島札記 '+found(arch.isles)+' / '+count+'　貝幣 +12',[['再走走',()=>visit(i,leave)]],['回船上',leave])
     }]),['先不決定',()=>visit(i,leave)])
    })

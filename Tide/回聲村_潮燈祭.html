@@ -269,7 +269,7 @@ body.roaming #fish{height:18px;margin:14px 0 20px}
  --serif:"Noto Serif TC","Source Han Serif TC","Songti TC","Microsoft JhengHei",serif;
  --lift:0 1px 2px #06182255,0 6px 16px #0618222e;--sheet:0 2px 4px #0618224d,0 24px 60px #06182273
 }
-button{color:var(--foam);background:var(--deep);border:1px solid #0e333a;border-radius:10px;box-shadow:inset 0 1px #ffffff2b,0 1px 2px #06182240;transition:filter .15s,transform .1s}
+button{touch-action:manipulation;color:var(--foam);background:var(--deep);border:1px solid #0e333a;border-radius:10px;box-shadow:inset 0 1px #ffffff2b,0 1px 2px #06182240;transition:filter .15s,transform .1s}
 button:hover,button:focus-visible{color:#3a2a22;background:var(--gold);border-color:#a8742f}
 button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 button:active{transform:translateY(1px)}
@@ -384,11 +384,15 @@ dialog[open]:not(#ocean,#isle,#roam,.expedition){animation:rise .2s ease-out}
 }
 @media(orientation:landscape) and (max-height:500px){#harbor .tools canvas{width:20px;height:20px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.contrast :is(button,#shade #choices button,#harbor button,#harbor output,#harbor .tools,#harbor section,#harbor .hint,#harbor>span,.panel){background:#06141f;color:#fff;border-color:#fff}
-.contrast :is(button,#shade #choices button,#shade #choices button:last-child,#harbor button):is(:hover,:focus-visible){background:#ffe57d;color:#000}
+.contrast :is(button:not([data-cell],[data-plot],[aria-pressed=true],[aria-current]),#shade #choices button,#harbor button:not([aria-pressed=true]),#harbor output,#harbor .tools,#harbor section,#harbor .hint,#harbor>span,.panel){background:#06141f;color:#fff;border-color:#fff}
+.contrast :is(button:not([data-cell]),#shade #choices button,#shade #choices button:last-child,#harbor button):is(:hover,:focus-visible){background:#ffe57d;color:#000}
 .contrast :is(#shade article,.estate,.tide-home,#orchard,#fair){background:#fff;color:#10152a}
 .contrast #shade article :is(p,h1,strong){color:#10152a}
 .contrast :is(.estate,.tide-home,#orchard,#fair) strong{color:#10152a}
+.contrast #orchard [data-plot]:not(:hover,:focus-visible){color:#fff;border:1px solid #10152a;background:#5d3b2a}
+.contrast #orchard [data-plot=empty]:not(:hover,:focus-visible){color:#10152a;background:#fff}
+.contrast #orchard [data-plot=wet]:not(:hover,:focus-visible){background:#0b3d44}
+.contrast #orchard [data-plot=ripe]:not(:hover,:focus-visible){color:#000;background:#ffe57d}
 .contrast #harbor .card strong,.contrast #hudCoins{color:#ffe57d}
 </style>
 <main>
@@ -4037,7 +4041,7 @@ const Isles=(()=>{
   if(!act(arch,s,i,choice))return false
   if(commitVoyage()){chime([523,659,880]);return true}
   ;[arch.isles,arch.home.coins]=old
-  refresh();toast('儲存失敗，請再試一次。')
+  refresh()
   return false
  }
  const themes={
@@ -4146,8 +4150,9 @@ const Isles=(()=>{
    const pick=arch.isles.picks[i]
    close(()=>{
     if(pick>=0)return panel(row[0],row[4]+'\n\n'+row[7+pick],[],['再走走',()=>visit(i,leave)])
+    if(s.end>=0)return panel(row[0],row[4]+'\n\n今晚是祭典之夜。等祭典結束，再回來做決定吧。',[],['再走走',()=>visit(i,leave)])
     panel(row[0],row[4],[0,1].map(k=>[row[5+k],()=>{
-     if(!save(i,k))return visit(i,leave)
+     if(!save(i,k))return panel(row[0],'這個決定沒有存下來，島上還是原來的樣子。請檢查儲存空間後再試一次。',[],['再走走',()=>visit(i,leave)])
      panel(row[0],row[7+k]+'\n\n記入小島札記 '+found(arch.isles)+' / '+count+'　貝幣 +12',[['再走走',()=>visit(i,leave)]],['回船上',leave])
     }]),['先不決定',()=>visit(i,leave)])
    })
@@ -4298,6 +4303,8 @@ const Happenings=(()=>{
   return base(day)
  }
  const open=(d,day)=>d.last===day?-1:kind(d,day)
+ // The sandbar stays until the day ends, even after its chest was opened.
+ const scene=(d,day)=>{const k=kind(d,day);return d.last!==day||k===18?k:-1}
  const things=['wheat','fish','wood']
  function afford(a,b,cost){
   return (cost.energy??0)<=b.energy&&things.every((k,i)=>(cost[k]??0)<=b.bag[i])&&(cost.bread??0)<=b.bread&&(cost.coins??0)<=a.home.coins
@@ -4374,7 +4381,7 @@ const Happenings=(()=>{
   else if(k===18)crate(-6,-12)
   else if(k===19){person(x,y,2,0,t);b(4,-12,8,10,ink);b(5,-11,6,8,'#dd9458');for(let j=0;j<2;j++)b(12+j*7,-24-((t*8+j*7)%14),2,5,ink)}
  }
- return {list,count,start,valid,base,kind,open,act,afford,ground,draw,meet,book}
+ return {list,count,start,valid,base,kind,open,scene,act,afford,ground,draw,meet,book}
 })()
 if(typeof module!=='undefined')module.exports=Happenings
 
@@ -4438,12 +4445,14 @@ if(typeof module!=='undefined')module.exports=Wildlife
 </script><script>
 'use strict'
 const Arch=(()=>{
+ // Raise this whenever a save gains something the previous release would refuse, so that release stops writing.
+ const format=9
  const extensions=typeof module==='undefined'?{fields:Fields,tales:Tales,reef:Reef,almanac:Almanac}:
   {fields:require('./fields.js'),tales:require('./tales.js'),reef:require('./reef.js'),almanac:require('./almanac.js')}
  const frontier=typeof module==='undefined'?{village:Village,journey:Journey,estate:Estate,kin:Kin,orchard:Orchard,story:Story,fair:Fair,galley:Galley}:
   {village:require('./village.js'),journey:require('./journey.js'),estate:require('./estate.js'),kin:require('./kin.js'),orchard:require('./orchard.js'),story:require('./story.js'),fair:require('./fair.js'),galley:require('./galley.js')}
  const letters=typeof module==='undefined'?Courier:require('./courier.js')
- // Records added within format 8. A file without one has simply not started it.
+ // Records added since format 8. A file without one has simply not started it.
  const later=typeof module==='undefined'?{courier:letters,isles:Isles,happenings:Happenings}:
   {courier:letters,isles:require('./isles.js'),happenings:require('./happenings.js')}
  const islands='回聲港 霧笛礁 松脂島 珊瑚灣 風箏丘 沉鐘城 白鹽港 紅帆埠 琥珀林 月鯨海 極光臺 無名驛'.split(' ')
@@ -4599,12 +4608,12 @@ const Arch=(()=>{
   try{
    if(typeof raw!=='string'||raw.length>262144||new TextEncoder().encode(raw).length>262144)return null
    const data=JSON.parse(raw)
-   if(![5,6,7,8].includes(data.version)){
+   if(![5,6,7,8,format].includes(data.version)){
     const base=tide.read(raw)
     if(!base)return null
     const arch=start(home)
     if(base.mail.length)rescue(arch,base.sailed,base.mail[0])
-    return {version:8,base,rev:0,arch}
+    return {version:format,base,rev:0,arch}
    }
    const base=tide.read(JSON.stringify(data.base)),d=data.arch
    if(d&&typeof d==='object'&&!Object.hasOwn(d,'camp'))d.camp=null
@@ -4650,10 +4659,10 @@ const Arch=(()=>{
      d.policy.some((n,i)=>n>=0&&!has(d,7+2*i))||islands.some((_,i)=>has(d,i)&&!can(d,i))||
      !(d.cargo===null||(vector(d.cargo,3,0,11)&&d.cargo[0]<3&&d.cargo[1]>=6&&d.cargo[2]===2&&can(d,d.cargo[1])))||
      Object.keys(d).some(k=>!Object.hasOwn(schema,k)))return null
-   return {version:8,rev:data.rev,base,arch:d}
+   return {version:format,rev:data.rev,base,arch:d}
   }catch{return null}
  }
- return {migration,freight,pet,schedule,knows,route,rescue,witness,care,vote,islands,people,group,policy,start,read,visit,story,can,has,outcome}
+ return {format,migration,freight,pet,schedule,knows,route,rescue,witness,care,vote,islands,people,group,policy,start,read,visit,story,can,has,outcome}
 })()
 if(typeof module!=='undefined')module.exports=Arch
 
@@ -5485,7 +5494,7 @@ const slotKey=n=>'echo.tide.'+n
 const saveKey=slotKey(slot),backupKey=saveKey+'.previous'
 const decode=raw=>Arch.read(raw,Tide,Home)
 function newer(raw){
- try{return JSON.parse(raw)?.version>8}catch{return false}
+ try{return JSON.parse(raw)?.version>Arch.format}catch{return false}
 }
 // A failed browser transaction must never delete or replace the synchronous rescue copy.
 const VoyageVault=(()=>{
@@ -5559,7 +5568,7 @@ function loadVoyage(){
  }catch{persistent=false;statusMessage('無法儲存，進度僅保留在本頁。')}
 }
 function exportVoyage(){
- return JSON.stringify({version:8,rev,base:s,arch})
+ return JSON.stringify({version:Arch.format,rev,base:s,arch})
 }
 function save(){
  if(locked)return false
@@ -5571,15 +5580,16 @@ function save(){
   if(previous!==lastRaw){
    persistent=false;statusMessage('另一分頁已變更進度。請匯出本頁後重新載入。');return false
   }
-  const payload=JSON.stringify({version:8,rev:rev+1,base:s,arch})
+  const payload=JSON.stringify({version:Arch.format,rev:rev+1,base:s,arch})
   if(!decode(payload))throw Error('invalid save')
   const prior=decode(previous)
   if(prior){
-   if(JSON.parse(previous).version<8){
+   const from=JSON.parse(previous).version
+   if(!(from>=Arch.format)){
     const archive=saveKey+'.legacy'
     const first=localStorage.getItem(archive)
     if(first===null)localStorage.setItem(archive,previous)
-    else if(first!==previous)localStorage.setItem(saveKey+'.before8',previous)
+    else if(first!==previous)localStorage.setItem(saveKey+(from===8?'.before9':'.before8'),previous)
    }
    localStorage.setItem(backupKey,previous)
   }
@@ -5667,7 +5677,7 @@ function slots(data=null){
    .map(raw=>({raw,data:decode(raw)})).filter(x=>x.data).sort((a,b)=>b.data.base.day-a.data.base.day)
   if(daily.length)choices.push(['每日備份',()=>panel('每日備份','選擇一天預覽，還原到其他空槽。',daily.map(({raw,data})=>['第 '+data.base.day+' 天',()=>previewImport(raw)]))])
   if(VoyageVault.enabled)choices.push(['查看網站備份',rescueBrowser])
-  for(const [suffix,name] of [['.previous','上一代'],['.legacy','首次升級前'],['.before8','v8 升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
+  for(const [suffix,name] of [['.previous','上一代'],['.legacy','首次升級前'],['.before8','v8 升級前'],['.before9','v9 升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
    const raw=localStorage.getItem(saveKey+suffix)
    if(raw!==null)choices.push(['下載'+name,()=>downloadVoyage(raw)])
   }
@@ -6355,11 +6365,12 @@ const Harbor=(()=>{
  const footbridge=(x,y)=>(y===118||y===119)&&Math.abs(x-river(y))<=3
  const table=(x,y)=>y===127&&x>=131&&x<=133
  // Today's happening may close a road or let the tide uncover new ground.
- let event=-1,shut=new Set(),extra=new Set()
- function happen(k){
-  if(k===event)return false
+ let event=-1,scene=-1,shut=new Set(),extra=new Set()
+ function happen(k,ground=k){
   event=k
-  const change=k<0?{shut:[],extra:[]}:(typeof module==='undefined'?Happenings:require('./happenings.js')).ground(k)
+  if(ground===scene)return false
+  scene=ground
+  const change=ground<0?{shut:[],extra:[]}:(typeof module==='undefined'?Happenings:require('./happenings.js')).ground(ground)
   shut=new Set(change.shut.map(([a,b])=>a+size*b));extra=new Set(change.extra.map(([a,b])=>a+size*b))
   return true
  }
@@ -6787,11 +6798,16 @@ const Harbor=(()=>{
   if(i<0)return false
   return navigate(...beside(stops[i]),i,act?stops[i].fn:null)
  }
+ // Bridges, roads and tides must be in place before anyone's position is checked.
+ function survey(){
+  const d=arch.happenings,calm=s.end>=0
+  const fresh=happen(calm?-1:Happenings.open(d,s.day),calm?-1:Happenings.scene(d,s.day))
+  if(works(s.built)||fresh){chunks.clear();paintKey=''}
+ }
  function refreshHud(){
   if(!root)return
   const old=dest===null?null:stops[dest]?.id
-  const fresh=happen(s.end<0?Happenings.open(arch.happenings,s.day):-1)
-  if(works(s.built)||fresh){chunks.clear();paintKey=''}
+  survey()
   populate()
   if(old!==null){dest=stopOf(old);if(dest<0)dest=null}
   if(!walk(...[x,y].map(Math.round)))[x,y]=safe(x,y)
@@ -7283,7 +7299,7 @@ const Harbor=(()=>{
   if(active)return
   active=true;moved=false;painted=''
   try{sessionStorage.setItem('echo.view','harbor')}catch{}
-  recall();document.body.classList.add('roaming')
+  survey();recall();document.body.classList.add('roaming')
   root.hidden=false
   root.classList.toggle('left',arch.journey.flip)
   refreshHud()

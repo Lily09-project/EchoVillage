@@ -92,11 +92,12 @@ const Harbor=(()=>{
  const footbridge=(x,y)=>(y===118||y===119)&&Math.abs(x-river(y))<=3
  const table=(x,y)=>y===127&&x>=131&&x<=133
  // Today's happening may close a road or let the tide uncover new ground.
- let event=-1,shut=new Set(),extra=new Set()
- function happen(k){
-  if(k===event)return false
+ let event=-1,scene=-1,shut=new Set(),extra=new Set()
+ function happen(k,ground=k){
   event=k
-  const change=k<0?{shut:[],extra:[]}:(typeof module==='undefined'?Happenings:require('./happenings.js')).ground(k)
+  if(ground===scene)return false
+  scene=ground
+  const change=ground<0?{shut:[],extra:[]}:(typeof module==='undefined'?Happenings:require('./happenings.js')).ground(ground)
   shut=new Set(change.shut.map(([a,b])=>a+size*b));extra=new Set(change.extra.map(([a,b])=>a+size*b))
   return true
  }
@@ -524,11 +525,16 @@ const Harbor=(()=>{
   if(i<0)return false
   return navigate(...beside(stops[i]),i,act?stops[i].fn:null)
  }
+ // Bridges, roads and tides must be in place before anyone's position is checked.
+ function survey(){
+  const d=arch.happenings,calm=s.end>=0
+  const fresh=happen(calm?-1:Happenings.open(d,s.day),calm?-1:Happenings.scene(d,s.day))
+  if(works(s.built)||fresh){chunks.clear();paintKey=''}
+ }
  function refreshHud(){
   if(!root)return
   const old=dest===null?null:stops[dest]?.id
-  const fresh=happen(s.end<0?Happenings.open(arch.happenings,s.day):-1)
-  if(works(s.built)||fresh){chunks.clear();paintKey=''}
+  survey()
   populate()
   if(old!==null){dest=stopOf(old);if(dest<0)dest=null}
   if(!walk(...[x,y].map(Math.round)))[x,y]=safe(x,y)
@@ -1020,7 +1026,7 @@ const Harbor=(()=>{
   if(active)return
   active=true;moved=false;painted=''
   try{sessionStorage.setItem('echo.view','harbor')}catch{}
-  recall();document.body.classList.add('roaming')
+  survey();recall();document.body.classList.add('roaming')
   root.hidden=false
   root.classList.toggle('left',arch.journey.flip)
   refreshHud()
