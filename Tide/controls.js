@@ -31,7 +31,8 @@ const Controls=(()=>{
  }
  const which=(d,key)=>Object.keys(d.keys).find(k=>d.keys[k]===key)||{arrowup:'up',arrowdown:'down',arrowleft:'left',arrowright:'right',' ':'use'}[key]||''
  let data=start()
- if(typeof localStorage!=='undefined')try{data=clean(JSON.parse(localStorage.getItem('echo.controls')))}catch{}
+ // Reading localStorage itself throws when a browser blocks site data, so even the check stays inside try.
+ try{data=clean(JSON.parse(localStorage.getItem('echo.controls')))}catch{}
  function store(){
   try{localStorage.setItem('echo.controls',JSON.stringify(data));return true}catch{return false}
  }

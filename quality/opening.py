@@ -42,7 +42,8 @@ class Player:
             if self.p.evaluate('s.bag[1]') >= target:
                 return
             self.tool('釣竿')
-            self.p.locator('#fish.active').wait_for()
+            # Check every frame. Slower polling can fall in step with the float and never see it.
+            self.p.wait_for_function("document.querySelector('#fish.active')")
             self.choose('收竿')
             self.p.wait_for_timeout(80)
         assert self.p.evaluate('s.bag[1]') >= target
