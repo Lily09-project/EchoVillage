@@ -1,6 +1,7 @@
 """Black-box storage recovery, viewport and route measurements in a disposable context."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from play import classic
 import json,sys
 root=Path(__file__).resolve().parents[1]
 out=Path(sys.argv[1])
@@ -13,6 +14,7 @@ with sync_playwright() as pw:
   p.on('pageerror',lambda e:errors.append(str(e)))
   p.set_default_timeout(4000)
   p.goto((root/'Tide/index.html').as_uri())
+  classic(p)
   return p
  p=page()
  p.add_script_tag(path=str(root/'quality/route_before.js'))

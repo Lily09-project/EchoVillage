@@ -17,6 +17,9 @@ const HarborLayout=(()=>{
     used.add(tile(a,b))
    }
   }
+  for(const [name,x,y] of [...harbor.spots,...harbor.secrets,...harbor.portal.map(p=>['洞口',...p])]){
+   if(used.has(tile(x,y)))return '須保留'+name
+  }
   for(let day=1;day<=7;day++)for(let period=0;period<=2;period++){
    for(const p of harbor.roster(day,period)){
     if(used.has(tile(p.x,p.y)))return '須保留'+p.name+'的站位'

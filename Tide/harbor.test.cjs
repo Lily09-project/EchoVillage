@@ -77,3 +77,49 @@ test('letter editor protects story gates and embeds markup as literal text',()=>
   assert.throws(()=>compile(rows))
  }
 })
+
+test('no walkable tile is a trap and every spot stays connected before and after public works',()=>{
+ for(const flags of [[false,false,false],[true,false,false],[false,true,false],[false,false,true],[true,true,true]]){
+  H.works(flags)
+  const seen=new Uint8Array(65536),queue=[128+130*256]
+  const gate=new Map([[0,1],[1,0]].map(([i,j])=>[H.portal[i][0]+256*H.portal[i][1],H.portal[j][0]+256*H.portal[j][1]]))
+  seen[queue[0]]=1
+  for(let i=0;i<queue.length;i++){
+   const k=queue[i]
+   for(const n of [k-1,k+1,k-256,k+256,gate.get(k)])if(n!==undefined&&!seen[n]&&H.walk(n%256,Math.floor(n/256))){seen[n]=1;queue.push(n)}
+  }
+  let open=0
+  for(let k=0;k<65536;k++)if(H.walk(k%256,Math.floor(k/256))){open++;assert.ok(seen[k],'trap at '+k%256+','+Math.floor(k/256))}
+  assert.ok(open>25000)
+  for(const [name,x,y] of [...H.places,...H.spots,...H.secrets,['信',105,128],['信差',113,118],['洞口',...H.portal[0]],['地道',...H.portal[1]]])
+   assert.ok(H.route(128,130,x,y).length&&H.route(x,y,128,130).length,name)
+ }
+ H.works([false,false,false])
+})
+test('public works change where people can walk',()=>{
+ H.works([false,false,false])
+ const cells=()=>[H.walk(H.river(118),118),H.walk(124,133),H.walk(132,127)]
+ assert.deepEqual(cells(),[false,false,true])
+ const far=H.route(92,118,108,118).length
+ assert.equal(H.works([true,true,true]),true)
+ assert.equal(H.works([true,true,true]),false)
+ assert.deepEqual(cells(),[true,true,false])
+ assert.ok(H.route(92,118,108,118).length<far,'the footbridge is a shortcut')
+ H.works([false,false,false])
+})
+test('cliffs, falls, hedges and trees stop travellers, stairs and the cave let them through',()=>{
+ const kinds=new Set()
+ for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+  const k=H.kind(x,y);kinds.add(k)
+  if(['cliff','falls','hedge','pillar','river','sea'].includes(k))assert.equal(H.walk(x,y),false,k)
+  if(k==='stairs')assert.ok(H.walk(x,y))
+ }
+ for(const k of ['falls','stairs','cliff','hedge','garden','ruin','trail','bridge','sand','snow'])assert.ok(kinds.has(k),k)
+ const path=H.route(...H.portal[0],...H.portal[1])
+ assert.deepEqual(path,[H.portal[1]])
+})
+test('stale and forged positions return to the nearest safe tile',()=>{
+ assert.deepEqual(H.safe(128,130),[128,130])
+ for(const [x,y] of [[NaN,1],[Infinity,2],[undefined,3],['a',4],[0,0],[9e9,1]])assert.deepEqual(H.safe(x,y),[128,130])
+ for(let y=20;y<236;y+=9)for(let x=20;x<236;x+=9)assert.ok(H.walk(...H.safe(x,y)))
+})

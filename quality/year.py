@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
+from play import classic
 
 out=Path(sys.argv[1])
 with sync_playwright() as pw:
@@ -11,6 +12,7 @@ with sync_playwright() as pw:
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.goto((Path(__file__).resolve().parents[1]/'Tide/回聲村_潮燈祭.html').as_uri())
+    classic(p)
     def tag(label):
         p.locator('#tags span').filter(has_text=label).click()
     def click(label):

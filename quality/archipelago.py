@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys,json
 from playwright.sync_api import sync_playwright
+from play import classic
 out=Path(sys.argv[1])
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel='msedge',headless=True)
@@ -10,6 +11,7 @@ with sync_playwright() as pw:
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.goto((Path(__file__).resolve().parents[1]/'Tide/回聲村_潮燈祭.html').as_uri())
+ classic(p)
  assert p.locator('#portName').inner_text()=='群島來信'
  assert p.locator('#letterbox').is_visible()
  assert p.evaluate("VoyageVault.enabled===false")
@@ -82,6 +84,7 @@ with sync_playwright() as pw:
  p=b.new_page(offline=True,viewport={'width':844,'height':390})
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.goto((Path(__file__).resolve().parents[1]/'Tide/回聲村_潮燈祭.html').as_uri())
+ classic(p)
  outcomes=set()
  expected=[('公共渡輪接回','夜班工人'),('鯨群游回','觀察員升起'),('文舟把','無名驛留')]
  for votes in product([-1,0,1],repeat=3):

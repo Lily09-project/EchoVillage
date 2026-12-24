@@ -4,6 +4,7 @@ const Arch=(()=>{
   {fields:require('./fields.js'),tales:require('./tales.js'),reef:require('./reef.js'),almanac:require('./almanac.js')}
  const frontier=typeof module==='undefined'?{village:Village,journey:Journey,estate:Estate,kin:Kin,orchard:Orchard,story:Story,fair:Fair,galley:Galley}:
   {village:require('./village.js'),journey:require('./journey.js'),estate:require('./estate.js'),kin:require('./kin.js'),orchard:require('./orchard.js'),story:require('./story.js'),fair:require('./fair.js'),galley:require('./galley.js')}
+ const letters=typeof module==='undefined'?Courier:require('./courier.js')
  const islands='回聲港 霧笛礁 松脂島 珊瑚灣 風箏丘 沉鐘城 白鹽港 紅帆埠 琥珀林 月鯨海 極光臺 無名驛'.split(' ')
  // Name, discovery, promise A/B, permanent outcome A/B
  const people=[
@@ -38,7 +39,7 @@ const Arch=(()=>{
  const vector=(a,n,lo,hi)=>Array.isArray(a)&&a.length===n&&a.every(x=>between(x,lo,hi))
  const start=home=>({
   ...Object.fromEntries(Object.entries({...extensions,...frontier}).map(([name,rules])=>[name,rules.start()])),
-  home:home.start(),visited:0,unlocked:2,stories:Array(24).fill(0),policy:[-1,-1,-1],
+  courier:letters.start(),home:home.start(),visited:0,unlocked:2,stories:Array(24).fill(0),policy:[-1,-1,-1],
   catBond:0,catDays:[0,0,0],following:false,partner:0,camp:null,news:null,careDay:0,habitats:0,history:[],projects:0,festivals:0,lastDay:0,trips:0,job:-1,sent:0,cargo:null,corrected:false,stampDay:0})
  const has=(d,i)=>!!(d.visited&(1<<i))
  function can(d,i){
@@ -181,6 +182,9 @@ const Arch=(()=>{
       d[name]=rules.start()
      }else if(!rules.valid(d[name],base.day,d.fields.owned))return null
     }
+    // The harbor story was added within format 8. Older files simply have not started it.
+    if(!Object.hasOwn(d,'courier'))d.courier=letters.start()
+    else if(!letters.valid(d.courier,base.day))return null
     if(!Object.hasOwn(d,'catDays')){d.catDays=[0,0,0];d.catBond=0;d.following=false}
     if(!Object.hasOwn(d,'partner'))d.partner=0
     if(!Object.hasOwn(d,'news'))d.news=null

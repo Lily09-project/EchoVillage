@@ -5,6 +5,7 @@ import tempfile
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from play import classic
 
 out = Path(sys.argv[1])
 out.mkdir(exist_ok=True, parents=True)
@@ -16,7 +17,7 @@ with sync_playwright() as pw:
     p.on("pageerror", lambda e: errors.append(str(e)))
     p.goto(editor.as_uri())
     assert not errors, errors
-    assert p.locator("option").count() == 16
+    assert p.locator("option").count() == 17
     x, y = p.locator("input[type=number]").all()
     for value in ("0", "80"):
         x.fill(value)
@@ -42,11 +43,11 @@ with sync_playwright() as pw:
         subprocess.run(command, check=True, timeout=60)
         p.goto(custom.resolve().as_uri())
         assert p.evaluate("Harbor.places[0].slice(1,3)") == [80,80]
-        p.click("#district")
         p.locator("#harbor output").filter(has_text="回聲港").wait_for()
         p.get_by_role("button",name="導覽",exact=True).click()
         p.get_by_role("button",name="海風別院",exact=True).click()
         p.get_by_role("button",name="進入海風別院",exact=True).click(timeout=20000)
+        p.locator("#choices button").filter(has_text="別院布置").click()
         p.locator(".estate canvas").wait_for()
         assert not errors, errors
         original = custom.read_bytes()
@@ -61,6 +62,7 @@ with sync_playwright() as pw:
         manuscript.write_text(json.dumps(rows,ensure_ascii=False),encoding="utf8")
         subprocess.run(["node",tool,"build",str(manuscript),str(book)],check=True)
         p.goto(book.resolve().as_uri())
+        classic(p)
         p.click("#journey")
         p.locator("#choices button").filter(has_text="五卷島信").click()
         assert rows[0]["body"] in p.inner_text("#body")
@@ -68,4 +70,4 @@ with sync_playwright() as pw:
         p.locator("#choices button").filter(has_text="收錄這一頁").click()
         assert p.evaluate("arch.story.page===1") and not errors,errors
     browser.close()
-    print("16 個地點、拒絕水域、復原、下載、重新匯入與錯誤資料保護、自訂地圖尋路、防覆寫及島信內容試玩通過")
+    print("17 個地點、拒絕水域、復原、下載、重新匯入與錯誤資料保護、自訂地圖尋路、防覆寫及島信內容試玩通過")

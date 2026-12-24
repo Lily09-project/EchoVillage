@@ -11,7 +11,7 @@ DRAW = """() => {
  const sprites=[], sheet=document.createElement('canvas')
  const cell=128, ctx=sheet.getContext('2d')
  sheet.width=8*cell
- sheet.height=8*cell
+ sheet.height=12*cell
  function add(id, draw){
   c.clearRect(0,0,cell,cell)
   seed=312
@@ -31,9 +31,9 @@ DRAW = """() => {
   sprites.push({id,x:x+minX,y:y+minY,w:maxX-minX+1,h:maxY-minY+1,
    anchor:[64-minX,96-minY],png:c.canvas.toDataURL()})
  }
- Harbor.places.forEach(([name],i)=>add('建築/'+name,()=>Harbor.house(64,96,i,0)))
+ Harbor.places.forEach(([name],i)=>add('建築/'+name,()=>i===16?Harbor.mill(64,96,0):Harbor.house(64,96,i,0)))
  for(let type=0;type<3;type++)add('植物/'+type,()=>tree(64,96,16,type))
- for(const kind of ['grass','pine','snow','road','sand','river','bridge','sea']){
+ for(const kind of ['grass','pine','snow','road','sand','river','bridge','sea','cliff','stairs','falls','hedge','garden','ruin','pillar','trail']){
   for(let season=0;season<4;season++)add('地表/'+kind+'/'+'春夏秋冬'[season],
    ()=>Harbor.ground(64,96,kind,15,season))
  }
@@ -47,11 +47,8 @@ def render(page):
     page.set_content('<canvas width="128" height="128"></canvas>')
     island = (ROOT/'Tide/island.js').read_text(encoding='utf8')
     harbor = (ROOT/'Tide/harbor.js').read_text(encoding='utf8')
-    start = 'return {size,places,walk,river,route,roster,open}'
-    if harbor.count(start) != 1:
-        raise ValueError('Check Harbor exports before building the atlas')
     page.add_script_tag(content=island.split('\nterrain()\n')[0])
-    page.add_script_tag(content=harbor.replace(start, 'return {places,house,ground}'))
+    page.add_script_tag(content=harbor)
     return page.evaluate(DRAW)
 
 
@@ -83,9 +80,9 @@ if __name__ == '__main__':
         assert manifest(data) == manifest(render(browser.new_page(offline=True)))
         browser.close()
     index = manifest(data)
-    assert len(index['assets']) == 60
+    assert len(index['assets']) == 93
     buildings = [item['sha256'] for key,item in index['assets'].items() if key.startswith('建築/')]
-    assert len(set(buildings)) == len(buildings) == 16, 'Building sprites must be distinct'
+    assert len(set(buildings)) == len(buildings) == 17, 'Building sprites must be distinct'
     assert index['assets']['建築/港灣驛站']['h'] >= 77
     try:
         manifest(dict(data,sprites=data['sprites']*2))

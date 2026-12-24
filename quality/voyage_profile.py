@@ -2,6 +2,7 @@
 from pathlib import Path
 import argparse,hashlib,json,subprocess,time
 from playwright.sync_api import sync_playwright
+from play import classic
 
 base=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
@@ -59,6 +60,7 @@ with sync_playwright() as pw:
   assert p.evaluate('localStorage.getItem(saveKey)')==current
  metrics['downgrade_locked']=True
  visit(source)
+ classic(p)
  p.click('#sound')
  p.click('#journey')
  p.locator('#choices button').filter(has_text='揚帆出海').click()

@@ -168,22 +168,92 @@ main{background:radial-gradient(ellipse at top,#205764,#092939 75%)}
 }
 .estate strong{color:#653c2d}
 #roam .service{position:absolute;right:16px;bottom:76px}
-#harbor{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;touch-action:none;background:#217e9c;color:#fff5d7}
-#harbor canvas{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
- #harbor span{position:absolute;transform:translateX(-50%);padding:3px 8px;border-radius:6px;font:bold clamp(13px,1.3vw,19px) system-ui;background:#123948ec;white-space:nowrap;pointer-events:none}
-#harbor nav{position:absolute;top:12px;left:12px;right:12px;justify-content:space-between}
-#harbor button,#harbor output{font:bold clamp(14px,1.3vw,19px)/1.4 system-ui;border:2px solid #ffe3a2;border-radius:11px;min-height:44px;padding:10px;background:#143c48ed}
+/* The harbor is the opening scene. Panels and dialogs open above it, so returning never rebuilds it. */
+body.roaming main{width:100vw;height:100dvh;aspect-ratio:auto;display:block;overflow:hidden;touch-action:none}
+body.roaming main>:not(#harbor,#shade,#toast,#status){visibility:hidden}
+body.roaming #toast{top:auto;bottom:calc(150px + env(safe-area-inset-bottom));width:auto;max-width:88%;z-index:7;font-size:calc(15px*var(--font,1));padding:8px 16px}
+body.roaming #status{z-index:7;top:64px}
+body.roaming article{width:min(92%,680px);max-height:88dvh;padding:clamp(16px,2.4vw,32px);font-size:calc(clamp(15px,1.5vw,20px)*var(--font,1))}
+body.roaming article h1{font-size:calc(clamp(20px,2.2vw,30px)*var(--font,1))}
+body.roaming article button{font-size:calc(clamp(14px,1.35vw,19px)*var(--font,1));min-height:44px;min-width:44px;padding:8px 14px;border-radius:10px}
+body.roaming #choices{gap:8px}
+body.roaming #fish{height:18px;margin:14px 0 20px}
+#harbor{--edge:max(12px,env(safe-area-inset-left));position:absolute;inset:0;overflow:hidden;touch-action:none;background:#217e9c;color:#fff5d7;font-size:calc(clamp(13px,1.2vw,18px)*var(--font,1))}
+#harbor>canvas:first-child{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
+#harbor>span{position:absolute;transform:translateX(-50%);padding:3px 8px;border-radius:6px;font-weight:bold;font-family:system-ui;background:#123948ec;white-space:nowrap;pointer-events:none}
+#harbor button,#harbor output{font:bold 1em/1.35 system-ui;border:2px solid #ffe3a2;border-radius:11px;min-height:44px;min-width:44px;padding:8px 10px;background:#143c48ed;box-shadow:0 3px #0a324a66}
 #harbor button:hover,#harbor button:focus-visible,#harbor .use{background:#ffda86;color:#503326}
-#harbor .radar{inset:72px 16px auto auto;width:clamp(78px,16vmin,150px);height:auto;aspect-ratio:1;border:2px solid #fff2ba;border-radius:12px;cursor:pointer;box-shadow:0 3px #0a324a66}
-#harbor.left .pad{right:16px;left:auto}
-#harbor.left .use{left:16px;right:auto}
-#harbor:has(section:not([hidden])) .radar{display:none}
-@media(max-height:350px){#harbor .radar{width:60px;top:62px}}
-#harbor .pad{position:absolute;bottom:16px;left:16px;display:grid;place-items:center;width:96px;height:96px;touch-action:none;border:2px solid #ffedbb;background:#103b4a88;border-radius:50%}
-#harbor .pad i{width:34px;height:34px;background:#ffe6a4;border-radius:50%;box-shadow:0 3px #82533d}
-#harbor:has(section:not([hidden])) .pad{display:none}
-#harbor .use{position:absolute;bottom:18px;right:16px}
-#harbor section:not([hidden]){position:absolute;inset:70px 4% 74px;max-width:580px;margin:auto;height:fit-content;max-height:calc(100dvh - 144px);overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;background:#133849ee;border-radius:16px;padding:10px;touch-action:pan-y}
+#harbor button:focus-visible{outline:3px solid #fff;outline-offset:1px}
+#harbor .hud{position:absolute;top:max(12px,env(safe-area-inset-top));left:var(--edge);display:grid;gap:6px;justify-items:start;max-width:min(44vw,350px)}
+#harbor .card{display:grid;justify-items:start;border-radius:12px;padding:7px 12px}
+#harbor .card>span{display:flex;gap:12px;align-items:center;margin-top:3px}
+#harbor .card em{font-style:normal}
+#harbor .card:is(:hover,:focus-visible) :is(strong,b){color:#503326}
+#hudPower{display:flex;gap:3px;font-style:normal}
+#hudPower i{width:.72em;height:1em;border-radius:3px;background:#0a2733;border:1px solid #ffe3a26e}
+#hudPower .on{background:linear-gradient(#ffe58a,#f29a3d)}
+#hudCoins{color:#ffda7c}
+#harbor .quest{display:grid;gap:5px}
+#harbor .quest button{background:#fff1c8;color:#413244;border-color:#8a4c38;text-align:left;white-space:normal}
+#harbor .quest b{color:#b04324;margin-right:.6em}
+#harbor nav{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));gap:6px}
+#harbor output{display:grid;place-items:center;white-space:nowrap}
+#harbor .radar{position:absolute;inset:calc(66px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) auto auto;width:clamp(84px,17vmin,156px);height:auto;aspect-ratio:1;border:2px solid #fff2ba;border-radius:12px;cursor:pointer;box-shadow:0 3px #0a324a66}
+#harbor .pad{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));display:grid;place-items:center;width:104px;height:104px;touch-action:none;border:2px solid #ffedbb;background:#103b4a88;border-radius:50%}
+#harbor .pad i{width:38px;height:38px;background:#ffe6a4;border-radius:50%;box-shadow:0 3px #82533d}
+#harbor .use{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));right:max(16px,env(safe-area-inset-right));min-height:56px;max-width:38vw;white-space:normal}
+#harbor .run{position:absolute;bottom:calc(84px + env(safe-area-inset-bottom));right:max(16px,env(safe-area-inset-right));width:52px;height:52px;border-radius:50%}
+#harbor .run[aria-pressed=true]{background:#d65336;color:#fff}
+#harbor.left .pad{right:max(16px,env(safe-area-inset-right));left:auto}
+#harbor.left .use,#harbor.left .run{left:max(16px,env(safe-area-inset-left));right:auto}
+#harbor .tools{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:5px;background:#103645c9;border:2px solid #ffe3a2;border-radius:15px;padding:6px}
+#harbor .tools button{display:grid;place-items:center;width:clamp(46px,5.4vw,70px);padding:4px 2px;font-size:.86em;border-width:1px;box-shadow:none}
+#harbor .tools i{font-style:normal;font-size:1.5em;line-height:1.05;color:#ffda7c}
+#harbor .tools button:hover i{color:#8a3c28}
+#harbor .hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(106px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;background:#fff1c8;color:#413244;border:2px solid #8a4c38;border-radius:12px;padding:6px 8px 6px 14px;max-width:min(94vw,640px)}
+#harbor .hint p{margin:0;line-height:1.5}
+#harbor .hint button{color:#fff5d7;white-space:nowrap}
+#harbor .hint button:hover,#harbor .hint button:focus-visible{color:#503326}
+#harbor .back{display:none}
+#harbor section:not([hidden]){position:absolute;inset:70px 4% 96px;max-width:640px;margin:auto;height:fit-content;max-height:calc(100dvh - 170px);overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:6px;background:#133849f5;border:2px solid #ffe3a2;border-radius:16px;padding:10px;touch-action:pan-y;z-index:2}
+#harbor:has(section:not([hidden])) :is(.pad,.radar,.hint,.run){display:none}
+#harbor.photo>:not(canvas:first-child,.use,.back){display:none}
+#harbor.photo .back{display:block;position:absolute;left:16px;bottom:18px}
+@media(orientation:portrait){
+ #harbor{font-size:min(calc(14px*var(--font,1)),4vw)}
+ #harbor .hud{max-width:58vw}
+ #harbor .card{padding:6px 8px}
+ #harbor .card>span{gap:7px}
+ #harbor nav{gap:4px}
+ #harbor nav button{padding-inline:6px}
+ #harbor output{position:absolute;right:0;top:calc(66px + clamp(84px,17vmin,156px));font-size:12px;min-height:0;padding:3px 8px;background:#143c48c4;border-width:1px}
+ #harbor .pad,#harbor .use{bottom:calc(92px + env(safe-area-inset-bottom))}
+ #harbor .run{bottom:calc(158px + env(safe-area-inset-bottom))}
+ #harbor .hint{bottom:calc(222px + env(safe-area-inset-bottom));width:94vw}
+ #harbor .use{max-width:46vw}
+ body.roaming #toast{bottom:calc(290px + env(safe-area-inset-bottom))}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #harbor{font-size:calc(13px*var(--font,1))}
+ #harbor .hud{max-width:38vw;gap:4px}
+ #harbor output{font-size:.92em;padding:4px 8px}
+ #harbor .radar{width:76px}
+ #harbor .pad{width:92px;height:92px}
+ #harbor .hint{bottom:calc(82px + env(safe-area-inset-bottom));max-width:52vw}
+ #harbor .quest button{padding:4px 8px}
+ body.roaming #toast{bottom:90px}
+}
+.contrast #harbor :is(.card,output,.tools,.hint,section),.contrast #harbor .quest button{background:#06141f;color:#fff;border-color:#fff}
+.contrast #harbor .quest b{color:#ffe57d}
+.calm *{transition:none!important;animation:none!important}
+.satchel{white-space:normal;margin-top:10px}
+.satchel input{width:100%;max-width:none;margin:0 0 8px;min-height:44px}
+.satchel .tabs{display:flex;flex-wrap:wrap;gap:5px}
+.satchel .tabs [aria-pressed=true]{background:#d65336}
+.satchel ul{list-style:none;margin:8px 0 0;padding:0;max-height:38dvh;overflow:auto;touch-action:pan-y}
+.satchel li{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #dcb981}
+.satchel li span{flex:1;white-space:pre-line;line-height:1.35}
+.satchel button:disabled{opacity:.4}
 #launch #district{background:#166c62}
 @media(orientation:portrait){#launch #journey{flex:1}#launch button{padding-inline:6px;font-size:clamp(12px,3.7vw,17px)}}
 </style>
@@ -205,5 +275,5 @@ main{background:radial-gradient(ellipse at top,#205764,#092939 75%)}
 <div id="chartView" hidden></div><div id="voyage" hidden></div><div id="fish" hidden><i></i></div><div id="choices"></div>
 </article></div>
 </main>
-<script src="rules.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="harbor.js"></script><script src="game.js"></script>
+<script src="rules.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="satchel.js"></script><script src="harbor.js"></script><script src="game.js"></script>
 </html>

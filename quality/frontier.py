@@ -1,6 +1,7 @@
 """Play the new routes in a disposable, offline browser. No production traffic."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from play import classic
 import sys, json
 out=Path(sys.argv[1])
 sizes=[(375,667),(412,915),(1280,800),(320,568),(360,800),(390,844),(430,932),(844,390),(768,1024),(1024,768),
@@ -49,7 +50,7 @@ with sync_playwright() as pw:
   p.on('pageerror',lambda e:errors.append(str(e)))
   p.set_default_timeout(6500)
   p.goto(url)
-  p.wait_for_selector('#journey')
+  classic(p)
   def btn(name):p.get_by_role('button',name=name,exact=True).tap()
   def choose(name):p.locator('#choices button').filter(has_text=name).first.tap()
   def close():p.keyboard.press('Escape')
@@ -82,7 +83,7 @@ with sync_playwright() as pw:
     btn('導覽');btn('小禾 · 市集')
     btn('拜訪小禾 · 市集')
     assert '小禾' in p.inner_text('#title')
-    close();p.tap('#district')
+    close()
    if w==1366:
     radar=p.locator('#harbor .radar')
     rect=radar.bounding_box()
@@ -93,10 +94,10 @@ with sync_playwright() as pw:
     p.screenshot(path=out/'pier8.png')
    btn('導覽');btn('港灣驛站')
    p.get_by_role('button',name='進入港灣驛站',exact=True).tap(timeout=15000)
-   assert p.locator('#harbor').count()==0 and p.locator('#shade').is_visible()
+   assert p.locator('#harbor').count()==1 and p.locator('#shade').is_visible()
    close()
-  else:
-   btn('離開')
+   assert p.evaluate('Harbor.active') and p.locator('#harbor').is_visible()
+  classic(p)
   p.tap('#journey');choose('揚帆出海')
   p.wait_for_selector('#ocean')
   if w in (390,1366):

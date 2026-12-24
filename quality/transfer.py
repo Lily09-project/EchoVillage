@@ -2,6 +2,7 @@
 import json, subprocess
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from play import classic
 
 root = Path(__file__).resolve().parents[1]
 service = subprocess.Popen(['node','-e',"""
@@ -20,6 +21,7 @@ try:
             page.on('pageerror',lambda e:errors.append(str(e)))
             page.set_default_timeout(10000)
             page.goto(url)
+            classic(page)
         def button(page,name):
             page.locator('#choices button').filter(has_text=name).first.click()
         a.evaluate("""()=>localStorage.setItem('echo.tide.1',JSON.stringify({...Tide.start(),day:5,

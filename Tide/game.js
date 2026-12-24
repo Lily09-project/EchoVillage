@@ -92,7 +92,21 @@ function closePanel(){
  $('portrait').hidden=true
  $('voyage').hidden=true;$('shade').hidden=true;casting=false;$('fish').hidden=true;$('fish').className=''
 }
+// The last sixty things villagers said, kept on this device only.
+let talks=[]
+try{const old=JSON.parse(localStorage.getItem('echo.talk.'+slot));if(Array.isArray(old))talks=old.filter(r=>Array.isArray(r)&&r.length===3&&Number.isInteger(r[0])&&typeof r[1]==='string'&&typeof r[2]==='string').slice(-60)}catch{}
+function listen(title,body){
+ const name=title.split(/[　 ]/)[0],last=talks.at(-1)
+ if(!names.includes(name)&&!['赤舟','送往風車的信','翌日的回信','濕信封','重新上路'].includes(title)&&!Tales.people.some(p=>p.name===name)&&!Kin.cast.some(p=>p[0]===name))return
+ if(last?.[0]===s.day&&last[1]===name&&last[2]===body)return
+ talks.push([s.day,name,body]);talks=talks.slice(-60)
+ try{localStorage.setItem('echo.talk.'+slot,JSON.stringify(talks))}catch{}
+}
+function dialogue(){
+ panel('對話紀錄',talks.slice().reverse().map(([day,who,text])=>'第 '+day+' 天 · '+who+'\n'+text).join('\n\n')||'還沒有和村民說過話。',[['潮燈手札',journal]])
+}
 function panel(title,body,choices=[],back='返回'){
+ Harbor.halt();listen(title,body)
  keys.clear();path=[];target=-1;closePanel()
  $('toast').hidden=true;$('shade').hidden=false
  $('shade').querySelector('article').scrollTop=0
@@ -152,17 +166,35 @@ function project(i){
  }]]:[]
  panel(job.name+' ・ '+names[i],job.wish+'\n\n'+job.perk+'。\n'+(s.built[i]?'已完工':materials(i)+(s.friends[i]?'':'　先送一份麵包')),choices)
 }
+// One tracked objective for both views. site is an interact() id, or null for the journal.
+function objective(){
+ const lamps=s.votes.filter(v=>v!==-1).length,tag=s.festival<0?'潮燈 '+lamps+'/3':'建設 '+s.built.filter(Boolean).length+'/3'
+ const row=(text,site)=>({tag,text,site})
+ if(s.end>=0)return row('祭典之夜',4)
+ if(s.festival>=0){
+  const ready=names.findIndex((_,i)=>Tide.canBuild(s,i)),friend=s.friends.findIndex(v=>v<3)
+  return row(villageTask(),ready>=0?5+ready:s.built.every(Boolean)?friend<0?null:5+friend:s.friends.some((f,i)=>f&&!s.built[i])?null:s.bread?5+Math.max(0,friend):8)
+ }
+ if(lamps===3)return row('前往燈塔點燈',4)
+ const give=s.votes.findIndex((v,i)=>v<0&&s.bag[i]>=2)
+ if(give>=0)return row('把材料送給村民',5+give)
+ if(!s.energy)return row('回紅屋休息',3)
+ if(s.votes[0]<0&&!s.crop)return row('點田地播種',0)
+ if(s.votes[0]<0&&s.crop<s.day)return row('收成金麥',0)
+ if(s.votes[1]<0)return row('到碼頭釣魚',1)
+ if(s.votes[2]<0)return row('到木堆取材',2)
+ return row('回紅屋過夜',3)
+}
 function refresh(){
  document.body.classList.toggle('contrast',arch.journey.contrast)
  $('sky').textContent='春夏秋冬'[Letters.season()]+' · '+Letters.weather()+' · '+arch.home.coins+' 貝'
  $('envelope').textContent=arch.camp?'續航 · '+Arch.islands[arch.camp[0]]:arch.job>=0?'送往'+Arch.islands[arch.job]:arch.visited&2?'回聲郵局 · '+Letters.weather():'霧笛礁來信'
  $('sail').textContent=s.mail.length===2?'⚓ 日誌':'⚓ 出航'
- const lamps=s.votes.filter(v=>v!==-1).length
  $('day').textContent='第 '+s.day+' 天 ・ '+Almanac.light(s)[0]
  $('power').textContent='✦ '+s.energy+'/6'
  $('bag').textContent=things.map((t,i)=>t+' × '+s.bag[i]).join('　')+(s.bread?'　麵包 × '+s.bread:'')
- const task=s.end>=0?'祭典之夜':s.festival>=0?villageTask():lamps===3?'前往燈塔點燈':s.votes.some((v,i)=>v<0&&s.bag[i]>=2)?'把材料送給村民':!s.energy?'回紅屋休息':s.votes[0]<0&&!s.crop?'點田地播種':s.votes[0]<0&&s.crop<s.day?'收成金麥':s.votes[1]<0?'到碼頭釣魚':s.votes[2]<0?'到木堆取材':'回紅屋過夜'
- $('goal').innerHTML='<b>'+(s.festival<0?'潮燈 '+lamps+'/3':'建設 '+s.built.filter(Boolean).length+'/3')+'</b>　'+task+' ›'
+ const {tag:progress,text:task}=objective()
+ $('goal').innerHTML='<b>'+progress+'</b>　'+task+' ›'
  const labels=[s.crop?(s.crop<s.day?'收成':'發芽中'):'播種','釣魚','取木','回家','燈塔',...names.map((n,i)=>n+(s.festival>=0?(Tide.canBuild(s,i)?' ⚒':s.built[i]?' ♥':''):s.votes[i]>=0?' ✓':s.bag[i]>=2?' ！':'')),'磨坊']
  $('tags').replaceChildren()
  for(let i=0;i<=sites.length;i++){
@@ -177,6 +209,7 @@ function refresh(){
   }
   $('tags').appendChild(tag)
  }
+ Harbor.update()
 }
 function commit(action,i,v){
  if(!Tide.act(s,action,i,v))return false
@@ -193,14 +226,14 @@ function journal(){
   const jobs=Tide.projects.map((job,i)=>names[i]+' '+'♥'.repeat(s.friends[i])+'　'+(s.built[i]?'✓ '+job.perk:!s.friends[i]?'先送一份麵包':materials(i)))
   return panel('共築手札','送麵包給村民，解鎖一起建造的機會。備好材料後點選工程，或直接拜訪村民。\n\n'+jobs.join('\n')+'\n\n磨坊用兩份金麥烤麵包，每人每天收一份。',Tide.projects.map((job,i)=>[job.name,()=>project(i)]))
  }
- panel('潮燈手札',(s.festival<0?'湊齊三盞燈，再到東北方的燈塔。每盞燈都能決定祭典的方向。':'到磨坊用兩份金麥烤三個麵包。每人每天收一份，送滿三次就成為摯友。')+'\n\n'+names.map((n,i)=>n+' '+('♥'.repeat(s.friends[i]))+'　'+(s.votes[i]===-1?things[i]+' × 2　'+['播種後回家睡一晚','西岸碼頭收竿','東邊木堆取材'][i]:['留在村裡','送往海上'][s.votes[i]]+'　✓')).join('\n')+'\n\n點地點或人物就會走過去。也能用方向鍵移動、E 互動、J 查看手札。')
+ panel('潮燈手札',(s.festival<0?'湊齊三盞燈，再到燈塔。每盞燈都能決定祭典的方向。':'到磨坊用兩份金麥烤三個麵包。每人每天收一份，送滿三次就成為摯友。')+'\n\n'+names.map((n,i)=>n+' '+('♥'.repeat(s.friends[i]))+'　'+(s.votes[i]===-1?things[i]+' × 2　'+['播種後回家睡一晚','到水邊收竿','到柴堆取材'][i]:['留在村裡','送往海上'][s.votes[i]]+'　✓')).join('\n')+'\n\n點地點或人物就會走過去。也能用方向鍵移動、E 互動、J 查看手札。'+(Courier.record(arch.courier).length?'\n\n送往風車的信\n'+Courier.record(arch.courier).join('\n'):''),[['對話紀錄',dialogue]])
 }
 function festival(){
  panel(s.end?'歸航之夜':'燈下的長桌',s.end?'潮燈沿著浪紋漂出港口。霧裡傳來三聲船笛，小禾突然喊了一聲「姊！」，連鞋都沒穿好就衝下碼頭。':'村口的老樹掛滿了燈。桑婆婆才說了第一句，幾個白髮的老孩子就搶著把結尾說完了。誰都沒急著回家。', [['繼續生活',()=>{if(commit('continue'))toast('祭典後的早晨。去磨坊烤些麵包吧！')}],['看夜景',closePanel],['重新遊玩',restart]],'')
 }
 function restart(){
  panel('重新啟程','確定要清除這座島的進度，從第一天開始嗎？',[['確定',()=>{
-  s=Tide.start();arch=Arch.start(Home);settle();p.x=235;p.y=147;save();refresh();toast('新的一天，從田地播種開始吧。')
+  s=Tide.start();arch=Arch.start(Home);settle();p.x=235;p.y=147;Harbor.home();save();refresh();toast('新的一天，從田地播種開始吧。')
  }]],'取消')
 }
 function voyage(){
@@ -251,7 +284,7 @@ function interact(i){
   else toast('麥子還在發芽，睡一晚再來。')
  }else if(i===1)fish()
  else if(i===2){if(commit('wood'))toast('劈好了！松木 +1')}
- else if(i===3)panel('海風小屋','睡一晚可以補滿體力，也會讓田裡的麥子成熟。',[['家園與工坊',()=>Home.open()],['睡到明天',()=>{if(commit('sleep'))toast('早安！'+(s.crop?'麥子熟了。':'今天想做什麼？'))}]])
+ else if(i===3)panel('海風小屋','睡一晚可以補滿體力，也會讓田裡的麥子成熟。',[['家園與工坊',()=>Home.open()],['別院布置',()=>Estate.open()],['睡到明天',()=>{if(commit('sleep'))toast('早安！'+(s.crop?'麥子熟了。':'今天想做什麼？'))}]])
  else if(i===4){
   if(s.built.every(Boolean))panel('燈塔留言簿','小禾　今天第一朵花開了，和你的帽子一樣黃。\n阿湊　新船的名字決定了，就叫「回聲」。\n桑婆婆　桌子還留了一個空位。晚飯記得回來。')
   else if(s.festival!==-1)panel('潮燈祭的回憶',s.festival?'港口多了一條回家的船。':'老樹下，總有人為你留個座位。')
@@ -263,10 +296,13 @@ function interact(i){
   const neighbor=Tide.heard(s,j)
   const rumor=Arch.knows(arch,j,s.day)&&j!==1?(j===2?'阿湊剛從碼頭回來，說':'桑婆婆聽阿湊說，')+
    (arch.corrected?'船單跟物資都核過了，一切平安。':s.mail[0]?'霧警鐘響了，診所還在等藥。':'藥送到了，稻生卻以為鐘給賣了。')+'\n':''
-  const gossip=rumor+(s.mail.length&&j===1?(s.mail[0]===0?'診所說收到你的藥箱了。桑婆婆的手傷好多了。':'老鐘的聲音傳到外海了，霧裡也找得到家。')+'\n\n':'')+(neighbor<0?'':names[neighbor]+'說，你今天送了剛出爐的麵包。難怪一路上都是香味！\n\n')
+  const word=Courier.rumor(arch.courier,j,s.day)
+  const gossip=(word?word+'\n\n':'')+rumor+(s.mail.length&&j===1?(s.mail[0]===0?'診所說收到你的藥箱了。桑婆婆的手傷好多了。':'老鐘的聲音傳到外海了，霧裡也找得到家。')+'\n\n':'')+(neighbor<0?'':names[neighbor]+'說，你今天送了剛出爐的麵包。難怪一路上都是香味！\n\n')
   const gift=s.bread&&s.gifts[j]!==s.day&&s.friends[j]<3?[['送麵包',()=>{
    if(commit('gift',j))panel(names[j],s.friends[j]===3?['明年第一把麥穗，留給你編船。','下次出海，我替你留船頭的位置。','我把你的名字刻在長桌旁，這兒也是你家。'][j]:'謝謝你！我得跟'+names[(j+1)%3]+'說說，今天有人替我留了早餐。')
   }]]:[]
+  gift.unshift(...Courier.talk(j))
+  gift.push(['近況與來信',()=>Tales.resident(j)])
   if(s.festival>=0){
    const job=Tide.projects[j]
    const current=[['田埂上的露水還沒乾。','今天的魚群靠岸了。','趁日頭不烈，我來挑些木料。'],['我來看看風車轉得快不快。','海風有點大，先來曬網。','這裡的樹蔭最涼快。'],['收工了，去廣場吹吹風吧。','傍晚最適合聽故事。','你也來等晚飯嗎？']][shift()][j]
@@ -292,7 +328,7 @@ $('life').onclick=Almanac.open
 $('trail').onclick=()=>Almanac.walk(0)
 $('book').onclick=$('goal').onclick=journal
 $('sail').onclick=voyage
-$('menu').onclick=()=>panel('回聲村 ・ 群島來信 8.0 開發版',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[['群島來信',Letters.hub],['存檔管理',()=>slots()],['操作手札',journal],...webLinks,['重新遊玩',restart]])
+$('menu').onclick=()=>panel('回聲村 ・ 群島來信 8.0 開發版',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],['群島來信',Letters.hub],['群島航記',()=>Journey.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],...webLinks,['重新遊玩',restart]])
 $('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'♫ 開':'♫ 關';chime()}
 c.canvas.onpointerdown=e=>{
  const r=c.canvas.getBoundingClientRect(),pos=[(e.clientX-r.left)*480/r.width,(e.clientY-r.top)*270/r.height]
@@ -315,6 +351,7 @@ window.onkeydown=e=>{
   else if(k==='e'||k===' '){e.preventDefault();($('choices').contains(document.activeElement)?document.activeElement:$('choices').firstChild).click()}
   return
  }
+ if(Harbor.active&&Harbor.key(e))return
  if(k==='h')return Harbor.open()
  if(k==='g')Journey.open()
  if(k==='l')Almanac.open()
@@ -328,7 +365,7 @@ window.onkeydown=e=>{
   e.preventDefault();keys.add(k);target=-1;path=[]
  }
 }
-window.onkeyup=e=>keys.delete(e.key.toLowerCase())
+window.onkeyup=e=>{keys.delete(e.key.toLowerCase());Harbor.keyup(e)}
 window.onblur=()=>keys.clear()
 function move(dt){
  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
@@ -355,13 +392,13 @@ let last=performance.now()
 function frame(ms){
  const dt=Math.min(.05,(ms-last)/1000);last=ms;clock+=dt
  const overlay=document.querySelector('dialog[open]')
- if($('shade').hidden&&!overlay)move(dt)
+ if($('shade').hidden&&!overlay&&!Harbor.active)move(dt)
  if(casting){
   reel=50+48*sin(clock*3)
   $('fish').firstChild.style.left=reel+'%'
   $('fish').classList.toggle('active',reel>=30&&reel<=70)
  }
- if(overlay||(!$("shade").hidden&&!casting))return requestAnimationFrame(frame)
+ if(Harbor.active||overlay||(!$("shade").hidden&&!casting))return requestAnimationFrame(frame)
  walkToWork(dt)
  paint(s,p,clock,sites.slice(5,8))
  Almanac.weather(clock)
@@ -369,7 +406,9 @@ function frame(ms){
  tag.style.left=p.x/4.8+'%';tag.style.top=(p.y-26+sin(clock*4))/2.7+'%'
  requestAnimationFrame(frame)
 }
+Controls.apply()
 settle()
+Harbor.boot()
 refresh()
 if(s.end>=0)festival()
 else if(!persistent)toast('瀏覽器無法儲存，關閉分頁會失去進度。')

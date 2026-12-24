@@ -2,8 +2,8 @@
 const Harbor=(()=>{
  const size=256, tile=16
  const places=[
-  ['海風別院',120,128,()=>Estate.open()],
-  ['港灣驛站',128,125,()=>Letters.hub()],
+  ['海風別院',120,128,()=>interact(3)],
+  ['港灣驛站',128,125,()=>Courier.station()],
   ['商街',136,128,()=>Village.open()],
   ['玻璃溫室',116,140,()=>Orchard.open()],
   ['雙園食堂',139,141,()=>Galley.open()],
@@ -15,40 +15,111 @@ const Harbor=(()=>{
   ['林間牧場',106,60,()=>Orchard.open()],
   ['星光湖畔',167,60,()=>Reef.open()],
   ['港口碼頭',128,211,()=>Journey.sail(0)],
-  ['舊燈室',186,184,()=>Almanac.walk(0)],
+  ['舊燈室',186,184,()=>s.end>=0?festival():panel('舊燈室','塔頂的燈照著回聲港。沿著石階往下，是最初那座小島。',[['潮燈與燈塔',()=>interact(4)],['漫遊舊燈室',()=>Almanac.walk(0)]])],
   ['海灘遊藝',87,184,()=>Fair.open()],
-  ['鄰居會館',128,184,()=>Kin.open()]
+  ['鄰居會館',128,184,()=>Kin.open()],
+  ['風車磨坊',116,106,()=>Courier.mill()]
  ]
+ // Work spots shared with the original festival. The last number is the interact() id.
+ const spots=[['田地',109,129,0],['釣台',124,132,1],['柴堆',147,129,2]]
+ const secrets=[
+  ['飛瀑步道',96,92],['秘密花園',65,154],['石柱遺跡',205,100],['湖畔棧橋',167,67],['望海崖',210,128]
+ ]
+ const portal=[[109,92],[65,150]]
  const canal=(x,y)=>x>river(y)&&x<=201&&Math.abs(y-135-Math.round(Math.sin((x-128)/7)))<=1
  const crossing=x=>[116,128,139,162,186].some(col=>Math.abs(x-col)<=1)
  const river=y=>100+Math.round(5*Math.sin(y/13))
  const bridge=y=>[60,130,184].some(row=>Math.abs(y-row)<=1)
  const dist=(x,y)=>((x-128)/113)**2+((y-128)/99)**2
+ const near2=(list,x,y,n)=>list.some(([,a,b])=>Math.abs(x-a)<=n&&Math.abs(y-b)<=n)
  function terrain(x,y){
   const d=dist(x,y)
   if(d>1)return 'sea'
-  if(Math.abs(x-river(y))<=3)return bridge(y)?'bridge':'river'
+  const off=Math.abs(x-river(y))
+  if(off<=3)return bridge(y)?'bridge':y>=88&&y<=91?'falls':'river'
   if(canal(x,y))return crossing(x)?'bridge':'river'
+  if(((x-178)/8)**2+((y-67)/5)**2<=1)return 'river'
+  // The waterfall ridge, with a stair on the west bank.
+  if((y===89||y===90)&&x>=84&&x<=122)return x>=89&&x<=91?'stairs':'cliff'
+  // Windmill hill: a raised terrace with a south and an east stair.
+  if(x>=110&&x<=125&&y>=99&&y<=113&&(x===110||x===125||y===99||y===113)){
+   return y===113&&Math.abs(x-116)<=1||x===125&&Math.abs(y-107)<=1?'stairs':'cliff'
+  }
+  if(x>=58&&x<=72&&y>=148&&y<=160)return x===58||x===72||y===148||y===160?'hedge':'garden'
+  if(x>=199&&x<=211&&y>=95&&y<=105)return (x-199)%4===0&&(y-95)%5===0?'pillar':'ruin'
+  if(d>.86&&d<=.89&&x>150&&y<118&&(x+y)%23>2)return 'cliff'
   if(d>.89)return 'sand'
   if(Math.abs(x-128)<=1||bridge(y)||places.some(([,a,b])=>Math.abs(x-a)<=1&&y>=b&&y<=b+5))return 'road'
+  if(Math.abs(x-116)<=1&&y>106&&y<130||y>=106&&y<=108&&x>116&&x<128)return 'road'
+  if(y===75+Math.round(4*Math.sin(x/9))&&x>=55&&x<=126||x===90&&y>78&&y<130)return 'trail'
   return y<52?'snow':y<90?'pine':'grass'
  }
  const blocked=new Set()
  for(const [,x,y] of places){
   for(let a=x-2;a<=x+2;a++)for(let b=y-4;b<y;b++)blocked.add(a+size*b)
  }
+ for(let a=107;a<=111;a++)for(let b=124;b<=127;b++)blocked.add(a+size*b)
+ for(let a=146;a<=148;a++)blocked.add(a+size*127)
+ const kinds=[],solid=new Uint8Array(size*size)
+ const wall=new Set(['sea','river','falls','cliff','hedge','pillar'])
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++)kinds.push(terrain(x,y))
+ const kind=(x,y)=>x<0||y<0||x>=size||y>=size?'sea':kinds[x+size*y]
+ function isTree(u,v){
+  if((u*11+v*13+u*v)%17!==0||!['grass','pine','snow'].includes(kind(u,v))||blocked.has(u+size*v))return false
+  if([[0,1],[0,-1],[1,0],[-1,0]].some(([a,b])=>['river','stairs','bridge'].includes(kind(u+a,v+b))))return false
+  return !places.some(([,a,b])=>Math.abs(u-a)<4&&Math.abs(v-b)<5)&&!near2(spots,u,v,3)&&!near2(secrets,u,v,1)
+   &&!portal.some(([a,b])=>Math.abs(u-a)<=2&&Math.abs(v-b)<=2)&&!(u>103&&u<114&&v>114&&v<130)
+ }
+ const woods=new Uint8Array(size*size)
+ for(let k=0;k<size*size;k++){
+  const x=k%size,y=Math.floor(k/size)
+  woods[k]=isTree(x,y)
+  solid[k]=wall.has(kinds[k])||blocked.has(k)||woods[k]
+ }
+ // Close off any pocket that a traveller could never walk out of.
+ {
+  const reach=new Uint8Array(size*size),queue=[128+130*size,portal[1][0]+portal[1][1]*size]
+  for(const k of queue)reach[k]=1
+  for(let i=0;i<queue.length;i++)for(const step of [1,-1,size,-size]){
+   const n=queue[i]+step
+   if(!solid[n]&&!reach[n]){reach[n]=1;queue.push(n)}
+  }
+  for(let k=0;k<solid.length;k++)if(!reach[k])solid[k]=1
+ }
+ // Village projects change the ground: a millrace footbridge, a pier and the long table.
+ let built=[false,false,false]
+ const pier=(x,y)=>Math.abs(x-124)<=1&&y===133
+ const footbridge=(x,y)=>(y===118||y===119)&&Math.abs(x-river(y))<=3
+ const table=(x,y)=>y===127&&x>=131&&x<=133
+ function works(flags){
+  const changed=flags.some((v,i)=>v!==built[i])
+  built=flags.slice()
+  return changed
+ }
  function walk(x,y){
   if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>=size||y<0||y>=size)return false
-  return dist(x,y)<=1&&(Math.abs(x-river(y))>3||bridge(y))&&(!canal(x,y)||crossing(x))&&!blocked.has(x+size*y)
+  if(built[0]&&footbridge(x,y)||built[1]&&pier(x,y))return true
+  return !(built[2]&&table(x,y))&&!solid[x+size*y]
  }
+ // A stale or damaged position always falls back to the closest safe tile.
+ function safe(x,y){
+  if(!Number.isFinite(x)||!Number.isFinite(y))return [128,130]
+  x=Math.round(x);y=Math.round(y)
+  for(let r=0;r<12;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){
+   if(Math.max(Math.abs(a),Math.abs(b))===r&&walk(x+a,y+b))return [x+a,y+b]
+  }
+  return [128,130]
+ }
+ const gates=new Map([[0,1],[1,0]].map(([i,j])=>[portal[i][0]+size*portal[i][1],portal[j][0]+size*portal[j][1]]))
  function route(x,y,u,v){
   if(!walk(x,y)||!walk(u,v))return []
   const start=x+y*size,end=u+v*size
   const from=new Int32Array(size*size).fill(-1),queue=[start]
   from[start]=start
   for(let i=0;i<queue.length&&from[end]<0;i++){
-   const at=queue[i]
-   for(const n of [at-1,at+1,at-size,at+size]){
+   const at=queue[i],next=[at-1,at+1,at-size,at+size]
+   if(gates.has(at))next.push(gates.get(at))
+   for(const n of next){
     if(from[n]===-1&&walk(n%size,Math.floor(n/size))){
      from[n]=at
      queue.push(n)
@@ -60,8 +131,9 @@ const Harbor=(()=>{
   return path.reverse()
  }
  const roofs=[['#9f4244','#d96242','#ffb15c'],['#235865','#277b83','#79d8ba'],['#66406a','#a95879','#f8a075']]
- const colors={sea:'#237ea0',river:'#37adbf',bridge:'#b47247',sand:'#ffe1a4',road:'#efc789',snow:'#ecf5ea',pine:'#619c70'}
- function ground(x,y,kind,n,season){
+ const colors={sea:'#237ea0',river:'#37adbf',bridge:'#b47247',sand:'#ffe1a4',road:'#efc789',snow:'#ecf5ea',pine:'#619c70',
+  falls:'#8fdcea',cliff:'#8b7f86',stairs:'#d9c4a0',hedge:'#2f7050',garden:'#8fd08a',ruin:'#c9c0a8',pillar:'#c9c0a8',trail:'#cda878'}
+ function ground(x,y,kind,n,season,below='',above=''){
   const col=colors[kind]||['#9fce72','#7ac577','#deb155','#c4deda'][season]
   box(x,y,tile,tile,col)
   if(kind==='bridge'){
@@ -72,6 +144,33 @@ const Harbor=(()=>{
     box(x+(j?4:12),y+j,1,8,'#daae77')
     box(x+2,y+j+1,10,1,'#ffe1a4')
    }
+  }else if(kind==='cliff'){
+   // A lit top edge above a shaded face reads as height when the tile below is lower ground.
+   const face=below!=='cliff'
+   box(x,y,16,16,face?'#6f6570':'#a89d97')
+   if(above!=='cliff')box(x,y,16,face?5:3,season===3?cream:'#a5cf7c')
+   for(let j=0;j<4;j++)box(x+(n+j*5)%14,y+6+(n+j*3)%9,3,2,j%2?'#544c5b':'#b7aba2')
+   if(face)box(x,y+14,16,2,'#3c3544')
+  }else if(kind==='stairs'){
+   for(let j=0;j<16;j+=4){box(x,y+j,16,3,'#e8d5b2');box(x,y+j+3,16,1,'#94795f')}
+  }else if(kind==='falls'){
+   for(let j=0;j<16;j+=4)box(x+j,y,2,16,'#c9f7fb')
+  }else if(kind==='hedge'){
+   box(x,y+12,16,4,'#1f4c3d')
+   for(let j=0;j<5;j++)oval(x+3+(n+j*5)%11,y+3+(j*3)%9,3,3,j%2?'#3f8a5c':'#55a86b')
+   if(n%4===0)oval(x+8,y+5,2,2,'#ff8f9f')
+  }else if(kind==='garden'){
+   for(let j=0;j<3;j++){
+    const a=x+2+(n+j*5)%12,b=y+3+(n+j*7)%10
+    box(a,b,1,4,'#3c8052');oval(a,b,2,2,['#ff8a9b','#fff3a1','#b99cf0','#ffffff'][(n+j)%4])
+   }
+  }else if(kind==='ruin'||kind==='pillar'){
+   box(x,y+7,16,1,'#a99f87');box(x+(n%2?5:10),y,1,16,'#a99f87')
+   if(n%5===0)oval(x+8,y+4,3,2,'#7fa568')
+   if(kind==='pillar'){box(x+3,y-6,11,20,ink);box(x+4,y-5,9,18,'#e6dec6');box(x+10,y-5,3,18,'#b7ab8e');box(x+2,y-7,13,4,'#f4eed9')}
+  }else if(kind==='trail'){
+   box(x,y,16,16,season===3?'#e4dccb':'#cda878')
+   for(let j=0;j<3;j++)box(x+(n+j*6)%14,y+(n+j*5)%14,2,1,'#a67d55')
   }else if(kind==='river'||kind==='sea'){
    box(x+n%8,y+n%13,7,1,'#a9f5ee')
   }else{
@@ -248,43 +347,246 @@ const Harbor=(()=>{
   }
   return folk
  }
- let position=[128,130]
- function open(){
-  if(document.querySelector('dialog[open]'))return
-  keys.clear();path=[];target=-1
-  const dialog=document.createElement('dialog')
-  dialog.id='harbor'
-  dialog.classList.toggle('left',arch.journey.flip)
-  dialog.innerHTML='<canvas aria-label="回聲港步行地圖"></canvas><nav><button>離開</button><output></output><button>導覽</button></nav><section hidden></section><button class="use">附近地點</button>'
-  document.body.append(dialog)
-  const view=dialog.querySelector('canvas'),ctx=view.getContext('2d')
-  const [exit,guide,use]=dialog.querySelectorAll('button')
-  const menu=dialog.querySelector('section'),status=dialog.querySelector('output')
-  let [x,y]=position,dx=0,dy=1,course=[],dest=null,raf,last=performance.now(),near=-1
-  const residents=roster(s.day,shift())
-  const stops=places.concat(residents.map(({name,x,y,id,kin,job})=>[
-   name+' · '+job,x,y,()=>(kin?Kin:Tales).resident(id)
-  ]))
-  const radar=document.createElement('canvas')
-  radar.width=radar.height=128
-  radar.className='radar'
+ function mill(x,y,time){
+  shadow(x,y,34)
+  for(let j=0;j<46;j++){
+   const w=14+Math.floor(j/5)
+   box(x-w,y-46+j,w*2+1,1,ink);box(x-w+1,y-46+j,w*2-1,1,j%9?'#f7dfae':'#d3ab7c');box(x+w-6,y-46+j,5,1,'#c79a70')
+  }
+  for(let j=0;j<17;j++)box(x-j,y-62+j,j*2+1,1,j>14?ink:j%4?'#26705f':'#7cc6a1')
+  box(x-6,y-18,13,19,ink);box(x-4,y-16,9,16,wood);box(x+2,y-8,2,2,cream)
+  box(x-5,y-34,11,9,ink);box(x-4,y-33,9,7,'#ffb54a');box(x,y-33,1,7,wood)
+  for(let j=0;j<4;j++){
+   const a=time*.7+j*Math.PI/2
+   for(let r=2;r<=27;r++){
+    const u=x+Math.round(r*Math.cos(a)),v=y-46+Math.round(r*sin(a))
+    box(u-1,v-1,3,3,wood)
+    if(r>8)box(u+Math.round(-3*sin(a)),v+Math.round(3*Math.cos(a)),4,4,r%7?cream:'#e8795a')
+   }
+  }
+  oval(x,y-46,4,4,ink);oval(x,y-46,2,2,'#ffc855')
+ }
+ function field(x,y){
+  box(x-3,y-1,86,67,ink)
+  for(let j=0;j<4;j++)for(let i=0;i<5;i++){
+   const a=x+i*16,b=y+j*16
+   box(a,b,15,15,'#a65f38');for(let k=2;k<15;k+=5)box(a+1,b+k,13,2,'#7d4430')
+   if(!s.crop)continue
+   const ripe=s.crop<s.day
+   for(const k of [3,9]){
+    box(a+k,b+(ripe?2:7),2,ripe?11:5,ripe?'#d99a35':'#4f9e4e')
+    if(ripe){oval(a+k+1,b+3,2,3,'#ffd35d')}else box(a+k-1,b+7,4,2,'#9ac945')
+   }
+  }
+ }
+ function logs(x,y){
+  shadow(x,y,24)
+  for(const [a,b] of [[-16,0],[-4,0],[8,0],[-10,-9],[2,-9],[-4,-18]]){
+   oval(x+a+4,y+b-6,6,6,ink);oval(x+a+4,y+b-6,5,5,'#cb7341');oval(x+a+4,y+b-6,3,3,cream);box(x+a+4,y+b-6,1,1,wood)
+  }
+ }
+ function cart(x,y){
+  shadow(x,y,14)
+  box(x-12,y-13,25,11,ink);box(x-11,y-12,23,9,'#b1503d');box(x-9,y-17,12,6,cream)
+  oval(x-9,y-2,5,5,ink);oval(x-9,y-2,3,3,'#dda15f');oval(x+13,y,5,3,ink);oval(x+13,y,3,1,'#dda15f')
+ }
+ function secret(i){
+  const [name]=secrets[i],text=[
+   '水簾後面有風。礁岸旁的洞口，也許通往別處。',
+   '四面都是樹籬，花卻開得很整齊。木牌上寫著：「給還找得到路的人。」',
+   '十二根石柱圍成半圓，刻痕剛好對著冬天的日出。',
+   '湖水比港口安靜。水底有一道淡淡的光，往北邊去了。',
+   '從這裡能看見整片海。有人在欄杆上刻了一艘小船。'][i]
+  if(arch.courier.finds&1<<i)return panel(name,text)
+  if(Courier.save('find',i))panel('發現 · '+name,text+'\n\n記入手札，找到 '+bits(arch.courier.finds)+' / '+secrets.length+' 處。貝幣 +10')
+ }
+ const bits=n=>n.toString(2).replaceAll('0','').length
+ const placeKey=()=>'echo.place.'+slot
+ let view,ctx,root,status,menu,use,radar,hud,quest,hint,pad,stick,tools,map,raf=0,active=false,painted=''
+ let x=128,y=130,dx=0,dy=1,course=[],dest=null,after=null,near=-1,last=0,nextPaint=0,moved=false,saved=''
+ let horizontal=0,vertical=0,padRun=false,hidden=false,gamepad={}
+ let stops=[],residents=[],signs=[],chunks=new Map(),paintKey=''
+ const held=new Set()
+ const paused=()=>!$('shade').hidden||!!document.querySelector('dialog[open]')
+ function remember(){
+  const next=JSON.stringify([Math.round(x),Math.round(y)])
+  if(next===saved)return
+  try{localStorage.setItem(placeKey(),next);saved=next}catch{}
+ }
+ function recall(){
+  let point=null
+  try{point=JSON.parse(localStorage.getItem(placeKey()))}catch{}
+  ;[x,y]=Array.isArray(point)&&point.length===2?safe(...point):[128,130]
+ }
+ function home(){[x,y]=[128,130];halt();remember();Controls.data.lesson=false;Controls.store()}
+ function release(){
+  horizontal=vertical=0
+  if(stick)stick.style.transform='none'
+ }
+ function halt(){release();held.clear();course=[];dest=null;after=null}
+ function navigate(u,v,i=null,then=null){
+  if(!walk(u,v))return false
+  halt()
+  const [a,b]=safe(x,y)
+  x=a;y=b
+  course=route(a,b,u,v);dest=i;after=then
+  menu.hidden=true
+  if(!course.length&&then){after=null;then()}
+  return true
+ }
+ // Everything the traveller can use right now, rebuilt after each committed action.
+ function populate(){
+  residents=roster(s.day,shift())
+  stops=places.map(([name,a,b,fn],i)=>({name,x:a,y:b,fn,verb:'進入',id:i}))
+  const jobs=[s.crop?s.crop<s.day?'收成金麥':'等待發芽':'播種','釣魚','取木']
+  spots.forEach(([name,a,b,site],i)=>stops.push({name:name+' · '+jobs[i],verb:'',x:a,y:b,fn:()=>interact(site),id:'site'+site,up:[26,-22,52][i]}))
+  residents.forEach(({name,x:a,y:b,id,kin,job})=>stops.push({name:name+' · '+job,verb:'拜訪',x:a,y:b,id:kin?'kin'+id:'site'+(5+id),
+   fn:()=>kin?Kin.resident(id):id<3?interact(5+id):Tales.resident(id),person:true}))
+  const now=Courier.step(arch.courier,s.day)
+  if(now==='find')stops.push({name:'被風吹走的信',verb:'撿起',x:105,y:128,fn:Courier.letter,id:'letter'})
+  if(now==='choose'||now==='evening')stops.push({name:'受傷的信差',verb:'關心',x:113,y:118,fn:Courier.runner,id:'runner',person:true})
+  secrets.forEach(([name,a,b],i)=>{if(arch.courier.finds&1<<i||Math.hypot(a-x,b-y)<7)stops.push({name,verb:'查看',x:a,y:b,fn:()=>secret(i),id:'secret'+i,secret:true})})
+  portal.forEach(([a,b],i)=>{if(i||arch.courier.finds&2||Math.hypot(a-x,b-y)<7)stops.push({name:i?'樹籬下的地道':'瀑布旁的洞口',verb:'鑽進',x:a,y:b,id:'cave'+i,secret:true,
+   fn:()=>{halt();[x,y]=portal[1-i];remember();populate();toast(i?'回到瀑布旁。':'穿過潮濕的地道，前面有花香。')}})})
+  for(const label of signs)label.remove()
+  signs=stops.map(({name})=>{
+   const label=document.createElement('span')
+   label.textContent=name;label.hidden=true
+   root.insertBefore(label,hud)
+   return label
+  })
+  // A menu refresh must not steal focus while the guide is open.
+  const index=[...menu.children].indexOf(document.activeElement)
+  menu.replaceChildren()
+  stops.forEach((stop,i)=>{
+   const button=document.createElement('button')
+   button.textContent=stop.name;button.onclick=()=>navigate(...beside(stop),i)
+   menu.append(button)
+  })
+  if(index>=0)menu.children[index]?.focus()
+ }
+ // Stand in front of a person instead of on top of them.
+ const beside=r=>r.person&&walk(r.x,r.y+1)?[r.x,r.y+1]:[r.x,r.y]
+ const stopOf=key=>stops.findIndex(r=>r.id===key)
+ const siteStop=i=>stopOf(i===3?0:i===4?13:i===8?16:'site'+i)
+ function goTo(key,act=true){
+  const i=typeof key==='string'||key>=0?stopOf(key):-1
+  if(i<0)return false
+  return navigate(...beside(stops[i]),i,act?stops[i].fn:null)
+ }
+ function refreshHud(){
+  if(!root)return
+  const old=dest===null?null:stops[dest]?.id
+  if(works(s.built)){chunks.clear();paintKey=''}
+  populate()
+  if(old!==null){dest=stopOf(old);if(dest<0)dest=null}
+  if(!walk(...[x,y].map(Math.round)))[x,y]=safe(x,y)
+  $('hudDay').textContent='春夏秋冬'[Letters.season()]+'季 '+((s.day-1)%28+1)+' 日 · '+Almanac.light(s)[0]+' · '+Letters.weather()
+  $('hudPower').replaceChildren(...Array.from({length:6},(_,i)=>{const pip=document.createElement('i');pip.className=i<s.energy?'on':'';return pip}))
+  $('hudPower').setAttribute('aria-label','體力 '+s.energy+' / 6')
+  $('hudCoins').textContent='◈ '+arch.home.coins+' 貝幣'
+  const main=objective(),side=Courier.goal(arch.courier,s.day)
+  quest.hidden=!Controls.data.quest
+  root.querySelector('.card').setAttribute('aria-expanded',!quest.hidden)
+  root.querySelector('.card em').textContent=quest.hidden?'▸':'▾'
+  quest.replaceChildren()
+  const line=(tag,text,go)=>{
+   const b=document.createElement('button')
+   b.innerHTML='<b></b><span></span>';b.firstChild.textContent=tag;b.lastChild.textContent=text
+   b.onclick=go;quest.append(b)
+  }
+  line(main.tag,main.text,()=>{
+   const i=main.site===null?-1:siteStop(main.site)
+   i<0?journal():navigate(...beside(stops[i]),i)
+  })
+  if(side)line('來信',side[0],()=>goTo(side[1],false))
+  lessonStep()
+ }
+ function lessonStep(){
+  if(!hint)return
+  const step=Controls.data.lesson||s.day>1||s.festival>=0||s.end>=0?null:!moved?['用 WASD、方向鍵、左下搖桿或點地面走動。',null]:
+   !s.crop?['跟著左上的任務走到田地，再按互動播種。',()=>goTo('site0',false)]:['回海風別院睡一晚，金麥就會成熟。',()=>goTo(0,false)]
+  hint.hidden=!step
+  if(!step)return
+  hint.firstChild.textContent=step[0]
+  hint.children[1].hidden=!step[1]
+  hint.children[1].onclick=step[1]
+ }
+ function lesson(on){Controls.data.lesson=!on;Controls.store();moved=false;lessonStep();if(on&&s.day>1)toast('教學只在第一天出現，操作說明在選單的操作手札。')}
+ function waterAll(){
+  // Water every thirsty plot on the farm as one saved action.
+  const next={fields:arch.fields,home:arch.home,orchard:arch.orchard}
+  let n=0
+  for(let i=0;i<arch.fields.plots.length;i++)n+=Fields.act(next,s.day,'water',i)
+  for(let i=0;i<arch.orchard.plots.length;i++)n+=Orchard.act(next,s.day,'water',i)
+  if(!n)return toast('農園和溫室今天都不缺水。')
+  const old=[arch.fields,arch.orchard]
+  arch.fields=next.fields;arch.orchard=next.orchard
+  if(commitVoyage()){chime();return toast('澆好了 '+n+' 格。')}
+  ;[arch.fields,arch.orchard]=old
+  refresh();toast('儲存失敗，澆水已復原。')
+ }
+ function food(){
+  const hungry=names.flatMap((name,i)=>s.bread&&s.gifts[i]!==s.day&&s.friends[i]<3&&stopOf('site'+(5+i))>=0?[['送給'+name,()=>goTo('site'+(5+i))]]:[])
+  panel('食物袋','麵包 ×'+s.bread+'\n'+(s.bread?'每位村民每天可以收一份。':'帶兩份金麥到風車磨坊就能烤麵包。'),[...hungry,['去風車磨坊',()=>goTo(16)],['雙園食堂的料理',()=>goTo(4)]])
+ }
+ const toolset=[['鋤頭','⛏',()=>goTo('site0')],['水壺','≋',()=>goTo(7,false)&&(after=waterAll,course.length||(after=null,waterAll()))],
+  ['釣竿','⚲',()=>goTo('site1')],['斧頭','⚒',()=>goTo('site2')],['食物','◒',food],['背包','▣',()=>Satchel.open()]]
+ function photo(){
+  hidden=!hidden
+  root.classList.toggle('photo',hidden)
+  if(hidden){halt();menu.hidden=true}
+ }
+ function snap(){
+  draw(performance.now(),false)
+  view.toBlob(blob=>{
+   if(!blob)return toast('無法產生照片。')
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(blob);a.download='回聲港-第'+s.day+'天.png';a.click()
+   setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+  })
+ }
+ function press(){
+  if(hidden)return snap()
+  if(!menu.hidden){menu.hidden=true;return}
+  if(near<0){halt();menu.hidden=false;return menu.firstChild?.focus()}
+  const go=stops[near].fn
+  halt();remember();go()
+ }
+ function zoom(by){
+  Controls.data.zoom=Math.min(2,Math.max(.75,Math.round(Controls.data.zoom*by*100)/100));Controls.store()
+ }
+ function build(){
+  root=document.createElement('div')
+  root.id='harbor'
+  root.innerHTML='<canvas aria-label="回聲港步行地圖"></canvas><div class="hud"><button class="card" title="收合或展開任務"><strong id="hudDay"></strong><span><i id="hudPower" role="img"></i><b id="hudCoins"></b><em aria-hidden="true"></em></span></button><div class="quest"></div></div>'+
+   '<nav><output></output><button class="guide">導覽</button><button class="menu">選單</button></nav><section hidden aria-label="導覽"></section>'+
+   '<div class="hint" hidden><p></p><button>帶路</button><button>略過教學</button></div><div class="tools" role="toolbar" aria-label="工具列"></div>'+
+   '<button class="run" aria-pressed="false">跑</button><button class="use">附近地點</button><button class="back">結束拍照</button>'
+  $('status').before(root)
+  view=root.querySelector('canvas');ctx=view.getContext('2d')
+  hud=root.querySelector('.hud');quest=root.querySelector('.quest');menu=root.querySelector('section');status=root.querySelector('output')
+  use=root.querySelector('.use');hint=root.querySelector('.hint');tools=root.querySelector('.tools')
+  root.querySelector('.guide').onclick=()=>{halt();menu.hidden=!menu.hidden}
+  root.querySelector('.menu').onclick=()=>$('menu').click()
+  root.querySelector('.back').onclick=photo
+  hint.lastChild.onclick=()=>lesson(false)
+  const run=root.querySelector('.run')
+  run.onclick=()=>{padRun=!padRun;run.setAttribute('aria-pressed',padRun)}
+  root.querySelector('.card').onclick=()=>{Controls.data.quest=!Controls.data.quest;Controls.store();refreshHud()}
+  use.onclick=press
+  // A clicked button must not swallow the next space bar.
+  root.addEventListener('click',e=>{if(e.detail&&root.contains(document.activeElement))document.activeElement.blur()})
+  for(const [name,icon,fn] of toolset){
+   const b=document.createElement('button')
+   b.innerHTML='<i aria-hidden="true"></i>';b.firstChild.textContent=icon;b.append(name)
+   b.onclick=()=>s.end>=0?festival():fn()
+   tools.append(b)
+  }
+  radar=document.createElement('canvas')
+  radar.width=radar.height=128;radar.className='radar'
   radar.setAttribute('aria-label','回聲港小地圖，點選最近建築前往')
-  dialog.append(radar)
-  const map=document.createElement('canvas')
-  map.width=map.height=128
-  const base=map.getContext('2d'),overlay=radar.getContext('2d')
-  const palette={sea:'#1f7388',river:'#4bc5d8',bridge:'#d78544',road:'#ffe39c',grass:'#83ad61'}
-  for(let row=0;row<128;row++)for(let col=0;col<128;col++){
-   const kind=terrain(col*2,row*2)
-   base.fillStyle=palette[kind]||colors[kind]
-   base.fillRect(col,row,1,1)
-  }
-  for(const [,u,v] of places){
-   base.fillStyle='#4e3343'
-   base.fillRect(u/2-2,v/2-2,5,5)
-   base.fillStyle=cream
-   base.fillRect(u/2-1,v/2-1,3,3)
-  }
+  root.append(radar)
   radar.onpointerdown=e=>{
    const rect=radar.getBoundingClientRect()
    const u=(e.clientX-rect.left)*size/rect.width,v=(e.clientY-rect.top)*size/rect.height
@@ -292,248 +594,372 @@ const Harbor=(()=>{
    const closest=places.reduce((a,b)=>distance(a)<distance(b)?a:b)
    navigate(closest[1],closest[2],places.indexOf(closest))
   }
-  function compass(){
-   overlay.drawImage(map,0,0)
-   if(dest!==null){
-    overlay.fillStyle='#ffce50'
-    for(const [a,b] of course)overlay.fillRect(a/2,b/2,1.5,1.5)
-   }
-   overlay.fillStyle='#fff9e4'
-   overlay.fillRect(x/2-3,y/2-3,7,7)
-   overlay.fillStyle='#ee3e34'
-   overlay.fillRect(x/2-2,y/2-2,5,5)
-  }
-  const signs=stops.map(([name])=>{
-   const label=document.createElement('span')
-   label.textContent=name
-   dialog.insertBefore(label,dialog.querySelector('nav'))
-   return label
-  })
-  const pad=document.createElement('div')
-  pad.className='pad'
-  const stick=document.createElement('i')
-  pad.append(stick)
-  dialog.append(pad)
-  let horizontal=0,vertical=0
-  function release(){
-   horizontal=vertical=0
-   stick.style.transform='none'
-  }
+  pad=document.createElement('div');pad.className='pad'
+  stick=document.createElement('i');pad.append(stick);root.append(pad)
   pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);pad.onpointermove(e)}
   pad.onpointermove=e=>{
    if(!pad.hasPointerCapture(e.pointerId))return
    const rect=pad.getBoundingClientRect()
-   const a=e.clientX-rect.left-rect.width/2,b=e.clientY-rect.top-rect.height/2
-   const length=Math.hypot(a,b)
+   const a=e.clientX-rect.left-rect.width/2,b=e.clientY-rect.top-rect.height/2,length=Math.hypot(a,b)
    if(length<6)return release()
-   course=[];dest=null
+   course=[];dest=null;after=null
    horizontal=a/length;vertical=b/length
    stick.style.transform='translate('+horizontal*29+'px,'+vertical*29+'px)'
   }
-  pad.onlostpointercapture=release
-  const held=new Set(),chunks=new Map()
-  let nextPaint=0
-  const season=Letters.season(),sky=Letters.weather()
-  function chunk(cx,cy){
-   const id=cx+cy*16
-   if(chunks.has(id))return chunks.get(id)
-   const layer=document.createElement('canvas')
-   layer.width=layer.height=256
-   const original=c
-   try{
-    c=layer.getContext('2d')
-    for(let a=0;a<16;a++)for(let b=0;b<16;b++){
-     const u=cx*16+a,v=cy*16+b
-     ground(a*tile,b*tile,terrain(u,v),(u*71+v*119+u*v)%397,season)
-    }
-   }finally{c=original}
-   if(chunks.size>=24)chunks.delete(chunks.keys().next().value)
-   chunks.set(id,layer)
-   return layer
-  }
-  function halt(){release();held.clear();course=[];dest=null}
-  function leave(){
-   position=[Math.round(x),Math.round(y)]
-   halt();cancelAnimationFrame(raf)
-   window.removeEventListener('blur',halt)
-   dialog.close();dialog.remove()
-  }
-  exit.onclick=leave
-  function navigate(u,v,i=null){
-   if(!walk(u,v))return
-   halt()
-   x=Math.round(x)
-   y=Math.round(y)
-   course=route(Math.round(x),Math.round(y),u,v)
-   dest=i
-   menu.hidden=true
-   guide.focus({preventScroll:true})
-  }
-  for(const [i,[name,u,v]] of stops.entries()){
-   const button=document.createElement('button')
-   button.textContent=name
-   button.onclick=()=>navigate(u,v,i)
-   menu.append(button)
-  }
-  guide.onclick=()=>{halt();menu.hidden=!menu.hidden}
-  use.onclick=()=>{
-   if(near<0)return guide.click()
-   leave();stops[near][3]()
-  }
-  dialog.oncancel=e=>{e.preventDefault();if(menu.hidden)leave();else menu.hidden=true}
-  window.addEventListener('blur',halt)
-  dialog.onkeydown=e=>{
-   const k=e.key.toLowerCase()
-   if(k==='e'&&menu.hidden&&!e.repeat){e.preventDefault();use.click();return}
-   if(!menu.hidden)return
-   if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){
-    e.preventDefault();held.add(k);course=[];dest=null
-   }
-  }
-  dialog.onkeyup=e=>held.delete(e.key.toLowerCase())
+  pad.onlostpointercapture=pad.onpointercancel=release
+  // One finger walks, two fingers zoom.
+  const fingers=new Map()
+  let spread=0
   view.onpointerdown=e=>{
+   fingers.set(e.pointerId,[e.clientX,e.clientY])
+   if(fingers.size===2){const [a,b]=[...fingers.values()];spread=Math.hypot(a[0]-b[0],a[1]-b[1]);halt();return}
+   if(hidden)return
    if(!menu.hidden){menu.hidden=true;return}
    const r=view.getBoundingClientRect()
    const u=Math.round(x+((e.clientX-r.left)/r.width-.5)*view.width/tile)
    const v=Math.round(y+((e.clientY-r.top)/r.height-.58)*view.height/tile)
-   const visitor=residents.findIndex(r=>Math.abs(r.x-u)<=1&&v>=r.y-2&&v<=r.y+1)
-   if(visitor>=0){
-    const r=residents[visitor]
-    return navigate(r.x,r.y,places.length+visitor)
-   }
-   const id=places.findIndex(([,a,b])=>Math.abs(a-u)<=2&&v>=b-4&&v<=b+1)
+   let id=stops.findIndex(r=>r.person&&Math.abs(r.x-u)<=1&&v>=r.y-2&&v<=r.y+1)
+   if(id<0)id=stops.findIndex((r,i)=>i<places.length?Math.abs(r.x-u)<=2&&v>=r.y-4&&v<=r.y+1:Math.abs(r.x-u)<=1&&Math.abs(r.y-v)<=1)
+   if(id<0&&u>=107&&u<=111&&v>=124&&v<=127)id=stopOf('site0')
    if(id<0)navigate(u,v)
-   else navigate(places[id][1],places[id][2],id)
+   else navigate(...beside(stops[id]),id)
   }
-  function move(dt){
-   const pressed=(a,b)=>Number(held.has(a)||held.has(b))
-   let vx=horizontal+pressed('d','arrowright')-pressed('a','arrowleft')
-   let vy=vertical+pressed('s','arrowdown')-pressed('w','arrowup')
-   if(course.length){vx=course[0][0]-x;vy=course[0][1]-y}
-   const length=Math.hypot(vx,vy)
-   if(!length)return false
-   dx=Math.sign(vx);dy=Math.sign(vy)
-   const step=Math.min(length,dt*(course.length?22:held.has('shift')?11:6))
-   const u=x+step*vx/length,v=y+step*vy/length
-   if(walk(Math.round(u),Math.round(y)))x=u
-   if(walk(Math.round(x),Math.round(v)))y=v
-   if(course.length&&Math.hypot(x-course[0][0],y-course[0][1])<.001){
-    ;[x,y]=course.shift()
+  view.onpointermove=e=>{
+   if(!fingers.has(e.pointerId))return
+   fingers.set(e.pointerId,[e.clientX,e.clientY])
+   if(fingers.size!==2)return
+   const [a,b]=[...fingers.values()],now=Math.hypot(a[0]-b[0],a[1]-b[1])
+   if(spread>20&&Math.abs(now-spread)>12){zoom(now/spread);spread=now}
+  }
+  view.onpointerup=view.onpointercancel=view.onpointerleave=e=>fingers.delete(e.pointerId)
+  view.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.1:1/1.1)}
+  window.addEventListener('blur',halt)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){halt();if(active)remember()}})
+  window.addEventListener('pagehide',()=>{if(active)remember()})
+  map=document.createElement('canvas');map.width=map.height=128
+  const base=map.getContext('2d')
+  const palette={...colors,sea:'#1f7388',river:'#4bc5d8',falls:'#d9fbff',bridge:'#d78544',road:'#ffe39c',grass:'#83ad61'}
+  for(let row=0;row<128;row++)for(let col=0;col<128;col++){
+   base.fillStyle=palette[kind(col*2,row*2)];base.fillRect(col,row,1,1)
+  }
+  for(const [,u,v] of places){
+   base.fillStyle='#4e3343';base.fillRect(u/2-2,v/2-2,5,5)
+   base.fillStyle=cream;base.fillRect(u/2-1,v/2-1,3,3)
+  }
+ }
+ function compass(){
+  const overlay=radar.getContext('2d')
+  overlay.drawImage(map,0,0)
+  if(dest!==null){
+   overlay.fillStyle='#ffce50'
+   for(const [a,b] of course)overlay.fillRect(a/2,b/2,1.5,1.5)
+  }
+  const target=siteStop(objective().site)
+  if(target>=0){overlay.fillStyle='#ee3e34';overlay.fillRect(stops[target].x/2-3,stops[target].y/2-3,6,6);overlay.fillStyle='#ffe57d';overlay.fillRect(stops[target].x/2-2,stops[target].y/2-2,4,4)}
+  overlay.fillStyle='#fff9e4';overlay.fillRect(x/2-3,y/2-3,7,7)
+  overlay.fillStyle='#ee3e34';overlay.fillRect(x/2-2,y/2-2,5,5)
+ }
+ function chunk(cx,cy,season){
+  const id=cx+cy*16
+  if(chunks.has(id))return chunks.get(id)
+  const layer=document.createElement('canvas')
+  layer.width=layer.height=256
+  const original=c
+  try{
+   c=layer.getContext('2d')
+   for(let a=0;a<16;a++)for(let b=0;b<16;b++){
+    const u=cx*16+a,v=cy*16+b
+    const type=built[0]&&footbridge(u,v)||built[1]&&pier(u,v)?'bridge':kind(u,v)
+    ground(a*tile,b*tile,type,(u*71+v*119+u*v)%397,season,kind(u,v+1),kind(u,v-1))
    }
+  }finally{c=original}
+  if(chunks.size>=24)chunks.delete(chunks.keys().next().value)
+  chunks.set(id,layer)
+  return layer
+ }
+ function key(e){
+  const k=e.key.toLowerCase(),action=Controls.which(Controls.data,k)
+  if(k==='escape'){
+   if(hidden)photo();else if(!menu.hidden)menu.hidden=true;else $('menu').click()
    return true
   }
-  function render(ms){
-   raf=requestAnimationFrame(render)
-   if(document.hidden||!menu.hidden){last=ms;return}
-   if(arch.almanac.low){
-    if(ms+.5<nextPaint)return
-    if(ms-nextPaint>=1000/30)nextPaint=ms
-    nextPaint+=1000/30
-   }
-   const moving=move(Math.min(.05,(ms-last)/1000))
-   last=ms
-   const time=steady.matches?0:ms/1000
-   compass()
-   const h=Math.round((innerWidth<innerHeight?435:348)/arch.journey.zoom),w=Math.round(h*innerWidth/innerHeight)
-   if(view.width!==w||view.height!==h){view.width=w;view.height=h}
-   const ox=Math.round(x*tile-w/2),oy=Math.round(y*tile-h*.58)
-   const original=c,previousSeed=seed
-   try{
-    c=ctx
-    box(0,0,w,h,'#237ea0')
-    for(let a=Math.max(0,floor(ox/256));a<=Math.min(15,floor((ox+w)/256));a++){
-     for(let b=Math.max(0,floor(oy/256));b<=Math.min(15,floor((oy+h)/256));b++)
-      ctx.drawImage(chunk(a,b),a*256-ox,b*256-oy)
-    }
-    for(const [u,v] of course){
-     if(Math.abs(u-x)<w/32&&Math.abs(v-y)<h/32)oval(u*tile-ox,v*tile-oy,2,2,cream)
-    }
-    for(let v=floor(oy/tile);v<=(oy+h)/tile+5;v++){
-     for(let u=floor(x-w/32)-1;u<=x+w/32+1;u++){
-      seed=1+u*43+v*79
-      if((u*11+v*13+u*v)%17!==0||!['grass','pine','snow'].includes(terrain(u,v)))continue
-      if(canal(u,v+1)||canal(u,v-1)||places.some(([,a,b])=>Math.abs(u-a)<4&&Math.abs(v-b)<5))continue
-      ctx.globalAlpha=Math.abs(x-u)<1.5&&v>=y&&v-y<3?.35:1
-      tree(u*tile-ox,v*tile-oy,11,season===0&&u%3===0?2:season===2)
-      ctx.globalAlpha=1
-     }
-    }
-    for(const [i,[,a,b]] of places.entries()){
-     const px=a*tile-ox,py=b*tile-oy
-     const visible=px>-60&&px<w+60&&py>-20&&py<h+85
-     const label=signs[i]
-     label.hidden=!visible||Math.hypot(x-a,y-b)<2
-     if(!visible)continue
-     house(px,py,i,time)
-     if(!label.hidden){
-      label.style.left=px/w*100+'%'
-      label.style.top=(py+2)/h*100+'%'
-     }
-    }
-    for(let u=Math.max(104,floor(ox/tile));u<=Math.min(200,(ox+w)/tile);u++){
-     const a=u*tile-ox,b=(135+Math.round(Math.sin((u-128)/7)))*tile-oy
-     if(b<-30||b>h+30)continue
-     if(crossing(u)){
-      if(!crossing(u+1)||!crossing(u-1)){
-       const edge=a+(crossing(u+1)?1:12)
-       box(edge,b-18,3,53,wood)
-       for(let j=-18;j<=32;j+=10){box(edge-1,b+j,5,5,ink);box(edge-1,b+j,5,2,cream)}
-      }
-     }else{
-      for(const offset of [-16,29]){
-       box(a,b+offset,16,3,'#196e86')
-       box(a,b+offset,14,1,'#acede0')
-      }
-      box(a+3+sin(time*2+u)*3,b+8+sin(time+u)*6,8,1,cream)
-      if(u%4===0){oval(a+7,b+4,5,3,'#3f9366');oval(a+6,b+2,2,2,'#ffb1ae')}
-     }
-    }
-    for(const side of [-1,1]){
-     const a=128*tile-ox+side*40,b=130*tile-oy
-     if(Math.abs(a)>w+70||Math.abs(b)>h+80)continue
-     for(const offset of [-18,35]){
-      box(a-2,b+offset-25,4,26,wood)
-      box(a-5,b+offset-28,10,12,ink)
-      box(a-3,b+offset-26,6,8,'#ffb54a')
-      box(a-2,b+offset-25,4,6,cream)
-     }
-     for(let j=0;j<7;j++){
-      const px=a+side*j*9
-      box(px,b+31,8,6,wood);box(px,b+30,8,3,'#45824e')
-      oval(px+3,b+28,3,2,j%2?'#fe977b':'#fff9a4')
-     }
-    }
-    for(const [i,r] of residents.entries()){
-     const a=r.x*tile-ox,b=r.y*tile-oy
-     const sign=signs[places.length+i]
-     sign.hidden=a<-20||a>w+20||b<0||b>h+40
-     if(sign.hidden)continue
-     person(a,b,r.id%3,0,time)
-     sign.style.left=a/w*100+'%'
-     sign.style.top=(b-38)/h*100+'%'
-    }
-    person(w/2,h*.58,3,moving?Math.round(sin(time*19)):0,time,dx,dy)
-    box(0,0,w,h,Almanac.light(s)[1])
-    if(!steady.matches){
-     if(sky==='海霧')box(0,0,w,h,'#ecfbff38')
-     if(sky==='陣雨'||season===3){
-      for(let j=0;j<85;j++){
-       const a=(j*71+time*12)%w,b=(j*47+time*(season===3?12:94))%h
-       if(season===3)box(a,b,2,2,cream)
-       else line(a,b,a-1,b+4,'#d3f4ffac')
-      }
-     }
-    }
-   }finally{c=original;seed=previousSeed}
-   near=stops.findIndex(([,a,b])=>Math.hypot(x-a,y-b)<1.5)
-   const label=near<0?'附近地點':(near<places.length?'進入':'拜訪')+stops[near][0]
-   const title=course.length&&dest!==null?'前往'+stops[dest][0]+' · '+course.length:'回聲港 · '+Almanac.light(s)[0]
-   if(use.textContent!==label)use.textContent=label
-   if(status.textContent!==title)status.textContent=title
+  if(action==='photo'){photo();return true}
+  if(hidden)return true
+  if(action==='guide'){halt();menu.hidden=!menu.hidden;if(!menu.hidden)menu.firstChild.focus();return true}
+  if(!menu.hidden)return false
+  if(action==='use'){e.preventDefault();press();return true}
+  if(action==='bag'){halt();Satchel.open();return true}
+  if(['up','down','left','right','run'].includes(action)){
+   e.preventDefault();held.add(action);if(action!=='run'){course=[];dest=null;after=null}
+   return true
   }
-  dialog.showModal()
-  render(performance.now())
+  return false
  }
- return {size,places,walk,river,route,roster,open}
+ const keyup=e=>held.delete(Controls.which(Controls.data,e.key.toLowerCase()))
+ function readPad(){
+  const g=[...navigator.getGamepads?.()||[]].find(Boolean)
+  if(!g){
+   if(gamepad.on)held.delete('padrun')
+   if(gamepad.x||gamepad.y)horizontal=vertical=0
+   gamepad={};return
+  }
+  const down=i=>!!g.buttons[i]?.pressed,tap=i=>down(i)&&!gamepad[i]
+  const open=paused(),ax=Math.abs(g.axes[0])>.25?g.axes[0]:0,ay=Math.abs(g.axes[1])>.25?g.axes[1]:0
+  if(!open&&menu.hidden){
+   if(ax||ay){course=[];dest=null;after=null;horizontal=ax;vertical=ay}
+   else if(gamepad.x||gamepad.y)horizontal=vertical=0
+   if(tap(0))press();else if(tap(2))root.querySelector('.guide').click();else if(tap(3))Satchel.open();else if(tap(9))$('menu').click()
+  }else{
+   const box=document.querySelector('dialog[open]')||(!$('shade').hidden?$('shade'):menu)
+   const list=[...box.querySelectorAll('button:not(:disabled)')].filter(b=>b.offsetParent)
+   const at=list.indexOf(document.activeElement)
+   if(tap(13)||tap(15))list[(at+1)%list.length]?.focus()
+   if(tap(12)||tap(14))list[(at-1+list.length)%list.length]?.focus()
+   if(tap(0))(at<0?list[0]:list[at])?.click()
+   if(tap(1)){if(!menu.hidden)menu.hidden=true;else if(!$('shade').hidden&&s.end<0)closePanel()}
+  }
+  const next={on:true,x:ax,y:ay}
+  g.buttons.forEach((b,i)=>next[i]=b.pressed)
+  gamepad=next
+  down(5)?held.add('padrun'):held.delete('padrun')
+ }
+ function move(dt){
+  const on=k=>Number(held.has(k))
+  let vx=horizontal+on('right')-on('left'),vy=vertical+on('down')-on('up')
+  if(course.length){
+   vx=course[0][0]-x;vy=course[0][1]-y
+   if(Math.hypot(vx,vy)>1.6){[x,y]=course.shift();return true}
+  }
+  const length=Math.hypot(vx,vy)
+  if(!length)return false
+  if(!moved){moved=true;lessonStep()}
+  dx=Math.sign(Math.round(vx*2));dy=Math.sign(Math.round(vy*2))
+  const fast=held.has('run')||held.has('padrun')||padRun
+  const step=Math.min(course.length?length:9,dt*(course.length?22:fast?11:6))
+  const u=x+step*vx/length,v=y+step*vy/length
+  if(walk(Math.round(u),Math.round(y)))x=u
+  if(walk(Math.round(x),Math.round(v)))y=v
+  if(course.length&&Math.hypot(x-course[0][0],y-course[0][1])<.001){
+   ;[x,y]=course.shift()
+   if(!course.length&&after){const go=after;after=null;halt();remember();queueMicrotask(go)}
+  }
+  return true
+ }
+ let wasMoving=false,area=''
+ function render(ms){
+  if(!active)return
+  raf=requestAnimationFrame(render)
+  if(document.hidden){last=ms;return}
+  readPad()
+  const shape=innerWidth+'×'+innerHeight+s.day+s.energy+s.end
+  if((paused()||!menu.hidden)&&painted===shape){last=ms;return}
+  const idle=paused()||!menu.hidden
+  if(arch.almanac.low){
+   if(ms+.5<nextPaint)return
+   if(ms-nextPaint>=1000/30)nextPaint=ms
+   nextPaint+=1000/30
+  }
+  const moving=!idle&&!hidden&&move(Math.min(.05,(ms-last)/1000))
+  last=ms
+  if(wasMoving&&!moving)remember()
+  wasMoving=moving
+  // Hidden places appear on the map only when someone walks close to them.
+  const zone=secrets.concat(portal.map(p=>['',...p])).map(([,a,b])=>Number(Math.hypot(a-x,b-y)<7)).join('')
+  if(zone!==area){area=zone;const id=dest===null?null:stops[dest]?.id;populate();if(id!==null){dest=stopOf(id);if(dest<0)dest=null}}
+  draw(ms,moving)
+  painted=shape
+ }
+ function draw(ms,moving){
+  const still=steady.matches||Controls.data.calm,time=still?0:ms/1000
+  const season=Letters.season(),sky=Letters.weather()
+  if(paintKey!==String(season)){chunks.clear();paintKey=String(season)}
+  compass()
+  const h=Math.round((innerWidth<innerHeight?435:348)/arch.journey.zoom/Controls.data.zoom),w=Math.round(h*innerWidth/innerHeight)
+  if(view.width!==w||view.height!==h){view.width=w;view.height=h}
+  const ox=Math.round(x*tile-w/2),oy=Math.round(y*tile-h*.58)
+  const original=c,previousSeed=seed
+  try{
+   c=ctx
+   box(0,0,w,h,'#237ea0')
+   for(let a=Math.max(0,floor(ox/256));a<=Math.min(15,floor((ox+w)/256));a++){
+    for(let b=Math.max(0,floor(oy/256));b<=Math.min(15,floor((oy+h)/256));b++)ctx.drawImage(chunk(a,b,season),a*256-ox,b*256-oy)
+   }
+   for(const [u,v] of course){
+    if(Math.abs(u-x)<w/32&&Math.abs(v-y)<h/32)oval(u*tile-ox,v*tile-oy,2,2,cream)
+   }
+   falls(ox,oy,w,h,time)
+   const shown=(a,b,r=40)=>a>-r&&a<w+r&&b>-20&&b<h+90
+   if(shown(107*tile-ox,124*tile-oy,100))field(107*tile-ox-8,124*tile-oy-8)
+   if(built[0]){const a=(river(121)+5)*tile-ox,b=121*tile-oy;if(shown(a,b))wheel(a,b,time)}
+   // Trees, people and buildings share one back-to-front order.
+   const sprites=[]
+   for(let v=Math.max(0,floor(oy/tile));v<=Math.min(size-1,(oy+h)/tile+5);v++)for(let u=Math.max(0,floor(x-w/32)-1);u<=Math.min(size-1,x+w/32+1);u++){
+    if(!woods[u+size*v])continue
+    sprites.push([v,()=>{
+     seed=1+u*43+v*79
+     ctx.globalAlpha=Math.abs(x-u)<1.5&&v>=y&&v-y<3?.35:1
+     tree(u*tile-ox,v*tile-oy,11,season===0&&u%3===0?2:season===2)
+     ctx.globalAlpha=1
+    }])
+   }
+   for(const [i,[,a,b]] of places.entries()){
+    const px=a*tile-ox,py=b*tile-oy
+    if(shown(px,py,60))sprites.push([b-.4,()=>i===16?mill(px,py,time):house(px,py,i,time)])
+   }
+   const at=(a,b,fn,r)=>{const px=a*tile-ox,py=b*tile-oy;if(shown(px,py,r))sprites.push([b,()=>fn(px,py)])}
+   at(147,127.6,logs)
+   if(built[2])at(132,127.4,longTable,60)
+   if(built[1])at(126.5,134,(a,b)=>boat(a,b+Math.round(sin(time*1.5))))
+   const now=Courier.step(arch.courier,s.day)
+   if(now==='choose'||now==='evening'){at(112,117.4,cart);at(113,118,(a,b)=>person(a,b,1,0,time))}
+   if(now==='find')at(105,128,(a,b)=>{box(a-6,b-9+sin(time*4)*2,13,9,ink);box(a-5,b-8+sin(time*4)*2,11,7,cream);box(a-1,b-5+sin(time*4)*2,3,3,'#d65336')})
+   for(const r of residents)at(r.x,r.y,(a,b)=>person(a,b,r.id%3,0,time))
+   sprites.push([y+.01,()=>person(w/2,h*.58,3,moving?Math.round(sin(ms/1000*19)):0,time,dx,dy)])
+   sprites.sort((a,b)=>a[0]-b[0]).forEach(([,paint])=>paint())
+   // Closest names win. A crowded name moves up a line, and hides when there is no room.
+   const scale=innerHeight/h,letter=parseFloat(getComputedStyle(root).fontSize),taken=[]
+   const order=stops.map((r,i)=>[Math.hypot(r.x-x,r.y-y)+(i<places.length?0:-1),i]).sort((a,b)=>a[0]-b[0])
+   order.forEach(([,i])=>{
+    const r=stops[i],label=signs[i],a=r.x*tile-ox,b=r.y*tile-oy
+    label.hidden=hidden||a<-20||a>w+20||b<0||b>h+40||i<places.length&&Math.hypot(x-r.x,y-r.y)<2
+    if(label.hidden)return
+    label.style.left=a/w*100+'%'
+    let top=(i<places.length?b+2:r.person?b-38:b-(r.up??26))*scale
+    const half=r.name.length*letter/2+8,height=letter*1.6+6
+    const clash=()=>taken.some(([p,q,n])=>Math.abs(p-a*scale)<n+half&&Math.abs(q-top)<height)
+    for(let k=0;k<2&&clash();k++)top-=height
+    if(clash()){label.hidden=true;return}
+    taken.push([a*scale,top,half])
+    label.style.top=top+'px'
+   })
+   waterway(ox,oy,w,h,time)
+   square(ox,oy,w,h)
+   if(s.end>=0||s.festival>=0)lanterns(ox,oy,w,h,time)
+   box(0,0,w,h,Almanac.light(s)[1])
+   if(!still){
+    if(sky==='海霧')box(0,0,w,h,'#ecfbff38')
+    if(sky==='陣雨'||season===3)for(let j=0;j<85;j++){
+     const a=(j*71+time*12)%w,b=(j*47+time*(season===3?12:94))%h
+     if(season===3)box(a,b,2,2,cream)
+     else line(a,b,a-1,b+4,'#d3f4ffac')
+    }
+   }
+  }finally{c=original;seed=previousSeed}
+  near=-1
+  let best=1.5
+  stops.forEach((r,i)=>{const d=Math.hypot(x-r.x,y-r.y)-(r.person?.3:0);if(d<best){best=d;near=i}})
+  const label=hidden?'儲存照片':near<0?'附近地點':stops[near].verb+stops[near].name
+  const title=course.length&&dest!==null?'前往'+stops[dest].name+' · '+course.length:'回聲港 · '+Almanac.light(s)[0]
+  if(use.textContent!==label)use.textContent=label
+  if(status.textContent!==title)status.textContent=title
+ }
+ function falls(ox,oy,w,h,time){
+  for(let v=88;v<=91;v++){
+   const b=v*tile-oy
+   if(b<-20||b>h)continue
+   for(let u=river(v)-3;u<=river(v)+3;u++){
+    const a=u*tile-ox
+    for(let j=0;j<4;j++)box(a+j*4,b+(j*7+time*38)%13,2,6,'#ffffffb0')
+   }
+  }
+  const b=92*tile-oy
+  if(b>-20&&b<h)for(let u=river(92)-3;u<=river(92)+3;u++)oval(u*tile-ox+8,b+2+sin(time*5+u)*2,8,4,'#f2ffffc0')
+ }
+ function wheel(x,y,time){
+  shadow(x,y,18)
+  for(let j=0;j<8;j++){
+   const a=time*.9+j*Math.PI/4
+   line(x,y-16,x+Math.cos(a)*17,y-16+sin(a)*17,wood,2)
+   box(x+Math.cos(a)*17-3,y-16+sin(a)*17-3,7,7,'#dda15f')
+  }
+  oval(x,y-16,4,4,ink);oval(x,y-16,2,2,cream)
+ }
+ function longTable(x,y){
+  shadow(x,y,28)
+  box(x-26,y-13,53,9,ink);box(x-25,y-12,51,6,'#cc7f49');box(x-25,y-12,51,2,'#ffc27c')
+  for(const a of [-22,20])box(x+a,y-5,4,8,wood)
+  for(const a of [-15,-2,12]){oval(x+a,y-13,4,2,cream);oval(x+a,y-14,2,1,'#e98d47')}
+ }
+ function boat(x,y){
+  for(let j=0;j<8;j++)box(x-17+j,y-8+j,35-j*2,1,j?'#b1503d':cream)
+  box(x-1,y-38,3,31,wood)
+  for(let j=0;j<22;j++){box(x+3,y-35+j,1+Math.floor(j*.7),1,cream);box(x-3-Math.floor(j*.5),y-33+j,1+Math.floor(j*.5),1,'#f6b369')}
+ }
+ function waterway(ox,oy,w,h,time){
+  for(let u=Math.max(104,floor(ox/tile));u<=Math.min(200,(ox+w)/tile);u++){
+   const a=u*tile-ox,row=135+Math.round(Math.sin((u-128)/7)),b=row*tile-oy
+   if(b<-30||b>h+30||kind(u,row)==='grass'||!canal(u,row))continue
+   if(crossing(u)){
+    if(!crossing(u+1)||!crossing(u-1)){
+     const edge=a+(crossing(u+1)?1:12)
+     box(edge,b-18,3,53,wood)
+     for(let j=-18;j<=32;j+=10){box(edge-1,b+j,5,5,ink);box(edge-1,b+j,5,2,cream)}
+    }
+   }else{
+    for(const offset of [-16,29]){
+     if(offset<0&&built[1]&&Math.abs(u-124)<=1)continue
+     box(a,b+offset,16,3,'#196e86');box(a,b+offset,14,1,'#acede0')
+    }
+    box(a+3+sin(time*2+u)*3,b+8+sin(time+u)*6,8,1,cream)
+    if(u%4===0){oval(a+7,b+4,5,3,'#3f9366');oval(a+6,b+2,2,2,'#ffb1ae')}
+   }
+  }
+ }
+ function square(ox,oy,w,h){
+  for(const side of [-1,1]){
+   const a=128*tile-ox+side*40,b=130*tile-oy
+   if(Math.abs(a)>w+70||Math.abs(b)>h+80)continue
+   for(const offset of [-18,35]){
+    box(a-2,b+offset-25,4,26,wood);box(a-5,b+offset-28,10,12,ink)
+    box(a-3,b+offset-26,6,8,'#ffb54a');box(a-2,b+offset-25,4,6,cream)
+   }
+   for(let j=0;j<7;j++){
+    const px=a+side*j*9
+    box(px,b+31,8,6,wood);box(px,b+30,8,3,'#45824e');oval(px+3,b+28,3,2,j%2?'#fe977b':'#fff9a4')
+   }
+  }
+ }
+ // Where the festival lamps went stays visible: strung over the square, or drifting on the canal.
+ function lanterns(ox,oy,w,h,time){
+  const sea=(s.end>=0?s.end:s.festival)===1
+  for(let i=0;i<14;i++){
+   const u=sea?141+i*2.6:118+i*1.55,v=sea?135+Math.sin((u-128)/7):128.6+Math.sin(i*1.9)*.35-1.6
+   const a=u*tile-ox,b=v*tile-oy+sin(time*1.6+i)*2
+   if(a<-10||a>w+10||b<-10||b>h+10)continue
+   if(!sea&&i<13)line(a,b-5,a+25,b-5,'#613c39')
+   if(s.end>=0)oval(a,b,10,9,'#ffd06a3d')
+   box(a-4,b-4,9,9,ink);box(a-3,b-3,7,7,i%3?'#ffb54a':'#f0745a');box(a-1,b-2,3,4,cream)
+   if(sea)box(a-6,b+5,13,2,wood)
+  }
+ }
+ function show(){
+  if(!root)build()
+  if(active)return
+  active=true;moved=false;painted=''
+  try{sessionStorage.setItem('echo.view','harbor')}catch{}
+  recall();document.body.classList.add('roaming')
+  root.hidden=false
+  root.classList.toggle('left',arch.journey.flip)
+  refreshHud()
+  last=performance.now()
+  cancelAnimationFrame(raf)
+  render(last)
+ }
+ function hide(){
+  if(!active)return
+  remember();halt();active=false;cancelAnimationFrame(raf)
+  if(hidden)photo()
+  document.body.classList.remove('roaming')
+  root.hidden=true
+  try{sessionStorage.setItem('echo.view','festival')}catch{}
+ }
+ function boot(){
+  let last='harbor'
+  try{last=sessionStorage.getItem('echo.view')}catch{}
+  if(last!=='festival')show()
+ }
+ function update(){if(active){root.classList.toggle('left',arch.journey.flip);refreshHud()}}
+ return {size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
+  get active(){return active},get spot(){return [x,y]}}
 })()
 if(typeof module!=='undefined')module.exports=Harbor

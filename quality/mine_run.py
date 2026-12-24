@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import sys
 from playwright.sync_api import sync_playwright
+from play import classic
 
 out = Path(sys.argv[1])
 out.mkdir(parents=True,exist_ok=True)
@@ -51,6 +52,7 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda err:errors.append(str(err)))
     page.set_default_timeout(5000)
     page.goto(game.as_uri())
+    classic(page)
     assert page.evaluate('[arch.journey.floor,arch.journey.ore]') == [0,0]
     page.click('#journey')
     for floor in range(1,201):

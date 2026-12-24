@@ -213,6 +213,6 @@ const Orchard=(()=>{
   }
   document.body.append(dlg);draw();dlg.showModal()
  }
- return {start,valid,open,act,save,names,days}
+ return {start,valid,open,act,save,names,days,price}
 })()
 if(typeof module!=='undefined')module.exports=Orchard

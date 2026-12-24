@@ -456,6 +456,6 @@ const Journey=(()=>{
   tell('點海面或方向鍵移動，靠近島嶼測繪')
   frame=requestAnimationFrame(draw)
  }
- return {paint,start,valid,apply,cave,relay,open,sail,mine,unlocked}
+ return {paint,start,valid,apply,cave,relay,open,sail,mine,unlocked,settings:()=>tailor()}
 })()
 if(typeof module!=='undefined')module.exports=Journey
