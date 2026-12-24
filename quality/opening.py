@@ -1,0 +1,326 @@
+"""Opening scene: new game, old saves, reload, the festival story and 送往風車的信, all with player controls."""
+import json
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+GAME = (Path(__file__).resolve().parents[1] / 'Tide/回聲村_潮燈祭.html').as_uri()
+OUT = Path(sys.argv[1])
+OUT.mkdir(parents=True, exist_ok=True)
+SAVED = "JSON.parse(localStorage.getItem('echo.tide.1'))"
+
+
+class Player:
+    def __init__(self, page):
+        self.p = page
+        self.errors = []
+        page.on('pageerror', lambda e: self.errors.append(str(e)))
+        page.set_default_timeout(15000)
+
+    def choose(self, name):
+        self.p.locator('#choices button').filter(has_text=name).first.click()
+
+    def back(self):
+        self.p.keyboard.press('Escape')
+        self.p.locator('#shade').wait_for(state='hidden')
+
+    def go(self, name, enter=True):
+        """Pick a destination in the guide, walk there, then press the action button."""
+        p = self.p
+        p.locator('#harbor .guide').click()
+        p.locator('#harbor section button').filter(has_text=name).first.click()
+        p.locator('#harbor .use').filter(has_text=name).wait_for()
+        p.wait_for_function("document.querySelector('#harbor output').textContent.startsWith('回聲港')")
+        if enter:
+            p.locator('#harbor .use').click()
+
+    def tool(self, name):
+        self.p.locator('#harbor .tools button').filter(has_text=name).click()
+
+    def fish(self, target):
+        for _ in range(12):
+            if self.p.evaluate('s.bag[1]') >= target:
+                return
+            self.tool('釣竿')
+            # Check every frame. Slower polling can fall in step with the float and never see it.
+            self.p.wait_for_function("document.querySelector('#fish.active')")
+            self.choose('收竿')
+            self.p.wait_for_timeout(80)
+        assert self.p.evaluate('s.bag[1]') >= target
+
+    def sleep(self):
+        day = self.p.evaluate('s.day')
+        self.go('海風別院')
+        self.choose('睡到明天')
+        assert self.p.evaluate('s.day') == day + 1
+
+    def check(self):
+        assert self.p.evaluate('persistent'), 'save failed'
+        assert self.p.evaluate('Harbor.active') and self.p.locator('#harbor').is_visible()
+        assert not self.errors, self.errors
+
+
+def festival(page, ending):
+    """The original story from the first seed to the festival, without leaving the big map."""
+    g = Player(page)
+    page.goto(GAME)
+    g.check()
+    assert page.evaluate('Harbor.spot') == [128, 130]
+    # Tutorial follows real actions.
+    assert '走動' in page.locator('#harbor .hint').inner_text()
+    page.keyboard.down('a')
+    page.wait_for_function('Harbor.spot[0]<127')
+    page.keyboard.up('a')
+    assert '田地' in page.locator('#harbor .hint').inner_text()
+    page.locator('#harbor .hint button').filter(has_text='帶路').click()
+    page.locator('#harbor .use').filter(has_text='田地').wait_for()
+    page.wait_for_function("document.querySelector('#harbor output').textContent.startsWith('回聲港')")
+    page.keyboard.press('e')
+    page.wait_for_function('s.crop===1')
+    assert '別院' in page.locator('#harbor .hint').inner_text()
+    for n in (1, 2):
+        g.tool('斧頭')
+        page.wait_for_function(f's.bag[2]==={n}')
+    g.fish(2)
+    # Reload in the middle of the day keeps the scene, the spot and the resources.
+    g.go('柴堆', False)
+    spot = page.evaluate('Harbor.spot.map(Math.round)')
+    page.wait_for_timeout(120)
+    page.reload()
+    g.check()
+    assert page.evaluate('Harbor.spot') == spot, (spot, page.evaluate('Harbor.spot'))
+    assert page.evaluate('s.bag') == [0, 2, 2]
+    g.sleep()
+    assert page.locator('#harbor .hint').is_hidden()
+    g.tool('鋤頭')
+    page.wait_for_function('s.bag[0]===2')
+    for name in ('小禾', '阿湊', '桑婆婆'):
+        g.go(name)
+        g.choose('送往海上' if ending else '留在村裡')
+    assert '燈塔' in page.locator('#harbor .quest').inner_text()
+    g.go('舊燈室')
+    g.choose('潮燈與燈塔')
+    g.choose('點亮潮燈')
+    page.locator('#title').filter(has_text='歸航之夜' if ending else '燈下的長桌').wait_for()
+    assert page.evaluate('s.end') == ending
+    page.reload()
+    page.locator('#title').filter(has_text='歸航之夜' if ending else '燈下的長桌').wait_for()
+    g.choose('看夜景')
+    page.wait_for_timeout(300)
+    page.screenshot(path=OUT / f'opening-festival-{ending}.png')
+    g.go('舊燈室')
+    g.choose('繼續生活')
+    assert page.evaluate('[s.festival,s.end]') == [ending, -1]
+    g.check()
+    return g
+
+
+def letter(page, rescue):
+    """Both branches of the first letter, a reload half way and one failed save."""
+    g = Player(page)
+    page.goto(GAME)
+    page.locator('#harbor .hint button').filter(has_text='略過').click()
+    assert page.locator('#harbor .hint').is_hidden()
+    page.reload()
+    assert page.locator('#harbor .hint').is_hidden()
+    g.tool('斧頭')
+    page.wait_for_function('s.bag[2]===1')
+    g.go('小禾')
+    g.choose('幫忙找被風吹走的信')
+    g.back()
+    g.go('被風吹走的信')
+    g.back()
+    page.reload()
+    assert '先救人' in page.locator('#harbor .quest').inner_text()
+    page.locator('#harbor .card').click()
+    assert page.locator('#harbor .quest').is_hidden()
+    page.reload()
+    assert page.locator('#harbor .quest').is_hidden(), 'collapsed list is remembered'
+    page.locator('#harbor .card').click()
+    # A full disk rolls the choice back, and the same button works once space returns.
+    g.go('受傷的信差')
+    before = page.evaluate(SAVED)
+    page.evaluate("()=>{window.realSet=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('quota')}}")
+    g.choose('先扶' if rescue else '先把信')
+    page.locator('#title').filter(has_text='儲存失敗').wait_for()
+    assert page.evaluate('[arch.courier.choice,s.energy]') == [-1, 5]
+    assert page.evaluate(SAVED) == before
+    page.evaluate('()=>{Storage.prototype.setItem=window.realSet}')
+    g.back()
+    g.go('受傷的信差')
+    g.choose('先扶' if rescue else '先把信')
+    g.back()
+    if rescue:
+        assert page.evaluate('s.energy') == 4
+        g.go('風車磨坊')
+        g.choose('交出那封信')
+        g.back()
+    page.screenshot(path=OUT / f'opening-letter-{int(rescue)}.png')
+    g.sleep()
+    assert '回信' in page.locator('#harbor .quest').inner_text()
+    coins = page.evaluate('arch.home.coins')
+    g.go('港灣驛站')
+    g.choose('讀翌日的回信')
+    assert ('晚了' if rescue else '沒署名') in page.locator('#body').inner_text()
+    assert page.evaluate('arch.home.coins') == coins + 20
+    g.back()
+    g.go('阿湊')
+    assert ('遲' if rescue else '信差') in page.locator('#body').inner_text() or '晚開門' in page.locator('#body').inner_text()
+    g.back()
+    if rescue:
+        g.go('風車磨坊')
+        g.choose('拿出濕信封')
+    else:
+        g.go('港灣驛站')
+        g.choose('修好車輪')
+        assert page.evaluate('s.bag[2]') == 0
+    g.back()
+    assert page.evaluate("Courier.step(arch.courier,s.day)") == 'done'
+    assert page.locator('#harbor .quest button').count() == 1
+    page.reload()
+    assert page.evaluate("Courier.step(arch.courier,s.day)") == 'done'
+    page.keyboard.press('j')
+    assert '答應小禾' in page.locator('#body').inner_text()
+    g.choose('對話紀錄')
+    assert '翌日的回信' in page.locator('#body').inner_text()
+    g.back()
+    g.check()
+
+
+def old_save(page):
+    """A version 4 file opens straight in the harbor with its progress and no tutorial."""
+    g = Player(page)
+    old = dict(version=4, mail=[], sailed=0, dials=[0, 0, 0], built=[True, False, True], bread=3, friends=[2, 0, 1], gifts=[0, 0, 0],
+               festival=1, day=40, energy=4, crop=39, bag=[7, 8, 9], votes=[1, 1, 0], end=-1)
+    page.goto(GAME)
+    page.evaluate("d=>{localStorage.clear();localStorage.setItem('echo.tide.1',JSON.stringify(d))}", old)
+    # A spoiled position record must land on safe ground.
+    page.evaluate("localStorage.setItem('echo.place.1','[100,111]')")
+    page.reload()
+    g.check()
+    assert page.evaluate('[s.day,s.bag,s.built]') == [40, [7, 8, 9], [True, False, True]]
+    assert page.evaluate('Harbor.walk(...Harbor.spot)')
+    assert page.locator('#harbor .hint').is_hidden()
+    assert page.evaluate('Harbor.walk(Harbor.river(118),118) && !Harbor.walk(132,127) && !Harbor.walk(124,133)'), 'public works'
+    g.tool('鋤頭')
+    page.wait_for_function('s.bag[0]===9')
+    raw = json.loads(page.evaluate("localStorage.getItem('echo.tide.1.legacy')"))
+    assert raw == old, 'original file kept'
+    # The backpack sells through the store rules, protects favourites and survives a reload.
+    page.keyboard.press('b')
+    page.locator('.satchel input').fill('銀')
+    assert page.locator('.satchel li').count() == 1
+    page.get_by_role('button', name='多賣一份 銀魚').click()
+    page.get_by_role('button', name='多賣一份 銀魚').click()
+    price = page.evaluate('Home.price(s.day,1)')
+    coins = page.evaluate('arch.home.coins')
+    g.choose('出售勾選')
+    g.choose('確定出售')
+    page.locator('#body').filter(has_text='已售出').wait_for()
+    assert page.evaluate('[s.bag[1],arch.home.coins]') == [6, coins + 2 * price]
+    page.get_by_role('button', name='加入最愛 銀魚').click()
+    assert page.get_by_role('button', name='多賣一份 銀魚').is_disabled()
+    g.back()
+    page.reload()
+    assert page.evaluate("[s.bag[1],Controls.data.stars]") == [6, ['b1']]
+    # Hidden cave and secret garden: in through the waterfall and out again.
+    page.evaluate('Harbor.hide()')
+    page.evaluate("localStorage.setItem('echo.place.1','[109,95]')")
+    page.evaluate('Harbor.open()')
+    g.go('瀑布旁的洞口')
+    assert page.evaluate('Harbor.spot') == [65, 150]
+    coins = page.evaluate('arch.home.coins')
+    g.go('秘密花園')
+    assert page.evaluate('[arch.home.coins,arch.courier.finds]') == [coins + 10, 2]
+    g.back()
+    page.locator('#harbor .use').click()
+    assert page.evaluate('arch.home.coins') == coins + 10, 'found once'
+    g.back()
+    page.reload()
+    assert page.evaluate('arch.courier.finds') == 2
+    g.go('樹籬下的地道')
+    assert page.evaluate('Harbor.spot') == [109, 92]
+    g.check()
+
+
+def scenes(page):
+    """One hundred switches between the two views leave one map, one loop and working keys."""
+    g = Player(page)
+    page.goto(GAME)
+    for _ in range(50):
+        page.keyboard.press('Escape')
+        g.choose('原版潮燈祭畫面')
+        assert not page.evaluate('Harbor.active') and page.locator('#harbor').is_hidden()
+        page.keyboard.press('h')
+        assert page.evaluate('Harbor.active')
+    assert page.locator('#harbor').count() == 1
+    ticks = page.evaluate("""async()=>{
+      let n=0;const paint=CanvasRenderingContext2D.prototype.clearRect,raf=requestAnimationFrame
+      window.requestAnimationFrame=f=>{n++;return raf(f)}
+      const start=performance.now();while(performance.now()-start<1000)await new Promise(r=>raf(r))
+      window.requestAnimationFrame=raf;return n}""")
+    frames = page.evaluate("async()=>{let n=0;const t=performance.now();while(performance.now()-t<1000){await new Promise(r=>requestAnimationFrame(r));n++}return n}")
+    assert ticks <= frames * 2.4, ('extra loops', ticks, frames)
+    before = page.evaluate('[Harbor.spot[0],s.rev??0]')
+    page.keyboard.down('d')
+    page.wait_for_timeout(500)
+    page.evaluate("window.dispatchEvent(new Event('blur'))")
+    stopped = page.evaluate('Harbor.spot[0]')
+    page.wait_for_timeout(300)
+    page.keyboard.up('d')
+    assert stopped > before[0] and abs(page.evaluate('Harbor.spot[0]') - stopped) < .2, 'blur stops movement'
+    # The chosen view survives a refresh, while a fresh visit always opens the harbor.
+    page.keyboard.press('Escape')
+    g.choose('原版潮燈祭畫面')
+    page.reload()
+    assert not page.evaluate('Harbor.active') and page.locator('#journey').is_visible()
+    page.evaluate("sessionStorage.clear()")
+    page.reload()
+    g.check()
+
+
+def layout(browser):
+    """No control overlaps another, leaves the screen or drops below 44 px at any size."""
+    boxes = """()=>[...document.querySelectorAll('#harbor .card,#harbor .quest button,#harbor nav button,#harbor output,#harbor .radar,#harbor .pad,#harbor .use,#harbor .run,#harbor .tools,#harbor .hint')]
+      .filter(e=>e.offsetParent&&!e.hidden).map(e=>{const r=e.getBoundingClientRect();return [e.className||e.textContent,r.left,r.top,r.right,r.bottom]})"""
+    small = "()=>[...document.querySelectorAll('#harbor button')].filter(e=>e.offsetParent).map(e=>[e.textContent,e.offsetWidth,e.offsetHeight]).filter(r=>r[1]<44||r[2]<44)"
+    sizes = [(320, 568), (360, 640), (375, 812), (390, 844), (430, 932), (568, 320), (667, 375), (844, 390), (932, 430),
+             (768, 1024), (1024, 768), (1280, 720), (1366, 768), (1920, 1080), (2560, 1440), (3840, 2160)]
+    page = browser.new_page(offline=True, has_touch=True)
+    g = Player(page)
+    page.goto(GAME)
+    for font in (1, 1.3):
+        for flip in (False, True):
+            page.evaluate("([f,l])=>{Controls.data.font=f;Controls.apply();arch.journey.flip=l;refresh()}", [font, flip])
+            for w, h in sizes:
+                page.set_viewport_size({'width': w, 'height': h})
+                page.wait_for_timeout(60)
+                rows = page.evaluate(boxes)
+                assert len(rows) >= 10, rows
+                for i, (name, a, b, c, d) in enumerate(rows):
+                    assert a >= -1 and b >= -1 and c <= w + 1 and d <= h + 1, (w, h, font, flip, 'outside', rows[i])
+                    for other, e, f, k, m in rows[:i]:
+                        assert min(c, k) - max(a, e) < 1 or min(d, m) - max(b, f) < 1, (w, h, font, flip, name, other)
+                assert not page.evaluate(small), (w, h, page.evaluate(small))
+                if font == 1 and not flip and (w, h) in ((390, 844), (844, 390), (1280, 720)):
+                    page.screenshot(path=OUT / f'opening-{w}x{h}.png')
+    assert not g.errors, g.errors
+    page.close()
+
+
+if __name__ == '__main__':
+    part = sys.argv[2] if len(sys.argv) > 2 else 'all'
+    jobs = {'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
+            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes}
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel='msedge')
+        for name, job in jobs.items():
+            if part in ('all', name):
+                page = browser.new_page(offline=True, reduced_motion='reduce', viewport={'width': 1280, 'height': 720})
+                job(page)
+                page.close()
+                print('PASS', name, flush=True)
+        if part in ('all', 'layout'):
+            layout(browser)
+            print('PASS layout', flush=True)
+        browser.close()

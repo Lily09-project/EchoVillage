@@ -1,7 +1,8 @@
 """EchoVillage isolated system checks. Run with python -X utf8 quality/system.py."""
 from pathlib import Path
 import datetime,hashlib,json,os,shutil,subprocess as sp,sys,time,traceback
-import site,re
+import site,re,threading
+from concurrent.futures import ThreadPoolExecutor
 from webchecks import policies,generated
 ROOT=Path(__file__).resolve().parents[1]
 STAMP=datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+str(os.getpid())
@@ -31,6 +32,7 @@ ENGINE=ENV.get('GODOT_EXECUTABLE') or str(ROOT/'tools/godot/Godot_v4.5.2-stable_
 ENV['GODOT_EXECUTABLE']=str(Path(ENGINE).resolve())
 COPY=WORK/'game'
 rows=[]
+LOCK=threading.Lock()
 ps=['powershell','-NoProfile','-ExecutionPolicy','Bypass','-File']
 def dump(path,obj):
     path.write_text(json.dumps(obj,ensure_ascii=False,indent=2),encoding='utf8')
@@ -44,6 +46,16 @@ def run(label,args,cwd=COPY,seconds=180,fail=False,env=None):
         r=sp.run(args,cwd=cwd,env=env or ENV,stdout=f,stderr=sp.STDOUT,timeout=seconds)
     need((r.returncode!=0)==fail,f'{label} exit={r.returncode}')
     return log.read_text(encoding='utf8',errors='replace')
+def endurance():
+    hours=8
+    run('endurance',[sys.executable,'quality/voyage_profile.py',str(OUT),'--hours',str(hours)],seconds=hours*3600+600)
+    metrics=read(OUT/'profile.json')
+    expected=read(OUT/'inputs.json')['Tide/回聲村_潮燈祭.html']
+    need(metrics['sha256']==expected,'離線版本與快照不同')
+    need(metrics['elapsed_seconds']>=hours*3600 and not metrics['errors'],'耐久時間不足或發生錯誤')
+    need(metrics['two_archives'] and metrics['downgrade_locked'],'舊版原檔或覆寫保護失敗')
+    return f"{metrics['elapsed_seconds']:.1f} 秒，存檔 P95 {metrics['v8']['p95']:.2f} ms，航行 {metrics['normal']['fps']:.2f} FPS，省電 {metrics['low']['fps']:.2f} FPS"
+
 def gate(label,fn):
     t=time.monotonic()
     try:
@@ -53,9 +65,15 @@ def gate(label,fn):
         (OUT/(label+'.error.txt')).write_text(traceback.format_exc(),encoding='utf8')
         note=str(ex).splitlines()[0] if str(ex) else type(ex).__name__
         status='失敗'
-    rows.append([label,status,round(time.monotonic()-t,2),note])
-    print(*rows[-1],flush=True)
-    dump(OUT/'checks.json',rows)
+    with LOCK:
+        rows.append([label,status,round(time.monotonic()-t,2),note])
+        print(*rows[-1],flush=True)
+        dump(OUT/'checks.json',rows)
+def lanes(*groups):
+    """Run independent player checks side by side. Timing and load measurements stay outside."""
+    def lane(group):
+        for label,fn in group:gate(label,fn)
+    with ThreadPoolExecutor(len(groups)) as pool:list(pool.map(lane,groups))
 def snapshot():
     run('copy',['git','clone','--no-checkout','--local','--no-hardlinks',str(ROOT),str(COPY)],ROOT)
     run('index',['git','read-tree','HEAD'])
@@ -92,10 +110,17 @@ def godot():
     need(audit['passed'] and audit['finding_count']==0,'unexpected finding')
     return f"137/137，敏感資訊與產物規則掃描 {audit['tracked_files']} 檔，0 項發現"
 def visual():
-    run('matrix',['pwsh','-NoProfile','-File','tools/run_visual_qa_matrix.ps1','-GodotExecutable',ENV['GODOT_EXECUTABLE'],'-OutputRoot',str(OUT/'matrix')],seconds=820)
+    # The script supports both editions. The 76-image requirement below is the same either way.
+    shell=[shutil.which('pwsh') or 'powershell','-NoProfile','-ExecutionPolicy','Bypass']
+    run('matrix',[*shell,'-File','tools/run_visual_qa_matrix.ps1','-GodotExecutable',ENV['GODOT_EXECUTABLE'],'-OutputRoot',str(OUT/'matrix')],seconds=820)
     data=read(OUT/'matrix/matrix-report.json')
     need(data['capture_count']==19 and len(data['resolutions'])==4,'expected 76 PNG')
-    return '19 個情境 × 4 種解析度'
+    for folder in (OUT/'matrix').iterdir():
+        if folder.is_dir():
+            images=list(folder.glob('*.png'))
+            need(len(images)==19 and len({hashlib.sha256(f.read_bytes()).digest() for f in images})==19,
+                 'missing or duplicate frames in '+folder.name)
+    return '19 個不同情境 × 4 種解析度'
 def rules():
     log=run('rules',['node','--test','--experimental-test-coverage','--test-coverage-include=Tide/rules.js',
                      '--test-coverage-lines=100','--test-coverage-branches=95','--test-coverage-functions=100',
@@ -110,7 +135,7 @@ def recovery():
     return f'隔離中斷、毀損副本、還原、撤銷與郵戳核對，還原 {elapsed[1]} ms'
 
 def expansion():
-    log=run('expansion',['node','--test','Tide/arch.test.cjs','Tide/fields.test.cjs','Tide/tales.test.cjs','Tide/reef.test.cjs','Tide/almanac.test.cjs','Tide/village.test.cjs','Tide/journey.test.cjs','Tide/estate.test.cjs','Tide/orchard.test.cjs','Tide/kin.test.cjs','Tide/galley.test.cjs','Tide/gallery.test.cjs','Tide/fair.test.cjs','Tide/story.test.cjs','Tide/home.test.cjs','Tide/world.test.cjs','server/harbor.test.cjs'],env={**ENV,'HARBOR_LOAD':'yes'})
+    log=run('expansion',['node','--test','Tide/harbor.test.cjs','Tide/arch.test.cjs','Tide/fields.test.cjs','Tide/tales.test.cjs','Tide/reef.test.cjs','Tide/almanac.test.cjs','Tide/village.test.cjs','Tide/journey.test.cjs','Tide/estate.test.cjs','Tide/orchard.test.cjs','Tide/kin.test.cjs','Tide/galley.test.cjs','Tide/gallery.test.cjs','Tide/fair.test.cjs','Tide/story.test.cjs','Tide/home.test.cjs','Tide/world.test.cjs','Tide/courier.test.cjs','Tide/controls.test.cjs','Tide/satchel.test.cjs','server/harbor.test.cjs'],env={**ENV,'HARBOR_LOAD':'yes'})
     result=re.search(r'pass (\d+)',log)
     need(result and int(result[1])>0,'no expansion tests')
     loads=[json.loads(line.split('LOAD_RESULT ',1)[1]) for line in log.splitlines() if 'LOAD_RESULT ' in line]
@@ -200,18 +225,34 @@ def main():
         gate('visual',visual)
         gate('portable',portable)
         gate('web',web)
-    gate('frontier',lambda:run('frontier',[sys.executable,'quality/frontier.py',str(OUT)]).strip().splitlines()[-1])
-    gate('life',lambda:run('life',[sys.executable,'quality/life.py',str(OUT)]).strip().splitlines()[-1])
+    # Measured alone, before anything else competes for the processor.
     gate('browser',browser)
-    gate('journey',lambda:run('journey',[sys.executable,'quality/archipelago.py',str(OUT)]).strip())
-    if '--web-only' not in sys.argv:
-        gate('odyssey',lambda:run('odyssey',[sys.executable,'quality/odyssey.py',str(OUT)],seconds=420).strip().splitlines()[-1])
-    gate('year',lambda:run('year',[sys.executable,'quality/year.py',str(OUT)],seconds=420).strip().splitlines()[-1])
-    gate('transfer',lambda:run('transfer',[sys.executable,'quality/transfer.py'],seconds=300).strip().splitlines()[-1])
-    gate('rooms',lambda:run('rooms',[sys.executable,'server/smoke.py']).strip().splitlines()[-1])
-    gate('play',lambda:screens(False))
-    gate('plan',lambda:screens(True))
+    # Seven independent player stories, each in its own browser and profile.
+    parts=['village','sea','rescue','deliver','old','scenes','layout']
+    def opening():
+        with ThreadPoolExecutor(4) as pool:
+            logs=list(pool.map(lambda name:run('opening-'+name,[sys.executable,'quality/opening.py',str(OUT),name]),parts))
+        need(all('PASS '+name in log for name,log in zip(parts,logs)),'missing opening part')
+        return '開場直達港區、兩結局、兩種送信選擇、舊檔、100 次切換、16 種尺寸×字級×左右手'
+    gate('opening',opening)
+    py=lambda label,script,*args,seconds=180:run(label,[sys.executable,script,*args],seconds=seconds).strip()
+    out=str(OUT)
+    long=[] if '--web-only' in sys.argv else [('odyssey',lambda:py('odyssey','quality/odyssey.py',out,seconds=420).splitlines()[-1])]
+    lanes([('harbor-atlas',lambda:py('harbor-atlas','tools/harbor_atlas.py',out)),
+           ('harbor-editor',lambda:py('harbor-editor','quality/harbor_editor.py',out)),
+           ('harbor-engines',lambda:py('harbor-engines','quality/harbor_engines.py',out).replace('\n',' / ')),
+           ('life',lambda:py('life','quality/life.py',out).splitlines()[-1]),
+           ('journey',lambda:py('journey','quality/archipelago.py',out))],
+          [('frontier',lambda:py('frontier','quality/frontier.py',out).splitlines()[-1]),
+           ('mine-run',lambda:py('mine-run','quality/mine_run.py',out,seconds=420).splitlines()[-1]),
+           ('transfer',lambda:py('transfer','quality/transfer.py',seconds=300).splitlines()[-1]),
+           ('rooms',lambda:py('rooms','server/smoke.py').splitlines()[-1])],
+          [('year',lambda:py('year','quality/year.py',out,seconds=420).splitlines()[-1]),
+           ('decade',lambda:py('decade','quality/decade.py',out,seconds=420)),*long],
+          [('play',lambda:screens(False)),('plan',lambda:screens(True))])
     gate('audit',security)
+    if '--endurance' in sys.argv:
+        gate('endurance',endurance)
 if __name__=='__main__':
     main()
     failed=any(row[1]!='通過' for row in rows)

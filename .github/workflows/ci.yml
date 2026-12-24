@@ -212,7 +212,7 @@ jobs:
           py -3.12 -m pip install --disable-pip-version-check -r quality/requirements.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $env:RUNNER_TEMP 'echo-playwright'
-          py -3.12 -m playwright install firefox
+          py -3.12 -m playwright install firefox webkit
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           py -3.12 -X utf8 quality/system.py --web-only
       - name: Archive isolated reports

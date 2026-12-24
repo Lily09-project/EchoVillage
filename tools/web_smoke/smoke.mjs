@@ -95,6 +95,10 @@ try {
   tide.on('pageerror', e => failures.push('Tide: '+e.message));
   await tide.goto(new URL(await phone.getAttribute('a[href="../"]','href'),url).href);
   if (tide.url() !== home) failures.push('Classic did not link to Tide');
+  // The site must open straight into the harbor, without pressing anything.
+  await tide.waitForFunction(()=>Harbor.active&&document.querySelector('#harbor').offsetWidth>0);
+  await tide.tap('#harbor .menu');
+  await tide.locator('#choices button').filter({hasText:'原版潮燈祭畫面'}).click();
   await tide.tap('#atlas');
   await tide.waitForSelector('#choices button');
   await tide.keyboard.press('Escape');
@@ -103,6 +107,7 @@ try {
   await tide.goto(home+'tide/');
   await tide.waitForURL(home);
   if (downloads.some(x=>/\.(wasm|pck)(?:$|\?)/.test(x))) failures.push('Unexpected engine load');
+  await tide.evaluate(()=>{if(Harbor.active)Harbor.hide()});
   await tide.tap('#sail');
   await tide.waitForSelector('#voyage .lit, #voyage span');
   await tide.locator('#choices button').filter({hasText:'西標'}).click();

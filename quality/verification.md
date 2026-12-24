@@ -1,10 +1,14 @@
 # 回聲村本機驗證
 
-7.0 納入 quality/frontier.py。另可執行 `python -X utf8 quality/voyage_profile.py reports/acceptance/profile7`，需本機 Edge、Playwright 和 Git 歷史中的 5604dd9。[判定標準與量測](../docs/tide/frontier.md)。
+8.0 開發版新增 15 種視窗入口檢查與三引擎港區流程。執行 `python -X utf8 quality/harbor_engines.py reports/acceptance/port8` 可單獨重現 Edge、Firefox、WebKit 的搖桿、進入驛站、鍵盤返回與拜訪居民。
+
+quality/frontier.py 以預設進度測試第 1 層，再以進度樣本測試 B101、B102 石印與 B200 寫入失敗復原。quality/mine_run.py 從新存檔逐層讀取畫面按鈕解謎，驗證 200 層、10 組不同壁畫、10 次重載和 600 顆晶石。quality/decade.py 使用遊戲動作模擬十年，每 28 日重載檢查背包、修訂號和七日輪替。另可執行 `python -X utf8 quality/voyage_profile.py reports/acceptance/profile8`，需本機 Edge、Playwright 和 Git 歷史中的 5604dd9、5d6017d。[判定標準與量測](../docs/tide/frontier.md)。
 
 在 EchoVillage 根目錄執行 `python -X utf8 quality/system.py`。只驗證 Tide、企劃與 PR 規則可加 `--web-only`。每次輸出在 reports/acceptance 下獨立目錄，包含繁中報告、原始日誌、畫面與輸入雜湊。任何一關失敗即回傳非零。測試副本保留在 .test-data 下以便查錯。
 
-Windows 需 PowerShell 7、Windows PowerShell、Git、Node 24、Edge、Python 3.12，先執行 `python -m pip install -r quality/requirements.txt` 及 `python -m playwright install firefox`。若設定 PLAYWRIGHT_BROWSERS_PATH，安裝和執行時應使用相同路徑。完整測試需在 tools/godot 放入 Godot 4.5.2 主程式與 console 執行檔。首次完整測試會從官方來源抓取經固定雜湊驗證的 Web 範本和 npm 鎖檔套件。請在可信任的本機工作目錄執行。
+完整發版耐久測試可用 `python -X utf8 quality/system.py --endurance`。使用含舊版提交的完整 Git 歷史。一般 PR 會檢查圖集、編輯器、實際遊戲和十年模擬。加上此參數後，另以同一份輸入快照執行 8 小時的離線航行、存檔、重載循環，並核對雜湊、升級前原檔與降版鎖。進行中的 soak-progress.json 只代表進度，必須等到驗證報告內 endurance 通過。幀率是循環開始前的四秒取樣。
+
+Windows 需 PowerShell 7、Windows PowerShell、Git、Node 24、Edge、Python 3.12，先執行 `python -m pip install -r quality/requirements.txt` 及 `python -m playwright install firefox webkit`。若設定 PLAYWRIGHT_BROWSERS_PATH，安裝和執行時應使用相同路徑。完整測試需在 tools/godot 放入 Godot 4.5.2 主程式與 console 執行檔。首次完整測試會從官方來源抓取經固定雜湊驗證的 Web 範本和 npm 鎖檔套件。請在可信任的本機工作目錄執行。
 
 |項目|判定方式|
 |---|---|
@@ -51,3 +55,7 @@ year 以全新、離線的 Edge 設定檔進行。只有玩家操作可改變遊
 - 以 v5 無新欄位存檔作正例。部分遺失、未登岸印章、超出 31 的旗標及未來資料必須拒讀。逐日檢查 1,120 次 JSON 往返完全相等。此項量測存檔，沒有模擬十年連續渲染。
 - 960×540、390×844、844×390 必須能點選新入口，完成播種、回信、調查與蓋印，重新載入後四項結果一致且無未處理例外。截圖以 new、walk 開頭。瀏覽器模擬無法替代實機。
 - 舊規則覆蓋門檻仍限 rules.js。擴充模組以資料全集、非法參數、重複操作、金額上限與寫入失敗回復等斷言驗證。裝置 FPS 和真人試玩另計。
+
+## 8.0 開場與首信
+
+執行 `python -X utf8 quality/opening.py <輸出資料夾> [village|sea|rescue|deliver|old|scenes|layout]`。各部分使用獨立瀏覽器，可同時執行。內容包含新檔、教學、途中重載、兩結局、兩種送信選擇、儲存失敗復原、v4 舊檔、背包出售、地道往返、100 次畫面切換及版面檢查。system.py 將互不影響的操作測試分四組並行，路徑延遲與百房負載仍單獨量測。

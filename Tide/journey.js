@@ -7,7 +7,7 @@ const Journey=(()=>{
  const bits=n=>n.toString(2).split('1').length-1
  function valid(d,day=1e9){
   return !!d&&Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k))&&
-   int(d.floor,100)&&int(d.ore,d.floor*3)&&int(d.fish,1e9)&&int(d.lastCast,day)&&int(d.today,6)&&d.today<=d.fish&&
+   int(d.floor,200)&&int(d.ore,d.floor*3)&&int(d.fish,1e9)&&int(d.lastCast,day)&&int(d.today,6)&&d.today<=d.fish&&
    Boolean(d.lastCast)===Boolean(d.today)&&d.fish<=Math.max(0,d.lastCast-1)*6+d.today&&int(d.sails,4)&&
    d.ore+3*d.sails*(d.sails+1)/2===3*d.floor&&int(d.charted,4095)&&int(d.relics,4095)&&
    !(d.relics&~d.charted)&&Array.isArray(d.log)&&d.log.length===bits(d.relics)&&
@@ -97,15 +97,15 @@ const Journey=(()=>{
   panel('群島航記　·　'+d.name,(msg||'迎風航行，靠近島嶼測繪。下潛尋寶，或到礦坑挖取改帆用的晶石。')+
    '\n航圖 '+bits(d.charted)+'/12　漁獲 '+d.fish+'　晶石 '+d.ore+'　船帆 '+d.sails+'/4'+
    ((s.day-1)%112+1===d.birthday?'\n今天是你的生日，生日快樂！':''),[
-    ['揚帆出海',()=>sail(Math.max(0,arch.story.port))],['五卷島信 · '+arch.story.page+'/30',Story.open],['礦坑 · '+d.floor+'/100',()=>mine()],
-    ['燈下航記',book],['旅人衣櫥',()=>tailor()],
+    ['揚帆出海',()=>sail(Math.max(0,arch.story.port))],['五卷島信 · '+arch.story.page+'/30',Story.open],['礦坑 · '+d.floor+'/200',()=>mine()],
+    ['燈下航記',book],['地層拓本',archive],['旅人衣櫥',()=>tailor()],
     ...(d.sails<4?[['改帆 · '+(d.sails+1)*3+' 晶石',()=>open(transact('rig')?'迎風速度提高了。':'晶石不足或無法保存。')]]:[]),
     ['群島鄰居',Kin.open],['果園與牧場',Orchard.open],['雙園食堂',()=>Galley.open()],['群島博物館',Gallery.open],['築屋工房',Estate.open],['節慶遊藝',Fair.open],['港邊商會',Village.open],['農園與別館',Fields.open],['回聲港漫遊',()=>Almanac.walk(0)]])
   $('shade').querySelector('article').dataset.mode='life'
  }
  // Each mine has a guaranteed winding path, a branch and three ordered crystals.
  function cave(level){
-  if(!int(level-1,99))return null
+  if(!int(level-1,199))return null
   const cells=new Set(),gems=[]
   let y=4,seed=level*197
   const pick=()=>{seed=seed*16807%2147483647;return seed%7+1}
@@ -122,34 +122,85 @@ const Journey=(()=>{
    const ys=[...cells].filter(n=>n%15===x).map(n=>Math.floor(n/15))
    for(let j=Math.min(...ys);j<=Math.max(...ys);j++)cells.add(j*15+x)
   }
-  return {cells,gems}
+  const switches=[...cells].filter(n=>!gems.includes(n)&&n!==61&&n!==73)
+  const seal=level>100?switches[level%switches.length]:null
+  return {cells,gems,seal}
+ }
+ function unlocked(level,taken,activated){
+  return taken===3&&(level<=100||activated)
+ }
+ // Every twentieth lift is a buried relay. Its three stone drums restore a route.
+ const strata=[
+  ['潮汐石','淹水的候船室','石椅下藏著渡船時刻表。最早一班往山裡開。'],
+  ['蜜蠟晶','松根庫房','樹根裹住了郵袋，封口的蠟上還能看見一片松針。'],
+  ['紫雲母','聽風井','井口的長管把島上的風聲送到這裡，礦工靠它辨認風暴。'],
+  ['海螢砂','無窗學堂','黑板上畫著星座。孩子們把會發光的砂粒嵌進北斗。'],
+  ['沉鐘銅','水下鐘房','鐘壁內刻著一句話，聽到第三響，就跟著郵差走。'],
+  ['冰紋銀','雪線診所','一排玻璃瓶裡封著雪水。藥架後方的地圖上多了一條隧道。'],
+  ['孔雀岩','雙橋市集','兩座吊橋之間掛著秤盤，從前居民用它往返傳送食物。'],
+  ['琥珀金','避難燈室','斷電那晚，每戶都捐了一滴燈油。牆上還留著一百道刻痕。'],
+  ['星屑鐵','倒影觀測臺','水面映出十一盞星燈。第十二盞的燈座留給最後一班船。'],
+  ['晨曦晶','初代郵局','最後那艘船沒有失蹤。它把全村人送到山下，船桅成了今天的燈塔。']
+ ]
+ function relay(level){
+  if(!int(level,200)||!level||level%20)return null
+  const n=level/20-1
+  const [stone,room,note]=strata[n]
+  const target=[n%3,Math.floor(n/3)%3,(n*2+Math.floor(n/3)+Math.floor(n/9)+1)%3]
+  const drums=target.map((v,i)=>(v+1+(n+i)%2)%3)
+  return {stone,room,note,target,drums}
+ }
+ function archive(){
+  const count=Math.floor(arch.journey.floor/20)
+  panel('地層拓本　'+count+'/10','每二十層有一處地下遺跡。接通石鼓後留下礦脈和壁文的拓本。',[
+   ...strata.slice(0,count).map(([stone,room,note],i)=>['B'+(i+1)*20+'　'+stone,()=>panel(room,note,[['翻閱拓本',archive]])]),
+   ['返回航記',()=>open()]])
+ }
+ function restoreRelay(site,finish){
+  const glyphs=['山','月','潮']
+  const label=xs=>xs.map(i=>glyphs[i]).join('　')
+  function draw(warning=''){
+   panel(site.room+'　·　'+site.stone+'礦脈','沿著壁畫依序對齊三面石鼓。每轉一格按山、月、潮循環。\n壁畫　'+label(site.target)+'\n石鼓　'+label(site.drums)+warning,[
+    ...site.drums.map((v,i)=>['轉動'+['左','中','右'][i]+'鼓　'+glyphs[v],()=>{
+     site.drums[i]=(v+1)%3
+     chime([262,330,392].slice(i,i+1))
+     draw()
+    }]),
+    ['接通升降梯',()=>site.drums.every((v,i)=>v===site.target[i])?finish():draw('\n仍有石鼓未對齊。')],
+    ['安全撤離',()=>open()]])
+  }
+  draw()
  }
  function mine(msg=''){
   const level=arch.journey.floor+1
-  if(level>100)return open('百層礦脈已修復，山神在洞口留下了一盞長明燈。')
-  const {cells,gems}=cave(level)
-  let pos=61,taken=0
-  panel('晶燈坑道　B'+level,'從左向右依序點亮三顆水晶，再走到金色升降梯。點相鄰格或用方向鍵。'+msg,[['安全撤離',open]],'')
+  if(level>200)return open('兩百層礦脈已修復，山神在洞口留下了一盞長明燈。')
+  const {cells,gems,seal}=cave(level),site=relay(level)
+  let pos=61,taken=0,activated=false
+  panel('晶燈坑道　B'+level+(site?'　'+site.stone+'礦脈':''),(seal?'踏上 ◆ 啟動石印，':'')+'依序點亮三顆水晶，再走到金色升降梯。點相鄰格或用方向鍵。'+msg,[['安全撤離',open]],'')
   const grid=document.createElement('div')
   grid.className='cave'
   const colors=['#284359','#464268','#105864','#803d3c','#32615a']
-  grid.style.backgroundColor=colors[Math.floor((level-1)/20)]
+  grid.style.backgroundColor=colors[Math.floor((level-1)/20)%colors.length]
   $('body').append(grid)
+  function finish(){
+   if(!transact('mine',level))return mine('　保存失敗，請重試。')
+   open('第 '+level+' 層完成，獲得 3 顆晶石。'+(site?'\n已拓印'+site.stone+'。'+site.note:''))
+  }
   function move(n){
    if(!grid.isConnected||!cells.has(n)||![1,15].includes(Math.abs(n-pos)))return
    pos=n
    if(gems[taken]===pos){taken++;chime([440+110*taken])}
-   if(pos===73&&taken===3){
-    if(!transact('mine',level))return mine('　保存失敗，請重試。')
-    return open('第 '+level+' 層完成，獲得 3 顆晶石。')
+   if(pos===seal&&!activated){activated=true;chime([262,392,523])}
+   if(pos===73&&unlocked(level,taken,activated)){
+    return site?restoreRelay(site,finish):finish()
    }
    draw()
   }
   function draw(){
    for(const [n,b] of [...grid.children].entries()){
     const j=gems.indexOf(n)
-    b.textContent=n===pos?'●':n===73?'▣':j>=taken?String(j+1):''
-    b.dataset.cell=n===pos?'player':n===73?'lift':j===taken?'gem':cells.has(n)?'path':'rock'
+    b.textContent=n===pos?'●':n===73?'▣':n===seal?(activated?'✓':'◆'):j>=taken?String(j+1):''
+    b.dataset.cell=n===pos?'player':n===73?'lift':n===seal&&!activated?'gem':j===taken?'gem':cells.has(n)?'path':'rock'
    }
   }
   for(let j=0;j<135;j++){
@@ -405,6 +456,6 @@ const Journey=(()=>{
   tell('點海面或方向鍵移動，靠近島嶼測繪')
   frame=requestAnimationFrame(draw)
  }
- return {paint,start,valid,apply,cave,open,sail}
+ return {paint,start,valid,apply,cave,relay,open,sail,mine,unlocked,settings:()=>tailor()}
 })()
 if(typeof module!=='undefined')module.exports=Journey

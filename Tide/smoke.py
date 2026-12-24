@@ -1,5 +1,8 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'quality'))
+from play import classic
 root=Path(__file__).resolve().parent
 out=root.parent/'.test-data'/'tide'
 out.mkdir(exist_ok=True,parents=True)
@@ -12,6 +15,7 @@ with sync_playwright() as pw:
  p.set_default_timeout(6000)
  import sys
  p.goto((root/(sys.argv[1] if len(sys.argv)>1 else 'index.html')).as_uri())
+ classic(p)
  p.wait_for_selector('canvas')
  p.wait_for_timeout(400)
  p.screenshot(path=out/'village.png')

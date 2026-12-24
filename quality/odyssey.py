@@ -1,5 +1,6 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from play import classic
 import hashlib
 import sys
 out=Path(sys.argv[1])
@@ -12,6 +13,7 @@ with sync_playwright() as pw:
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.set_default_timeout(7000)
  p.goto((Path(__file__).resolve().parents[1]/'Tide/回聲村_潮燈祭.html').as_uri())
+ classic(p)
  def choose(text):p.locator('#choices button').filter(has_text=text).first.click()
  def key(text):p.get_by_role('button',name=text,exact=True).click()
  def travel(name):

@@ -1,7 +1,8 @@
-"""Offline v6 to v7 compatibility, frame sampling and local persistence metrics."""
+"""Offline v7 to v8 compatibility, frame sampling and local persistence metrics."""
 from pathlib import Path
 import argparse,hashlib,json,subprocess,time
 from playwright.sync_api import sync_playwright
+from play import classic
 
 base=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
@@ -11,7 +12,8 @@ args=parser.parse_args()
 args.out.mkdir(parents=True,exist_ok=True)
 name='Tide/回聲村_潮燈祭.html'
 source=(base/name).read_bytes()
-old=subprocess.check_output(['git','show','5604dd9:'+name],cwd=base)
+old=subprocess.check_output(['git','show','5d6017d:'+name],cwd=base)
+v6=subprocess.check_output(['git','show','5604dd9:'+name],cwd=base)
 metrics={'sha256':hashlib.sha256(source).hexdigest()}
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel='msedge')
@@ -36,20 +38,29 @@ with sync_playwright() as pw:
    samples.sort((a,b)=>a-b)
    return {p50:samples[99],p95:samples[189],p99:samples[197],bytes:new TextEncoder().encode(exportVoyage()).length}
   }""")
+ visit(v6)
+ p.evaluate('arch.home.coins=438;s.day=17')
+ assert p.evaluate('commitVoyage()')
+ first=p.evaluate('localStorage.getItem(saveKey)')
  visit(old)
+ assert p.evaluate('arch.home.coins===438&&s.day===17&&rev===1')
  p.evaluate('arch.home.coins=511;arch.almanac.stamps[0]=15;s.day=18')
- metrics['v6']=measure()
+ metrics['v7']=measure()
  legacy=p.evaluate('exportVoyage()')
  visit(source)
- assert p.evaluate('s.day===18&&arch.home.coins===511&&arch.almanac.stamps[0]===15&&rev===200')
- metrics['v7']=measure()
- assert p.evaluate("localStorage.getItem(saveKey+'.legacy')")==legacy
+ assert p.evaluate('s.day===18&&arch.home.coins===511&&arch.almanac.stamps[0]===15&&rev===201')
+ metrics['v8']=measure()
+ assert p.evaluate("localStorage.getItem(saveKey+'.legacy')")==first
+ assert p.evaluate("localStorage.getItem(saveKey+'.before8')")==legacy
+ metrics['two_archives']=True
  current=p.evaluate('exportVoyage()')
- visit(old)
- assert p.evaluate('locked&&!save()')
- assert p.evaluate('localStorage.getItem(saveKey)')==current
+ for reader in (old,v6):
+  visit(reader)
+  assert p.evaluate('locked&&!save()')
+  assert p.evaluate('localStorage.getItem(saveKey)')==current
  metrics['downgrade_locked']=True
  visit(source)
+ classic(p)
  p.click('#sound')
  p.click('#journey')
  p.locator('#choices button').filter(has_text='揚帆出海').click()
@@ -82,5 +93,5 @@ with sync_playwright() as pw:
  metrics['errors']=errors
  (args.out/'profile.json').write_text(json.dumps(metrics,indent=2))
  print(metrics)
- assert not errors and metrics['v7']['p95']<=100
+ assert not errors and metrics['v8']['p95']<100
  assert metrics['normal']['fps']>=57 and 27<=metrics['low']['fps']<=32

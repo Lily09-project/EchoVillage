@@ -264,7 +264,8 @@ func capture_visual_qa() -> void:
 		queue_redraw()
 		await get_tree().process_frame
 		if scenario in ["danger","forest_complete","settings","trade","progression","story_active","relationship_history","onboarding","rumor_network","commissions","village_journal","accessibility_settings"]: await get_tree().create_timer(0.24).timeout
-		await RenderingServer.frame_post_draw
+		# Visual QA may run behind other windows where presentation is suspended.
+		RenderingServer.force_draw(false)
 		var image := get_viewport().get_texture().get_image()
 		var result := image.save_png(visual_qa_output_path(file_name))
 		if result != OK:

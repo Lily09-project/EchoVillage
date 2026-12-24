@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
+from play import classic
 out=Path(sys.argv[1])
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel='msedge')
@@ -11,6 +12,7 @@ with sync_playwright() as pw:
   p.on('pageerror',lambda e:errors.append(str(e)))
   p.set_default_timeout(4500)
   p.goto((Path(__file__).resolve().parents[1]/'Tide/回聲村_潮燈祭.html').as_uri())
+  classic(p)
   p.wait_for_timeout(200)
   p.screenshot(path=out/f'new{w}.png')
   for n in range(1,4):

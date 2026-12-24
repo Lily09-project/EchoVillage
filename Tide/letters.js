@@ -227,7 +227,7 @@ const Letters=(()=>{
    arch.corrected?(s.mail[0]?'桑婆婆簽收了草藥。':'稻生看過船單，收回了誤會。'):'',
    ['花船','夜潛','豐收宴','冬燈會'].filter((_,i)=>arch.festivals&(1<<i)).join('　'),
    ...people.map((r,i)=>arch.stories[i]%4===3?r[0]+'　'+r[4+(arch.stories[i]>>2)]:'')].filter(Boolean)
-  panel('村落年鑑',text.join('\n'),[['海圖',chart],['回郵局',hub]])
+  panel('村落年鑑',text.concat(Courier.record(arch.courier)).join('\n'),[['海圖',chart],['回郵局',hub]])
  }
  return {hub,chart,port,season,weather}
 })()
