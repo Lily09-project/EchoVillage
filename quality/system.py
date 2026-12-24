@@ -110,7 +110,9 @@ def godot():
     need(audit['passed'] and audit['finding_count']==0,'unexpected finding')
     return f"137/137，敏感資訊與產物規則掃描 {audit['tracked_files']} 檔，0 項發現"
 def visual():
-    run('matrix',['pwsh','-NoProfile','-File','tools/run_visual_qa_matrix.ps1','-GodotExecutable',ENV['GODOT_EXECUTABLE'],'-OutputRoot',str(OUT/'matrix')],seconds=820)
+    # The script supports both editions. The 76-image requirement below is the same either way.
+    shell=[shutil.which('pwsh') or 'powershell','-NoProfile','-ExecutionPolicy','Bypass']
+    run('matrix',[*shell,'-File','tools/run_visual_qa_matrix.ps1','-GodotExecutable',ENV['GODOT_EXECUTABLE'],'-OutputRoot',str(OUT/'matrix')],seconds=820)
     data=read(OUT/'matrix/matrix-report.json')
     need(data['capture_count']==19 and len(data['resolutions'])==4,'expected 76 PNG')
     for folder in (OUT/'matrix').iterdir():
