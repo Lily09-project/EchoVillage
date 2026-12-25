@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 GAME = (Path(__file__).resolve().parents[1] / 'Tide/回聲村_潮燈祭.html').as_uri()
-GROUPS = {'a': [1, 2, 3], 'b': [4, 5, 6, 7], 'c': [8, 9, 10, 11]}
+GROUPS = {'a': [1, 2, 3], 'b': [4, 5, 6, 7], 'c': [8, 9, 10, 11], 'd': []}
 SLIDE = """()=>{const m=Shores.land(10),g=Shores.state(10),slick=(x,y)=>m.at(x,y)==='i',free=(x,y)=>Shores.walk(m,g,x,y),q=[[30,26,'']],seen=new Set(['30,26'])
   for(let n=0;n<q.length;n++){const [x,y,p]=q[n];for(const [k,a,b] of [['d',1,0],['a',-1,0],['s',0,1],['w',0,-1]]){if(!free(x+a,y+b))continue
     const to=slick(x+a,y+b)?Stroll.skid(free,slick,x,y,a,b):[x+a,y+b]
@@ -131,6 +131,36 @@ def trade(w):
     print('  traded', flush=True)
 
 
+def dive(w):
+    """From the pier of the coral bay down to the reef: a picture, a chest, new gear and back to the same pier."""
+    p, sheet = w.p, w.p.locator('dialog.sheet')
+    w.land(3)
+    w.use('潛水點')
+    p.wait_for_function("Stroll.live&&document.querySelector('#stroll').getAttribute('aria-label')==='珊瑚灣礁盤'")
+    p.locator('#stroll .talk button').click()
+    x, y = p.evaluate('()=>{const f=Deep.shoal(0,s.day).sort((a,b)=>a.y-b.y)[0];return [f.x,f.y]}')
+    for _ in range(40):
+        if p.evaluate('Deep.taken(arch.deep)'):
+            break
+        p.evaluate('([x,y])=>Stroll.live.busy||Stroll.live.go(x,y)', [x, y])
+        p.wait_for_timeout(250)
+        if '拍下' in w.act.inner_text():
+            w.act.click()
+    assert p.evaluate('Deep.taken(arch.deep)') >= 1
+    w.use('舊箱子')
+    p.wait_for_function('Deep.lost(arch.deep)===1')
+    p.locator('#stroll .talk button').click()
+    p.locator('#stroll .exit').click()
+    p.wait_for_function("document.querySelector('#stroll')?.getAttribute('aria-label')==='珊瑚灣'")
+    w.leave(3)
+    p.evaluate('Seafaring.open(5)')
+    sheet.locator('button').filter(has_text='升級 90').click()
+    assert p.evaluate('arch.deep.gear.join()') == '0,1'
+    p.keyboard.press('Escape')
+    sheet.wait_for(state='detached')
+    print('  dived', flush=True)
+
+
 if __name__ == '__main__':
     part = sys.argv[1] if len(sys.argv) > 1 else 'all'
     with sync_playwright() as pw:
@@ -149,9 +179,11 @@ if __name__ == '__main__':
                 island(walk, i)
             if name == 'c':
                 trade(walk)
-            kept = page.evaluate('JSON.stringify(arch.shores)')
+            if name == 'd':
+                dive(walk)
+            kept = page.evaluate('JSON.stringify([arch.shores,arch.deep])')
             page.reload()
-            assert page.evaluate('JSON.stringify(arch.shores)') == kept and page.evaluate('persistent&&Harbor.active')
+            assert page.evaluate('JSON.stringify([arch.shores,arch.deep])') == kept and page.evaluate('persistent&&Harbor.active')
             assert page.evaluate('arch.shores.found.filter(Boolean).length') == len(islands)
             assert not errors, errors
             page.close()

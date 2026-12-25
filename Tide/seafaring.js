@@ -220,7 +220,7 @@ const Seafaring=(()=>{
  // Screens.
  const go=(sh,text,...args)=>sh.act(()=>act(arch,s,...args),text)
  let spot=0,isle=-1
- function open(tab=0){return Sheet.open({id:'seafaring',title:'造船塢與遠洋',tabs:['船塢','海釣','船員與遠航','十二島手帖','魚類圖鑑'],tab,close:()=>{Sound.visit(-1);isle=-1},paint:sh=>{Sound.visit(-1);[slip,angle,voyages,islands,guide][sh.tab](sh)}})}
+ function open(tab=0){return Sheet.open({id:'seafaring',title:'造船塢與遠洋',tabs:['船塢','海釣','船員與遠航','十二島手帖','魚類圖鑑','海底'],tab,close:()=>{Sound.visit(-1);isle=-1},paint:sh=>{Sound.visit(-1);[slip,angle,voyages,islands,guide,Deep.sheet][sh.tab](sh)}})}
  const seen=i=>i===0||Arch.has(arch,i)
  function slip(sh){
   const d=arch.seafaring,view=sh.canvas(sh.row('hero'),170,84,()=>{},'你的船')

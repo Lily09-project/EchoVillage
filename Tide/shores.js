@@ -421,6 +421,7 @@ const Shores=(()=>{
   const locals=Tales.people.flatMap((p,id)=>p.island===i?[{id,name:p.name,face:4+id%8}]:[]).slice(0,3)
   const homes=[[28,34],[33,36],[41,36]],period=shift()
   const folks=locals.map((p,n)=>({...p,x:homes[(n+period)%3][0]+n%2,y:homes[(n+period)%3][1]}))
+  const site=Deep.sites.findIndex(q=>q.isle===i)
   let safe=[...m.dock],fogged=null
   const rafts=m.rafts?.map((r,n)=>({n,ends:r,at:(n*.37)%1,way:1,rest:n%2*2,busy:false}))
   const spare=m.gather(s.day),slide=new Map()
@@ -441,11 +442,12 @@ const Shores=(()=>{
    api.say(p.name,talk[p.name]+(done(d(),i)?'\n'+info.after:''),more)
   }
   function ashore(){
-   const list=[stop('船',from?'回到':'搭上',30,41,api=>api.close(leave),{up:16,far:16}),
+   const list=[stop('船','搭上',30,41,api=>api.close(leave),{up:16,far:16}),
     stop('島務所','走進',m.houses[0][0],34,api=>api.aside(()=>Letters.port(i)),{up:62}),
     stop('店家街',Arch.has(arch,i)?'逛逛':'看看',m.houses[1][0],34,api=>Arch.has(arch,i)?api.aside(()=>Almanac.walk(i,()=>{})):api.say('店家街','店門都半掩著。先到島務所完成第一次探索，店家就會認得你。'),{up:62}),
     stop('故事屋','走進',m.houses[2][0],34,api=>api.aside(()=>Seafaring.isle(i)),{up:62}),
     stop('市集','逛逛',m.stall[0],m.stall[1]+1,()=>market(i),{up:40}),
+    ...(site<0?[]:[stop('潛水點','從這裡下潛 · ',32,40,api=>api.close(()=>Deep.open(site,()=>open(i,leave,[31,40]))),{up:14})]),
     stop('釣點','下竿 · ',28,41,api=>api.aside(()=>Seafaring.cast(i)),{up:14}),
     stop(names[i]+'地標','欣賞',m.spot[0],m.spot[1]+1,api=>api.say(names[i]+' · '+bits(g.found)+' / 5',done(d(),i)?info.after:info.hint),{up:84,tall:5}),
     ...folks.map(p=>({...stop(p.name,'問候',p.x,p.y,talkTo(p),{up:32}),person:true}))]
