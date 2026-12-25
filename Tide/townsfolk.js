@@ -141,7 +141,7 @@ const Townsfolk=(()=>{
  }
 
  // Looks come from the same wardrobe as the traveller's, one fixed outfit each.
- const look=i=>{const h=k=>hash(i,k,29);return [[0,1,1,2,3,4,5,6,8,1][h(1)%10],h(2)%16,h(3)%8,h(4)%16,[8,3,4,14][h(5)%4],h(6)%6,h(7)%10,h(8)%6,[0,0,1,2,3,0,5,0][h(9)%8],h(10)%16,h(11)%16]}
+ const look=i=>{const h=k=>hash(i,k,29);return [[0,1,1,2,3,4,5,6,8,1][h(1)%10],h(2)%16,h(3)%8,h(4)%16,[8,3,4,14][h(5)%4],h(6)%6,h(7)%10,h(8)%6,[0,0,1,2,3,0,5,0][h(9)%8],h(10)%16,h(11)%16,h(12)%6,[9,2,7,13,3,0,8,15][h(13)%8],h(14)%6,[9,7,1,8,2,4][h(15)%6]]}
  const looks=people.map((_,i)=>look(i))
  const draw=(i,x,y,step=0,time=0,dx=0,dy=1,pose=null)=>Wardrobe.figure(x,y,looks[i],step,time,dx,dy,pose)
 
