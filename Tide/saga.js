@@ -2,7 +2,7 @@
 // The main story: a hundred unsigned letters in ten chapters, ten lasting choices and twelve endings that read the whole life so far.
 const Saga=(()=>{
  const node=typeof module!=='undefined'
- const {chapters}=node?require('./letters100.js'):Hundred
+ const {chapters}=node?require('./hundred.js'):Hundred
  const letters=chapters.flatMap(r=>r.letters),total=letters.length
  const town=()=>node?require('./townsfolk.js'):Townsfolk
  const bits=n=>n.toString(2).split('1').length-1,sum=v=>v.reduce((a,b)=>a+b,0),some=v=>v.filter(Boolean).length

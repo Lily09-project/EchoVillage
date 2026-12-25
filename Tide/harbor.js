@@ -613,7 +613,8 @@ const Harbor=(()=>{
    const i=main.site===null?-1:siteStop(main.site)
    i<0?journal():navigate(...beside(stops[i]),i)
   })
-  line('第 '+Math.min(100,arch.saga.stage+1)+' 封',Saga.brief(),()=>goTo('mailbox',false))
+  // The first morning belongs to the lesson, so the letters wait until it is over.
+  if(Controls.data.lesson||s.day>1||s.festival>=0)line('第 '+Math.min(100,arch.saga.stage+1)+' 封',Saga.brief(),()=>goTo('mailbox',false))
   if(side)line('來信',side[0],()=>goTo(side[1],false))
   if(event>=0)line('今日',Happenings.list[event][0],()=>goTo('event',false))
   lessonStep()
@@ -741,7 +742,7 @@ const Harbor=(()=>{
   root.id='harbor'
   root.innerHTML='<canvas aria-label="回聲港步行地圖"></canvas><div class="hud"><button class="card" title="收合或展開任務"><strong id="hudDay"></strong><span><i id="hudPower" role="img"></i><b id="hudCoins"></b><em aria-hidden="true"></em></span></button><div class="quest"></div></div>'+
    '<nav><output></output><button class="guide">導覽</button><button class="menu">選單</button></nav><section hidden aria-label="導覽"></section>'+
-   '<div class="hint" hidden><p></p><button>帶路</button><button>略過教學</button></div><div class="fresh" hidden><p>回聲村更新了：工作動作、拍照姿勢和早晨轉場。</p><button>看新功能</button><button aria-label="關閉更新通知">✕</button></div><div class="tools" role="toolbar" aria-label="工具列"></div>'+
+   '<div class="hint" hidden><p></p><button>帶路</button><button>略過教學</button></div><div class="fresh" hidden><p>回聲村大更新：一百封信、百位鄰居、造船出海和遊藝場。</p><button>看新功能</button><button aria-label="關閉更新通知">✕</button></div><div class="tools" role="toolbar" aria-label="工具列"></div>'+
    '<button class="run" aria-pressed="false">跑</button><button class="use">附近地點</button><div class="studio" role="toolbar" aria-label="拍照設定"></div><button class="back">結束拍照</button>'
   $('status').before(root)
   view=root.querySelector('canvas');ctx=view.getContext('2d')
@@ -1117,7 +1118,8 @@ const Harbor=(()=>{
     if(clash()){label.hidden=true;return}
     taken.push([a*scale,top,half])
     label.style.top=top+'px'
-    if(r.person)r.at.lift=b-38-top/scale
+    // Quest figures such as the hurt courier stand still and have no walk of their own.
+    if(r.person&&r.at)r.at.lift=b-38-top/scale
    })
    waterway(ox,oy,w,h,time)
    square(ox,oy,w,h)
