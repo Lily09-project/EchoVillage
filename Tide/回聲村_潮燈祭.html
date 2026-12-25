@@ -389,6 +389,22 @@ dialog[open]:not(#ocean,#isle,#roam,#stroll,.expedition){animation:rise .2s ease
 #stroll.left .pad{left:auto;right:max(16px,env(safe-area-inset-right))}
 #stroll.left :is(.act,.run){right:auto;left:max(16px,env(safe-area-inset-left))}
 #stroll>section:not([hidden]){position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:min(420px,calc(100vw - 32px));max-height:56dvh;overflow:auto;padding:14px;border:1px solid #f3dca673;border-radius:18px;background:linear-gradient(#173f4ffa,#0d2733fa);box-shadow:var(--sheet);touch-action:pan-y}
+.sheet .chronicle{list-style:none;margin:6px 0 14px;padding:0 0 0 14px;border-left:3px solid var(--rule)}
+.sheet .chronicle li{display:flex;gap:10px;align-items:center;padding:7px 0;margin-left:-29px}
+.sheet .chronicle i{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font:700 14px/1 var(--serif);color:#fffaf0;background:#a4452c}
+.sheet .chronicle .k0{background:#2c6d78}.sheet .chronicle .k1{background:#5b6a2e}.sheet .chronicle .k2{background:#8a5030}.sheet .chronicle .k3{background:#8a6414}.sheet .chronicle .k5{background:#5d4a94}
+.sheet .chronicle b{flex:none;min-width:5.5em;font-weight:600}
+.sheet .photo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:9px;border:1px solid var(--rule);border-radius:14px;background:#fffefa}
+.sheet .photo img{grid-column:1/-1;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
+.sheet .photo.gold{border-color:#d99a35;box-shadow:0 0 0 1px #d99a35}
+.sheet .photo small{text-align:right}
+.sheet .photo button:first-of-type{grid-column:1/-1}
+.sheet .derby{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,210px);gap:12px;align-items:start}
+.sheet .derby canvas{width:100%;height:auto;max-height:none;touch-action:none}
+.sheet .board{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.sheet .board li{display:flex;justify-content:space-between;gap:8px;padding:8px 11px;border:1px solid var(--rule);border-radius:11px;background:#fffefa}
+.sheet .board .me{background:#ffe9b0;border-color:#d99a35}
+@media(max-width:700px){.sheet .derby{grid-template-columns:minmax(0,1fr)}.sheet .board{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #stroll section .far{border-style:dashed;background:#1a3843;color:#cfc8ac}
 #stroll.left>section:not([hidden]){right:auto;left:max(16px,env(safe-area-inset-left))}
 #stroll .talk:not([hidden]){position:absolute;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(660px,calc(100vw - 28px));padding:18px 22px;color:var(--ink);background:linear-gradient(#fffdf6,#f7ebcf);border:1px solid #8b6a3a;border-radius:18px;outline:1px solid #c3954c8c;outline-offset:-8px;box-shadow:var(--sheet)}
@@ -5726,6 +5742,7 @@ const Seafaring=(()=>{
  const sizes=i=>{const r=i%6;return [[8,28],[14,42],[20,60],[26,85],[34,120],[80,260]][r]}
  const value=(i,cm)=>Math.round((4+(i%6)*(i%6)*3+Math.floor(i/12)*2)*(.6+cm/sizes(i)[1]))
  const town=()=>typeof module==='undefined'?Townsfolk:require('./townsfolk.js')
+ const annals=()=>typeof module==='undefined'?Annals:require('./annals.js')
  const price=(a,day,i,cm)=>Math.max(1,Math.round(value(i,cm)*town().rate(a,day,3)))
  const hulls=[['小漁船',0,0],['雙桅帆船',180,3],['貨運帆船',420,6],['遠洋探險船',900,10],['潮燈旗艦',1800,16]]
  const rods=[['竹釣竿',0],['松木釣竿',90],['黃銅捲線竿',240],['鯨鬚釣竿',560]]
@@ -5777,6 +5794,8 @@ const Seafaring=(()=>{
  const has=(d,k)=>d.crew.includes(k)
  const job=(a,i,b)=>(typeof module==='undefined'?Calling:require('./calling.js')).power(a,i,b)
  const casts=(d,more=0)=>6+d.hull+(has(d,9)?2:0)+more
+ // Extra casts from the fisher's patience and from a year of full nets.
+ const extra=(a,day)=>job(a,1,1)+Number(annals().blessed(a,day,1))
  const left=(d,day,more=0)=>casts(d,more)-(d.cast[0]===day?d.cast[1]:0)
  const kinds=(d,i)=>d.best.slice(i*6,i*6+6).filter(Boolean).length
  const reach=d=>d.hull*3+1
@@ -5808,7 +5827,7 @@ const Seafaring=(()=>{
    case 'paint':if(!num(i,2)||!num(j,[7,5,4][i])||d.paint[i]===j)return false;d.paint[i]=j;coins-=j?15:0;break
    case 'hire':if(!crew[i]||has(d,i)||d.trip)return false;d.crew.push(i);coins-=crew[i][2];break
    case 'dismiss':if(!has(d,i)||d.trip)return false;d.crew=d.crew.filter(k=>k!==i);break
-   case 'cast':if(!num(i,11)||left(d,day,job(a,1,1))<1)return false;d.cast=[day,(d.cast[0]===day?d.cast[1]:0)+1];break
+   case 'cast':if(!num(i,11)||left(d,day,extra(a,day))<1)return false;d.cast=[day,(d.cast[0]===day?d.cast[1]:0)+1];break
    case 'land':{
     // i is the kind and j its length. The cast was already counted.
     if(!num(i,71)||!num(j,sizes(i)[1])||j<sizes(i)[0]||d.cast[0]!==day)return false
@@ -5818,7 +5837,7 @@ const Seafaring=(()=>{
    case 'return':{
     if(!d.trip||day<d.trip[1]+d.trip[2])return false
     const [to,from]=d.trip,ok=hash(from,to,d.log.length)%100<chance(d,to,from),n=hash(from,to,9)
-    const gain=Math.round((ok?40+to*14+d.hull*10:12+to*4)*(has(d,5)?1.3:1)*(1+job(a,4,0)/100))
+    const gain=Math.round((ok?40+to*14+d.hull*10:12+to*4)*(has(d,5)?1.3:1)*(1+job(a,4,0)/100)*(annals().blessed(a,day,4)?1.2:1))
     coins+=gain;d.trips[to]++;d.trip=null;d.log.push([day,to,Number(!ok),gain]);if(d.log.length>20)d.log.shift()
     if(ok)bag[n%3]+=2
     home.xp[4]=Math.min(1e9,home.xp[4]+10);break
@@ -5956,7 +5975,7 @@ const Seafaring=(()=>{
  function angle(sh){
   const d=arch.seafaring,open=places.map((_,i)=>i).filter(seen)
   if(!open.includes(spot))spot=0
-  const n=left(d,s.day,job(arch,1,1)),view=sh.canvas(sh.row('hero'),160,96,()=>{},'釣魚畫面')
+  const n=left(d,s.day,extra(arch,s.day)),view=sh.canvas(sh.row('hero'),160,96,()=>{},'釣魚畫面')
   let fight=null,hold=false,last=0,catchOf=null
   const idle=()=>Sheet.ink(view,()=>{const t=Motion.calm()?0:performance.now()/1000;water(t);if(catchOf){box(38,24,84,44,'#fffaf0');box(38,24,84,2,'#d99a35');box(38,66,84,2,'#d99a35');swim(80,44,catchOf[0],1.3,t)}})
   function water(t){
@@ -6001,7 +6020,7 @@ const Seafaring=(()=>{
    requestAnimationFrame(step)
   }
   function after(text){
-   const n=left(arch.seafaring,s.day)
+   const n=left(arch.seafaring,s.day,extra(arch,s.day))
    main.textContent='再下一竿';main.disabled=n<1;for(const b of row.children)if(b!==main)b.disabled=false
    say(text+'　剩 '+n+' 竿。');idle()
   }
@@ -6203,6 +6222,8 @@ const Townsfolk=(()=>{
  const num=(v,max)=>Number.isSafeInteger(v)&&v>=0&&v<=max
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
  const count=people.length,full=20
+ // A neighbour's work and address may have changed since they were first written down.
+ const annals=()=>node?require('./annals.js'):Annals,now=i=>annals().life(typeof arch==='undefined'?null:arch,i)
  const centres=[[123,132],[136,133],[128,215],[139,216],[83,124],[86,136],[89,134],[64,112],[128,64],[106,64],[167,64],[162,134],[162,118],[116,144],[139,147],[128,188],[87,188],[186,188],[116,110],[205,103]]
  // Where people like to be after lunch.
  const social=[[123,133],[146,154],[139,148],[128,216],[87,189],[167,65],[146,154],[128,189]]
@@ -6249,6 +6270,8 @@ const Townsfolk=(()=>{
   add([[0,15,5,0],[0,5,-5,15],[15,5,0,0],[5,-5,15,10]][season][k],'春夏秋冬'[season]+'季的口味')
   add(w==='陣雨'?[0,-10,0,15][k]:w==='海霧'?[0,0,5,20][k]:w==='東風'?[5,0,0,0][k]:0,w)
   add([-10,-5,0,0,5,10,15][hash(day,k,41)%7],'今天的客人')
+  add(annals().blessed(a,day,0)&&k<2?10:annals().blessed(a,day,1)&&k===3?5:annals().blessed(a,day,2)&&k===2?15:0,'今年的主題')
+  add(Math.floor((a.annals?.folks.length??0)/3),'新村多了客人')
   if(!forecast&&a.happenings){
    const at=lib().Happenings.open(a.happenings,day),r=rumours[at]
    if(r?.[0]===k)add(r[1],r[2])
@@ -6301,7 +6324,7 @@ const Townsfolk=(()=>{
   const warm=(k,n)=>{d.heart[k]=Math.min(full,d.heart[k]+n)}
   const store=k=>spare[k]??=structuredClone(a[k])
   switch(op){
-   case 'talk':if(!num(i,count-1)||d.seen[i]===day)return false;d.seen[i]=day;warm(i,1+job(a,14,1));break
+   case 'talk':if(!num(i,count-1)||d.seen[i]===day)return false;d.seen[i]=day;warm(i,1+job(a,14,1)+Number(annals().blessed(a,day,3)));break
    case 'gift':if(!num(i,count-1)||!num(j,3)||d.gift[i]===day)return false;d.gift[i]=day;warm(i,(hash(i,3)%4===j?3:1)+job(a,8,1));if(j<3)bag[j]--;else bread--;break
    case 'mend':if(!num(i,count-1)||d.mend===day||bond(d,i,day)>3||d.ties[i]>3)return false;d.mend=day;d.ties[i]++;warm(i,2);warm(next(i),2);break
    case 'favour':{
@@ -6338,16 +6361,33 @@ const Townsfolk=(()=>{
  // Looks come from the same wardrobe as the traveller's, one fixed outfit each.
  const look=i=>{const h=k=>hash(i,k,29);return [[0,1,1,2,3,4,5,6,8,1][h(1)%10],h(2)%16,h(3)%8,h(4)%16,[8,3,4,14][h(5)%4],h(6)%6,h(7)%10,h(8)%6,[0,0,1,2,3,0,5,0][h(9)%8],h(10)%16,h(11)%16,h(12)%6,[9,2,7,13,3,0,8,15][h(13)%8],h(14)%6,[9,7,1,8,2,4][h(15)%6]]}
  const looks=people.map((_,i)=>look(i))
- const draw=(i,x,y,step=0,time=0,dx=0,dy=1,pose=null)=>Wardrobe.figure(x,y,looks[i],step,time,dx,dy,pose)
+ // New work brings a new hat, coat, apron and shoes. The face and the hair stay.
+ const dressed=new Map()
+ function outfit(i,t=now(i).trade){
+  if(t<0)return looks[i]
+  const k=i*100+t;if(!dressed.has(k)){const n=look(200+t);dressed.set(k,n.map((v,j)=>[4,5,6,7].includes(j)?looks[i][j]:v))}
+  return dressed.get(k)
+ }
+ // By day people are busy with their trade. Between two rounds of work they simply stand around for a while.
+ const chores=[[/農|田|除草|堆肥|種子|採菇|牧草|花匠|園丁|草藥/,'reap'],[/苗|盆栽|賣花|花藝|溫室|花藝學徒|植物/,'water'],[/伐木|護林/,'chop'],[/匠|鋸|桅|鑿|礦工|修|雕|編|船木|學徒|鐵|碑|石階|磨坊工/,'hammer'],[/釣|船夫|望潮|潛水/,'fish'],[/書|抄|詩|說|館|導覽|記錄|觀星|地圖|計時|守陵|訂|拓/,'read'],[/鼓|樂|藝人|號手|攤主|師傅/,'dance'],[/主廚|二廚|甜點|麵包|茶|糖|糕|果醬|乳酪|船廚/,'sow'],[/店|老闆|票|報|管家|送貨|信差/,'wave']]
+ const chore=job=>chores.find(([key])=>key.test(job))?.[1]??''
+ function busy(i,time,period){
+  if(period>1)return null
+  const name=chore(now(i).job),at=(time+hash(i,31)%90/10)%9
+  if(!name||at>5.4)return null
+  return {name,t:name==='fish'||name==='read'?0:at/1.8%1}
+ }
+ const draw=(i,x,y,step=0,time=0,dx=0,dy=1,pose=null,trade)=>Wardrobe.figure(x,y,outfit(i,trade),step,time,dx,dy,pose)
 
  // Everyone's place for this part of the day. No path finding: people are simply where they should be.
  let cache='',spots=[]
  function crowd(d,day,period,free){
-  const key=day+'/'+period+'/'+d.ties.join('')
+  const key=day+'/'+period+'/'+d.ties.join('')+(typeof arch==='undefined'?'':arch.annals.lives.join())
   if(key===cache&&spots.length)return spots
   const used=new Set(),old=spots
   cache=key
-  spots=people.map((p,i)=>{
+  spots=people.map((_,i)=>{
+   const p=now(i)
    const close=period===1&&i%5%2===1&&bond(d,i-1,day)>=6
    const roam=period===1&&hash(i,day)%10>4
    const [a,b]=close?[0,0]:roam?social[hash(i,day,2)%social.length]:period===2&&hash(i,day,4)%10>6?centres[0]:centres[p.home]
@@ -6494,12 +6534,12 @@ const Townsfolk=(()=>{
  // Screens.
  const go=(sh,text,...args)=>sh.act(()=>act(arch,s,...args),text)
  const hearts=n=>'♥'.repeat(Math.floor(n/4))+'♡'.repeat(5-Math.floor(n/4))
- const spot=i=>spots[i]?nearest(spots[i].x,spots[i].y):districts[people[i].home]
+ const spot=i=>spots[i]?nearest(spots[i].x,spots[i].y):districts[now(i).home]
  const nearest=(x,y)=>districts[centres.map(([a,b],k)=>[Math.hypot(a-x,b-y),k]).sort((p,q)=>p[0]-q[0])[0][1]]
  const walkTo=(sh,i)=>{sh.close();Harbor.goTo('folk'+i)}
  function visit(i,line=0){
-  const p=people[i]
-  if(i<0||!p)return
+  if(i<0||!people[i])return
+  const p=now(i)
   return Sheet.open({id:'neighbour',title:p.name+'　'+p.job,tabs:[],paint(sh){
    const d=arch.townsfolk,first=d.seen[i]!==s.day,view=sh.canvas(sh.row('hero'),200,74,()=>{},p.name)
    const mates=[prev(i),i,next(i)]
@@ -6536,7 +6576,7 @@ const Townsfolk=(()=>{
    if(!ids.length)return
    sh.el(sh.body,'h3',title)
    const grid=sh.row('cards wide')
-   for(const i of ids){const t=task(d,i),e=sh.card(grid,people[i].name+' · '+people[i].job,'「'+t.ask+'」\n'+say(t,i)+'（'+Math.min(t.n,have(arch,s,t,i))+' / '+t.n+'）\n現在在'+spot(i),()=>{box(0,0,96,36,cls?'#ffe8b0':'#cfe8f0');draw(i,48,34)},96,36);if(cls)e.classList.add('gold');sh.button(e,'走過去',()=>walkTo(sh,i),{cls:cls?'main':''})}
+   for(const i of ids){const t=task(d,i),e=sh.card(grid,people[i].name+' · '+now(i).job,'「'+t.ask+'」\n'+say(t,i)+'（'+Math.min(t.n,have(arch,s,t,i))+' / '+t.n+'）\n現在在'+spot(i),()=>{box(0,0,96,36,cls?'#ffe8b0':'#cfe8f0');draw(i,48,34)},96,36);if(cls)e.classList.add('gold');sh.button(e,'走過去',()=>walkTo(sh,i),{cls:cls?'main':''})}
   }
   put('可以完成的 '+able.length+' 件',able.slice(0,12),1)
   put('今天貼出來的',today)
@@ -6545,7 +6585,7 @@ const Townsfolk=(()=>{
   const d=arch.townsfolk,row=sh.row()
   districts.forEach((n,k)=>sh.button(row,n,()=>{district=k;sh.draw()},{on:k===district}))
   const grid=sh.row('cards wide')
-  for(let i=district*5;i<district*5+5;i++){const p=people[i],met=d.seen[i]||d.heart[i],e=sh.card(grid,p.name+' · '+p.job,hearts(d.heart[i])+'\n委託 '+d.done[i]+' / 3\n'+(met?'「'+p.hello+'」':'還沒打過招呼')+'\n現在在'+spot(i),()=>{box(0,0,96,48,'#dff0dc');box(0,38,96,10,'#a8d88a');draw(i,48,45)},96,48);if(d.done[i]===3)e.classList.add('gold');sh.button(e,'走過去',()=>walkTo(sh,i))}
+  for(const i of people.keys()){const p=now(i);if(p.home!==district)continue;const met=d.seen[i]||d.heart[i],e=sh.card(grid,p.name+' · '+p.job,hearts(d.heart[i])+'\n委託 '+d.done[i]+' / 3\n'+(met?'「'+p.hello+'」':'還沒打過招呼')+'\n現在在'+spot(i),()=>{box(0,0,96,48,'#dff0dc');box(0,38,96,10,'#a8d88a');draw(i,48,45)},96,48);if(d.done[i]===3)e.classList.add('gold');sh.button(e,'走過去',()=>walkTo(sh,i))}
  }
  function market(sh){
   sh.el(sh.body,'p','賣東西前先看這裡。背包和釣魚賣出的價錢，都會乘上今天的行情。')
@@ -6591,14 +6631,14 @@ const Townsfolk=(()=>{
    }
    const train=row=>sh.button(row,'練手藝 · '+Counter.names[k],()=>Counter.practice(k,x.name))
    if(!now.left){sh.el(sh.body,'p','今天的三位客人都接待完了，明天再來。'+(arch.counter.best[k]?'　'+Counter.names[k]+'最高 '+arch.counter.best[k]+' 分。':''));return train(sh.row())}
-   sh.el(sh.body,'p',people[now.who].name+'（'+people[now.who].job+'）：'+x.trays.map((r,j)=>'「'+r.clues[now.wish[j]]+'」').join(''),'say')
+   sh.el(sh.body,'p',people[now.who].name+'（'+annals().life(arch,now.who).job+'）：'+x.trays.map((r,j)=>'「'+r.clues[now.wish[j]]+'」').join(''),'say')
    x.trays.forEach((r,j)=>{const row=sh.row();sh.el(row,'span',r.title);r.options.forEach((n,q)=>sh.button(row,n,()=>{st.pick[j]=q;sh.draw()},{on:st.pick[j]===q}))})
    const row=sh.row()
    sh.button(row,'交給客人',()=>{st.right=st.pick.filter((v,j)=>v===now.wish[j]).length;const before=arch.home.coins;go(sh,()=>{st.last=now;sh.draw();if(st.right===3)chime();return '收到 '+(arch.home.coins-before)+' 貝幣。'},'serve',k,st.pick)},{cls:'main',off:st.pick.includes(-1)})
    train(row);sh.el(row,'span','今天還有 '+now.left+' 位客人　評價 '+'★'.repeat(rank(d.shops[k]))+'☆'.repeat(5-rank(d.shops[k])))
   }})
  }
- return {people,districts,shops,goods,start,valid,act,open,visit,shop,crowd,wander,mood,draw,stall,board,product,customer,demand,rate,sold,have,ready,known,task,partner,bond,next,tie,centres,look,hearts,reward,pool}
+ return {busy,chore,people,districts,shops,goods,start,valid,act,open,visit,shop,crowd,wander,mood,draw,stall,board,product,customer,demand,rate,sold,have,ready,known,task,partner,bond,next,tie,centres,look,hearts,reward,pool}
 })()
 if(typeof module!=='undefined')module.exports=Townsfolk
 
@@ -7264,7 +7304,7 @@ const Album=(()=>{
   const row=sh.row();sh.button(row,'存成圖片',()=>{const a=document.createElement('a');a.href=view.toDataURL('image/png');a.download='回聲村年報-第'+year+'年.png';a.click();sh.note('圖片只存在這台裝置上。')},{cls:'main'})
   sh.el(row,'span','數字都從目前的存檔算出來。一年是 112 天。')
  }
- const t2=i=>Townsfolk.people[i].name+'（'+Townsfolk.people[i].job+'）'
+ const t2=i=>Townsfolk.people[i].name+'（'+Annals.life(arch,i).job+'）'
  return {list,start,valid,act,got,fresh,label,shelves,badge,open}
 })()
 if(typeof module!=='undefined')module.exports=Album
@@ -7423,7 +7463,7 @@ const Stroll=(()=>{
    draw(performance.now(),true)
    const e=document.createElement('canvas'),g=e.getContext('2d')
    e.width=view.width*3;e.height=view.height*3;g.imageSmoothingEnabled=false;g.drawImage(view,0,0,e.width,e.height)
-   Motion.border(g,e.width,e.height,1,3,spec.name+' · 第 '+s.day+' 天');Motion.iris();Sound.work('shutter')
+   Motion.border(g,e.width,e.height,1,3,spec.name+' · 第 '+s.day+' 天');Motion.iris();Sound.work('shutter');if(Snaps.keep(e,spec.name))api.note('照片也收進相簿了。')
    e.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=spec.name+'-第'+s.day+'天.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)})
   }
   at('.exit').textContent=spec.exit??'離開';at('.exit').onclick=exit;at('.snap').onclick=snap;act.onclick=press
@@ -8136,6 +8176,7 @@ const Hearth=(()=>{
   const st=15*16;box(st-1,16,34,50,ink);for(let j=0;j<7;j++){box(st,58-j*6,32,6,j%2?'#c98a55':'#d99a5e');box(st,58-j*6,32,1,'#ffe0a8')}box(st,16,32,8,'#4a3440')
   const hx=28*16+8,hy=13*16+8;box(hx-11,hy-9,23,19,ink);box(hx-10,hy-8,21,17,d.cellar?'#3a3048':'#b1703d');if(d.cellar)for(let j=0;j<4;j++)box(hx-8,hy-6+j*4,17,2,'#c98a55');else{for(let j=0;j<4;j++)box(hx-10,hy-4+j*5,21,1,'#8a5030');box(hx-2,hy+3,5,3,'#ffd35d')}
   box(15*16+4,15*16+6,40,10,'#7fa27a');box(15*16+6,15*16+8,36,6,'#9fc08f');box(15*16+4,16*16+2,40,14,'#6d3f2c');box(15*16+6,16*16+3,36,12,'#c1614f')
+  Snaps.frame(0,36,24);Snaps.frame(1,122,24);Snaps.frame(2,53*16+6,24)
   if(d.shared>=3){box(13*16+4,20,20,16,ink);box(13*16+5,21,18,14,'#ffe8b0');for(const j of [0,8]){oval(13*16+10+j,28,3,3,'#ffcc93');box(13*16+7+j,30,7,5,j?'#2c6d78':'#e2495f')}}
   if(d.shared>=56)for(let j=0;j<12;j++){box(17*16+3,30+j*8,6+j%3*2,1,'#a8693c');box(17*16+11,29+j*8,2,1,'#e2795a')}
   // Upper floor: a terrace under the sky and the bedroom.
@@ -8221,7 +8262,7 @@ const Hearth=(()=>{
    walk:(x,y)=>walk(x,y),foot:(x,y)=>where(x,y)===2?'stairs':'bridge',
    // The camera keeps to the floor the traveller is on, with a little room for the buttons.
    frame(){const at=Stroll.live?.p??{x:16,y:14},[a,b,u,v]=floors[Math.max(0,where(Math.round(at.x),Math.round(at.y)))].at;return [a*16-24,b*16-40,(u-a+1)*16+48,(v-b+1)*16+72]},
-   stamp:()=>[s.day,period,d().cellar,d().shared,d().shroom,arch.home.expanded,arch.home.active,JSON.stringify(arch.home.layouts[arch.home.active]),arch.deep.relics].join(),
+   stamp:()=>[s.day,period,d().cellar,d().shared,d().shroom,arch.home.expanded,arch.home.active,JSON.stringify(arch.home.layouts[arch.home.active]),arch.deep.relics,Snaps.stamp()].join(),
    floor(){furniture(arch,d(),0,period,season())},
    back(ox,oy,t,w,h){box(0,0,w,h,'#1a1626')},
    under(ox,oy,t){
@@ -8251,6 +8292,7 @@ const Hearth=(()=>{
    stops(){
     const list=[{name:'大門',verb:'走出',x:16,y:15,up:10,fn:api=>api.close()},{name:'上樓的樓梯',verb:'走',x:15,y:4,up:52,wide:2,fn:api=>move(api,[46,12],'二樓')},
      {name:'爐灶',verb:'用',x:23,y:5,up:50,far:7,fn:api=>go(api,()=>Homestead.open(1))},{name:'餐桌',verb:'坐到',x:24,y:11,up:44,wide:2.4,far:7,fn:eat},
+     {name:'照片牆',verb:'看看',x:8,y:4,up:40,far:6,fn:api=>go(api,()=>Annals.open(4))},
      {name:'客廳布置',verb:'調整',x:room[0][0]+3,y:4,up:44,far:6,fn:api=>go(api,()=>Home.open())},
      {name:d().cellar?'地下室':'地板的活門',verb:d().cellar?'走下':'拉開',x:28,y:13,up:20,far:7,fn:api=>d().cellar?move(api,[35,31],'地下室'):api.say('地板的活門','底下是空的，聞得到涼涼的土味。請阿湊來挖開，要 '+costs.cellar+' 貝幣。',[['挖地下室',()=>{const wrong=Sheet.save(()=>act(arch,s,'dig'));if(wrong)return api.note(arch.home.coins<costs.cellar?'貝幣還不夠。':wrong);chime([262,330,392,523]);api.redraw();api.note('敲敲打打一個下午，家裡多了一層。')}]],'先蓋上')},
      {name:'下樓的樓梯',verb:'走',x:46,y:13,up:26,wide:2,fn:api=>move(api,[15,5],'一樓')},{name:'床鋪',verb:'躺上',x:51,y:7,up:44,wide:2,far:7,fn:api=>api.say('床鋪','睡一晚補滿體力，田裡的作物也會長大。',[['睡到明天',()=>{if(!commit('sleep'))return api.note('現在還睡不著。');fresh();api.redraw();api.put(51,9);api.note('早安，第 '+s.day+' 天。')}]],'再一下')},
@@ -8280,6 +8322,470 @@ const Hearth=(()=>{
  return {floors,keeps,coats,costs,start,valid,act,guest,help,married,jubilee,plan,doors,where,open,pony,shed,stable}
 })()
 if(typeof module!=='undefined')module.exports=Hearth
+
+</script><script>
+'use strict'
+// What the years leave behind: a yearly gathering that shapes the next year, neighbours who move and change trades,
+// a hamlet that grows one family at a time, and the chronicle of it all.
+const Annals=(()=>{
+ const node=typeof module!=='undefined',num=(n,m)=>Number.isSafeInteger(n)&&n>=0&&n<=m,sum=v=>v.reduce((a,b)=>a+b,0)
+ const hash=(...v)=>{let n=2166136261;for(const x of v)n=Math.imul(n^(x+211),16777619);n^=n>>>13;n=Math.imul(n,1274126177);return (n^n>>>16)>>>0}
+ const folk=()=>node?require('./people.js'):People
+ const long=112,span=6,yearOf=day=>Math.floor((day-1)/long)+1,turnOf=day=>Math.floor((day-1)/span)
+ const bits=n=>{let k=0;for(;n;n&=n-1)k++;return k}
+
+ // ---- The five prizes. value reads a counter that only ever grows, scale is what a busy year adds to it.
+ const prizes=[
+  ['田園獎','播種、收成、釀造和照顧作物',500,a=>a.home.xp[0],[20,30,65],'豐收年','作物和花果的賣價多 10%'],
+  ['漁獵獎','出海釣魚、潛水和帶回漁獲',450,a=>a.home.xp[1]+a.deep.shots.filter(Boolean).length*8,[53,50,14],'漁汛年','每天多下一竿，魚獲賣價多 5%'],
+  ['廚藝獎','料理、烘焙和小舖手藝',300,a=>a.home.xp[3]+a.homestead.meals.length*4+sum(a.counter.made)*3,[70,91,73],'美食年','動物產品的賣價多 15%'],
+  ['待人獎','聊天、送禮、完成委託和一起吃飯',150,a=>sum(a.townsfolk.heart)+sum(a.townsfolk.done)*4+a.hearth.shared,[76,75,5],'團圓年','每次和居民聊天，好感多 1'],
+  ['探險獎','登島、遠航、潛水和找回遺物',400,a=>a.home.xp[4]+sum(a.shores.found.map(bits))*12+a.deep.dives*6+sum(a.deep.relics.map(bits))*15,[97,56,40],'遠航年','遠航帶回的貝幣多兩成']
+ ]
+ const purse=[0,150,80,40]
+ const count=a=>prizes.map(p=>p[3](a))
+ const points=(gain,scale)=>Math.round(100*(1-Math.exp(-Math.max(0,gain)/scale)))
+ const rivals=(year,c)=>prizes[c][4].map((who,k)=>[who,44+hash(year,c,k)%47])
+ const place=(year,c,mine)=>1+rivals(year,c).filter(([,n])=>n>mine).length
+ // Last year's gathering chose what this year is known for.
+ const theme=(a,day)=>{const r=a.annals?.past.at(-1);return r&&r[0]===yearOf(day)-1?r[6]:-1}
+ const blessed=(a,day,k)=>theme(a,day)===k
+
+ // ---- Neighbours change. Shop keepers may move house but never leave their counter.
+ const trades='花店夥計 茶師 信差 船廚 果醬師傅 花藝學徒 燈籠匠 地圖繪製員 鐘錶匠 帆布裁縫 養菇人 樂師 潛水嚮導 說書人 馬夫 蜂蜜採集人 糕點師 望潮員 木屐匠 植物畫家'.split(' ')
+ const keepers=[67,6,5,8,19,91,62,68,9,57]
+ const moving=['我在{old}住得很好，只是最近一直夢見{new}的窗。','{new}有間空屋，早上曬得到太陽。我想搬去看看。','我想離工作近一點。{new}走路就能到。','隔壁的公雞每天四點叫我起床。{new}安靜一點。']
+ const switching=['我{old}做了很多年。最近總想著，如果當{new}會怎麼樣？','昨天幫忙當了一下午的{new}，回家路上一直在笑。','小時候我說過長大要當{new}。現在還來得及嗎？','{old}的工作有人接手了，我想從頭學當{new}。']
+ const life=(a,i)=>{const p=folk().list[i],r=a?.annals?.lives.find(e=>e[0]===i);return {...p,job:r&&r[1]>=0?trades[r[1]]:p.job,home:r&&r[2]>=0?r[2]:p.home,trade:r?r[1]:-1}}
+ function wish(a,turn){
+  const i=hash(turn,11)%100,now=life(a,i),kind=keepers.includes(i)?0:hash(turn,12)%2
+  let to=hash(turn,13)%(kind?trades.length:20)
+  if(kind?to===now.trade:to===now.home)to=(to+1)%(kind?trades.length:20)
+  const old=kind?now.job:folk().districts[now.home],name=kind?trades[to]:folk().districts[to]
+  return {i,kind,to,old,name,text:(kind?switching:moving)[hash(turn,14)%4].replace('{old}',old).replaceAll('{new}',name)}
+ }
+ const mind=(a,turn)=>a.annals.said[0]===turn&&a.annals.said[1]?a.annals.said[1]===1:hash(turn,15)%5<2
+
+ // ---- The hamlet: twelve lots, twelve families, each with three things to tell.
+ const lots=Array.from({length:12},(_,k)=>[137+k%4*6,96+Math.floor(k/4)*6])
+ const families=[
+  ['梧桐','木偶師','霧笛礁',['我們一家四口，外加十一個木偶。船長說木偶不用買票。','孩子今天跟隔壁換了一顆蛋。用一個木偶換的，我覺得很划算。','第一場戲演完了。最後一排坐著一隻貓，從頭看到尾。']],
+  ['阿嬌姨','豆腐師傅','松脂島',['那邊的水太硬，做不出嫩豆腐。這裡的溪水一喝就知道可以。','石磨昨天才到，搬的人比磨還喘。','早上五點，整條巷子都有豆香。你聞到了嗎？']],
+  ['阿洄','修鐘人','沉鐘城',['我那座城的鐘都在水裡。想聽聽看會響的鐘。','我把廣場的鐘撥準了三分鐘，全鎮的人都遲到了。','我決定讓它慢三分鐘。這裡的時間本來就比較慢。']],
+  ['白露','織毯人','極光臺',['我從下雪的地方來。第一次看到這麼多種綠色。','我把這裡的麥田織進去了，紅色那一點是你家屋頂。','毯子賣掉了，買的人說要鋪在新生兒的床邊。']],
+  ['石頭','採石工','白鹽港',['我話不多。我太太會補充。','院子圍好了。每一塊石頭都認識旁邊那塊。','有人說我變愛講話了。是嗎？']],
+  ['蘋果','果農','風箏丘',['風太大，蘋果都長歪了。聽說這裡的風講道理。','種下去了，三棵。隔壁說要五年。我說我不趕時間。','今年結了一顆。一顆！切成十二片，一家一片。']],
+  ['阿默','點字書匠','無名驛',['我看不見，不過這裡的路很好認。麵包店、磨坊、海，順序是這樣。','我做了一本港口的書。用摸的，浪是一排小點。','孩子們排隊來摸那本書，然後閉著眼睛走回家。']],
+  ['南星','草藥師','月鯨海',['行李裡一半是種子，一半是忘了帶什麼的清單。','有人咳嗽的時候會先想到我了，這大概就叫住下來。','我把藥草園的門拆了。反正大家都從籬笆那邊進來。']],
+  ['丁丁','氣球匠','紅帆埠',['我爸說不准帶氣球上船，所以我帶了一百個還沒吹的。','昨天飛走一個紅的。守塔的說，它繞了燈塔兩圈才走。','今天有人把紅氣球還給我。他說是從麥田撿到的。']],
+  ['琥珀婆','說夢人','琥珀林',['你昨晚夢到海，對吧？不用告訴我，看鞋子就知道。','這條巷子的人最近都做一樣的夢，夢裡在排隊買麵包。','我好久沒做夢了。後來想想，可能是白天就夠了。']],
+  ['帆帆','船模師','珊瑚灣',['我做船，但我會暈船。所以我做小的。','把你的船也做了一艘，連刮痕都有。','有個孩子問我，小船要開去哪裡。我說，先到窗台。']],
+  ['冬至','湯圓師傅','極光臺',['一年只有一天大家會想到我，我想搬到一個每天都可以的地方。','今天賣完了。不是冬天也賣完了。','我改名字了，不過招牌太貴，還是叫冬至。']]
+ ].map(([name,job,from,lines])=>({name,job,from,lines}))
+ const told=[0,5,14],thanks=[10,20,40]
+ const room=(a,s)=>Math.min(12,2+Math.floor(s.day/21)+s.built.filter(Boolean).length+Math.floor(sum(a.townsfolk.heart)/80)+Math.min(3,a.annals.past.length))
+ const waiting=(a,s)=>{const d=a.annals,n=d.folks.length;return n<room(a,s)&&(!n||s.day>=d.folks[n-1][1]+4)?n:-1}
+ const chapter=(d,k,day)=>{const r=d.folks[k];return r&&r[2]<3&&day>=r[1]+told[r[2]]}
+ const people=a=>100+a.annals.folks.length
+
+ const start=()=>({year:0,base:[0,0,0,0,0],past:[],turn:0,said:[0,0],lives:[],folks:[],log:[]})
+ const keys=Object.keys(start())
+ const rows=(v,max,fn)=>Array.isArray(v)&&v.length<=max&&Array.from(v).every((r,k)=>Array.isArray(r)&&fn(r,k)&&Array.from(r).every(Number.isSafeInteger))
+ function valid(d,day=1e9){
+  if(!d||typeof d!=='object'||Object.keys(d).length!==keys.length||!keys.every(k=>Object.hasOwn(d,k)))return false
+  return num(d.year,yearOf(day))&&Array.isArray(d.base)&&d.base.length===5&&Array.from(d.base).every(n=>num(n,1e12))&&num(d.turn,turnOf(day))
+   &&rows(d.past,30,(r,k)=>r.length===7&&num(r[0],yearOf(day))&&r[0]>0&&(!k||d.past[k-1][0]<r[0])&&r.slice(1,6).every(n=>num(n,4)&&n)&&r[6]>=-1&&r[6]<5)
+   &&Array.isArray(d.said)&&d.said.length===2&&num(d.said[0],turnOf(day))&&num(d.said[1],2)
+   &&rows(d.lives,100,r=>r.length===3&&num(r[0],99)&&r[1]>=-1&&r[1]<trades.length&&r[2]>=-1&&r[2]<20&&!(keepers.includes(r[0])&&r[1]>=0))&&new Set(d.lives.map(r=>r[0])).size===d.lives.length
+   &&rows(d.folks,12,(r,k)=>r.length===3&&num(r[0],11)&&num(r[1],day)&&r[1]>0&&num(r[2],3)&&(!k||d.folks[k-1][1]<=r[1]))&&new Set(d.folks.map(r=>r[0])).size===d.folks.length
+   &&rows(d.log,80,(r,k)=>r.length===4&&num(r[0],day)&&r[0]>0&&num(r[1],3)&&num(r[2],1e6)&&num(r[3],1e6)&&(!k||d.log[k-1][0]<=r[0]))
+ }
+ function note(d,...row){d.log.push(row);if(d.log.length>80)d.log.shift()}
+ // Every morning: who made up their mind, and whether a year has just ended.
+ function wake(a,s){
+  const d=structuredClone(a.annals),home=structuredClone(a.home),day=s.day
+  // An older save starts counting today. A new one counts from its very first day.
+  if(!d.year){d.year=yearOf(day);if(day>2)d.base=count(a);d.turn=turnOf(day)}
+  if(turnOf(day)>d.turn){
+   const w=wish(a,d.turn)
+   if(mind(a,d.turn)){
+    const r=d.lives.find(e=>e[0]===w.i)??[w.i,-1,-1];if(!d.lives.includes(r))d.lives.push(r)
+    r[w.kind?1:2]=w.to;note(d,day,w.kind,w.i,w.to)
+   }
+   d.turn=turnOf(day)
+  }
+  if(yearOf(day)>d.year){
+   const now=count(a),places=prizes.map((p,c)=>place(yearOf(day)-1,c,points(now[c]-d.base[c],p[2])))
+   d.past.push([yearOf(day)-1,...places,-1]);if(d.past.length>30)d.past.shift()
+   home.coins=Math.min(1e12,home.coins+sum(places.map(n=>purse[n]??0)));note(d,day,3,yearOf(day)-1,places.filter(n=>n===1).length)
+   d.year=yearOf(day);d.base=now
+  }
+  if(!valid(d,day))return false
+  a.annals=d;a.home=home
+  return true
+ }
+ function act(a,s,op,i=0){
+  const d=structuredClone(a.annals),day=s.day;let coins=0,town=null
+  if(!valid(d,day))return false
+  if(op==='theme'){const r=d.past.at(-1);if(!num(i,4)||!r||r[0]!==yearOf(day)-1||r[6]>=0)return false;r[6]=i}
+  else if(op==='advise'){
+   if(i!==1&&i!==2||d.said[0]===turnOf(day)&&d.said[1])return false
+   d.said=[turnOf(day),i];town=structuredClone(a.townsfolk);const w=wish(a,turnOf(day));town.heart[w.i]=Math.min(20,town.heart[w.i]+1)
+  }else if(op==='welcome'){
+   const k=waiting(a,s);if(k<0||!num(i,11)||d.folks.some(r=>r[0]===i))return false
+   d.folks.push([i,day,0]);note(d,day,2,k,i)
+  }else if(op==='hear'){if(!chapter(d,i,day))return false;coins=thanks[d.folks[i][2]];d.folks[i][2]++}
+  else return false
+  if(!valid(d,day)||a.home.coins+coins>1e12)return false
+  a.annals=d;a.home.coins+=coins;if(town)a.townsfolk=town
+  return true
+ }
+
+ // ---- Pictures.
+ const roofs=[['#ffa270','#e95146','#b9373f'],['#8fd0dc','#3f86a5','#2c6d78'],['#b8dc8a','#6a9f4a','#4a7a3a'],['#f4c8dc','#c8769a','#a2567c'],['#ffd98a','#d99a35','#a8742f'],['#c8b8f0','#8a6ad0','#6a4cab']]
+ const look=k=>{const h=n=>hash(k,n,53);return [h(1)%9,h(2)%16,h(3)%8,h(4)%16,[8,3,4,14][h(5)%4],h(6)%6,h(7)%10,h(8)%6,h(9)%5,h(10)%16,h(11)%16,h(12)%6,h(13)%16,h(14)%6,h(15)%16]}
+ const looks=families.map((_,k)=>look(k))
+ const draw=(k,x,y,step=0,time=0,dx=0,dy=1,pose=null)=>Wardrobe.figure(x,y,looks[k],step,time,dx,dy,pose)
+ function sketch(k,x,y,t=0,snow=false){
+  cottage(x,y,roofs[hash(k,3)%6])
+  if(snow)for(let j=0;j<7;j++)box(x-19-j,y-48+j,39+j*2,1,'#f6fbff')
+  for(let j=0;j<3;j++){const p=(t*.35+j/3)%1;c.globalAlpha=(1-p)*.6;oval(x+17+Math.round(sin(t+j)*2),y-54-p*16,2+p*3,2+p*2,'#ffffff');c.globalAlpha=1}
+  // Each family puts something of its own next to the door.
+  const u=x+(k%2?-31:32)
+  switch(k){
+   case 0:box(u-6,y-15,13,15,ink);box(u-5,y-14,11,13,'#a4452c');box(u-3,y-10,7,7,'#fffaf0');oval(u,y-7,2,2,'#e2795a');break
+   case 1:oval(u,y-3,8,4,ink);oval(u,y-4,7,3,'#c8c8d4');oval(u,y-8,6,3,ink);oval(u,y-9,5,2,'#e0e0ea');break
+   case 2:box(u-1,y-16,3,16,wood);oval(u,y-18,6,6,ink);oval(u,y-18,5,5,'#fffaf0');line(u,y-18,u+Math.round(sin(t)*3),y-18-Math.round(cos(t)*3),ink);break
+   case 3:for(const j of [-8,8])box(u+j,y-18,2,18,wood);box(u-8,y-18,18,2,wood);box(u-6,y-16,14,13,'#c1512f');for(let j=0;j<3;j++)box(u-6,y-14+j*4,14,1,'#ffd98a');break
+   case 4:for(const [a,b,r] of [[-6,0,5],[4,0,6],[-1,-6,5]]){oval(u+a,y+b-3,r,r-1,ink);oval(u+a,y+b-4,r-1,r-2,'#a8a0b4')}break
+   case 5:box(u-1,y-12,3,12,wood);oval(u,y-17,9,8,ink);oval(u,y-18,8,7,'#6fb05a');for(const [a,b] of [[-4,-18],[3,-21],[2,-14]])oval(u+a,y+b,1,1,'#e2495f');break
+   case 6:box(u-8,y-10,17,10,ink);box(u-7,y-9,15,8,'#e8d8b0');for(let j=0;j<8;j++)box(u-5+j%4*4,y-7+(j>>2)*3,1,1,wood);break
+   case 7:for(let j=-2;j<3;j++){box(u+j*4,y-9+j%2*2,1,9,'#4f8a4e');oval(u+j*4,y-10+j%2*2,2,2,['#8a6ad0','#ffd35d','#e2798f'][(j+2)%3])}break
+   case 8:for(let j=0;j<3;j++){const b=Math.round(sin(t*1.6+j*2)*2);line(u,y-2,u-6+j*6,y-20+b,'#fffaf0');oval(u-6+j*6,y-24+b,4,5,ink);oval(u-6+j*6,y-24+b,3,4,['#e2495f','#ffd35d','#3f86b5'][j])}break
+   case 9:box(u-1,y-14,3,14,wood);oval(u,y-17,6,6,ink);oval(u,y-17,5,5,'#ffb84a');oval(u,y-17,2,2,'#fff2c0');break
+   case 10:box(u-8,y-6,17,6,wood);for(let j=0;j<7;j++)box(u-6+j,y-9+j%7*.4,13-j*2,1,'#a5663c');box(u,y-19,1,10,ink);for(let j=0;j<7;j++)box(u+1,y-18+j,j,1,'#fffaf0');break
+   default:oval(u,y-4,9,5,ink);oval(u,y-5,8,4,'#e2795a');oval(u,y-7,6,2,'#fffaf0');for(const a of [-3,0,3])oval(u+a,y-7,1,1,'#f4b8c8')
+  }
+ }
+ function plot(x,y,t){
+  for(const [a,b] of [[-24,-26],[24,-26],[-24,0],[24,0]]){box(x+a-1,y+b-9,4,10,ink);box(x+a,y+b-8,2,8,'#c98a55')}
+  for(const b of [-32,-6])for(let j=0;j<48;j+=3)box(x-22+j,y+b+Math.round(sin(j/7.6)*1.5),2,1,'#fff0c8')
+  box(x-1,y-15,3,13,wood);box(x-12,y-25,25,12,ink);box(x-11,y-24,23,10,'#e8c48c');for(let j=0;j<3;j++)box(x-8,y-22+j*3,17-j*4,1,'#8a5030')
+ }
+ // Lanes and little gardens under the houses.
+ function lanes(ox,oy){
+  const season=Letters.season(),T=16
+  for(const v of [97,103,109]){const a=130*T-ox-8,b=v*T-oy-8;box(a,b,28*T,2*T,'#c99a5e');box(a,b+1,28*T,2*T-2,'#e8cf9c');for(let j=0;j<70;j++)box(a+(j*53)%446,b+3+j*17%25,3,1,j%2?'#d4b57c':'#f6e4bc')}
+  const x=132*T-ox-8,y=97*T-oy-8;box(x,y,2*T,13*T,'#e8cf9c');for(let j=0;j<24;j++)box(x+(j*11)%28,y+j*37%204,3,1,'#d4b57c')
+  for(const [u,v] of lots)for(let j=0;j<6;j++){const a=u*T-ox-34+j*13,b=v*T-oy-36+j%2*3;box(a,b,1,4,'#4f8a4e');oval(a,b,1,1,[['#ffb0c8','#ffd35d'],['#ffffff','#e2795a'],['#e2795a','#ffd35d'],['#ffffff','#cfe8f8']][season][j%2])}
+ }
+ function gate(x,y,time){
+  shadow(x,y,18);for(const j of [-16,14]){box(x+j-1,y-44,5,45,ink);box(x+j,y-43,3,43,'#a5663c')}box(x-22,y-48,45,14,ink);box(x-21,y-47,43,12,'#fffaf0');box(x-21,y-47,43,2,'#c1512f')
+  for(const j of [-12,0,12]){for(let i=0;i<4;i++)box(x+j-1-i,y-44+i,3+i*2,1,['#e95146','#3f86a5','#6a9f4a'][j/12+1]);box(x+j-3,y-40,7,4,'#f6b369');box(x+j,y-39,2,3,wood)}
+  for(let j=0;j<5;j++){const b=Math.round(sin(time*2+j)*1);box(x-18+j*9,y-34+b,5,5,['#e2495f','#ffd35d','#6fb05a','#3f86b5','#e2798f'][j]);box(x-17+j*9,y-29+b,3,1,ink)}
+ }
+ function house(k,x,y,time){const d=arch.annals,n=d.folks.findIndex(r=>r[0]===k);n<0?plot(x,y,time):sketch(n,x,y,time,Letters.season()===3)}
+ // The stone in the square: one line for every year, a gold mark for every first place.
+ function stone(x,y,time){
+  const past=arch.annals.past;shadow(x,y,17);box(x-15,y-5,31,6,ink);box(x-14,y-4,29,4,'#8f8798')
+  box(x-12,y-38,25,34,ink);oval(x,y-38,12,7,ink);box(x-11,y-37,23,32,'#a8a0b4');oval(x,y-37,11,6,'#a8a0b4');box(x-11,y-37,3,32,'#c4bccf')
+  if(!past.length)for(let j=0;j<4;j++)box(x-6,y-32+j*6,13,1,'#7f7788')
+  past.slice(-6).forEach((r,j)=>{for(let i=0;i<5;i++)box(x-7+i*3,y-33+j*5,2,2,['#7f7788','#ffd35d','#e8f0f8','#d99a5e','#7f7788'][r[i+1]])})
+  if(past.some(r=>r.slice(1,6).includes(1))&&sin(time*2)>.6){box(x+7,y-40,1,5,'#ffffff');box(x+5,y-38,5,1,'#ffffff')}
+ }
+
+ // ---- Who stands where in the hamlet.
+ let cache='',seen=[]
+ function crowd(d,day,period,free){
+  const key=[day,period,d.folks.length].join();if(key===cache)return seen
+  cache=key;seen=[];const used=new Set()
+  d.folks.forEach(([lot],k)=>{
+   const [a,b]=lots[lot];let at=[a,b+1]
+   for(let j=0;j<40;j++){const u=a+hash(k,day,period,j)%7-3,v=b+1+hash(k,day,j,period)%2;if(free(u,v)&&!used.has(u+','+v)){at=[u,v];break}}
+   used.add(at.join());const [x,y]=at
+   seen.push({i:100+k,name:families[k].name,job:families[k].job,x,y,at:{x,y,dx:0,dy:1,path:[],lift:0,to:[x,y],wait:hash(k,8)%40/10}})
+  })
+  return seen
+ }
+ const mood=k=>chapter(arch.annals,k,s.day)?'bang':['note','sun','heart'][k%3]
+ function visit(k){
+  const p=families[k];if(!p||!arch.annals.folks[k])return
+  return Sheet.open({id:'settler',title:p.name+'　'+p.job,tabs:[],paint(sh){
+   const d=arch.annals,r=d.folks[k],view=sh.canvas(sh.row('hero'),200,80,()=>{},p.name+'的家')
+   const paint=()=>Sheet.ink(view,()=>{const t=Motion.calm()?0:performance.now()/1000;box(0,0,200,80,['#cfeef4','#bfe6f4','#ffe2b8','#d8e8f4'][Letters.season()]);box(0,56,200,24,['#a8d88a','#8fd07a','#e8c078','#eef6fa'][Letters.season()]);sketch(k,64,70,t,Letters.season()===3);draw(k,128,74,0,t);Wardrobe.figure(152,75,Wardrobe.current(),0,t,-1,0)})
+   paint();sh.every(110,paint)
+   sh.el(sh.body,'p','從'+p.from+'搬來，住進新村第 '+(s.day-r[1]+1)+' 天。')
+   for(let j=0;j<r[2];j++)sh.el(sh.body,'p','「'+p.lines[j]+'」',j===r[2]-1?'say':'')
+   const row=sh.row()
+   if(chapter(d,k,s.day))sh.button(row,r[2]?'聽聽近況':'歡迎搬來',()=>sh.act(()=>act(arch,s,'hear',k),'他們硬塞給你一點心意，貝幣 +'+thanks[r[2]]+'。'),{cls:'main'})
+   else sh.el(row,'span',r[2]<3?'再過 '+(r[1]+told[r[2]]-s.day)+' 天，會有新的事想告訴你。':'這家人已經是老鄰居了。')
+  }})
+ }
+
+ // ---- The book itself.
+ const go=(sh,text,...args)=>sh.act(()=>act(arch,s,...args),text)
+ const named=i=>folk().list[i].name
+ const open=(tab=0)=>Sheet.open({id:'annals',title:'回聲鎮志',tabs:['年度盛會','新村','近況','鎮史','相簿'],tab,paint:sh=>[gathering,hamlet,news,history,Snaps.sheet][sh.tab](sh)})
+ const medal=n=>['','金','銀','銅','入圍'][n]
+ function gathering(sh){
+  const d=arch.annals,last=d.past.at(-1),year=yearOf(s.day),left=year*long-s.day+1,now=count(arch)
+  const view=sh.canvas(sh.row('hero'),240,96,()=>{},'年度盛會的舞台')
+  const paint=()=>Sheet.ink(view,()=>{
+   const t=Motion.calm()?0:performance.now()/1000;box(0,0,240,96,'#2c3560');for(let j=0;j<30;j++)box(j*37%240,j*17%44,1,1,j%3?'#fff7c8':'#8fb4e8');box(0,70,240,26,'#a5663c');box(0,69,240,2,'#ffd98a');for(let j=0;j<16;j++)box(j*16,71,1,25,'#8a5030')
+   for(const x of [0,214]){box(x,0,26,72,'#8a2f3a');for(let j=0;j<4;j++)box(x+2+j*7,0,3,72,'#b9434f')}for(let j=0;j<20;j++)oval(6+j*12,6+Math.round(Math.abs(sin(j*.7))*5),2,2,(Math.floor(t*3)+j)%4?['#ffd35d','#ff9ab8','#9fdcea'][j%3]:'#ffffff')
+   prizes.forEach((p,c2)=>{const x=46+c2*37,n=last?.[c2+1]??0,who=n===1?-1:last?rivals(last[0],c2).sort((a,b)=>b[1]-a[1])[0][0]:-2;box(x-13,68,27,16,ink);box(x-12,69,25,14,['#6a5f74','#ffd35d','#d8e0e8','#d99a5e','#8f8798'][n]);if(who===-1)Wardrobe.figure(x,68,Wardrobe.current(),0,t,0,1,{name:'joy',t:(t*.5)%1});else if(who>=0)Townsfolk.draw(who,x,68,0,t+c2);c.save();c.translate(x-11,69);c.scale(.46,.4);crest(c2);c.restore()})
+  })
+  paint();sh.every(120,paint)
+  if(last){
+   sh.el(sh.body,'h3','第 '+last[0]+' 年的結果')
+   sh.el(sh.body,'p',prizes.map((p,c2)=>p[0]+'　'+(last[c2+1]===1?'你拿到金牌':'金牌 '+named(rivals(last[0],c2).sort((a,b)=>b[1]-a[1])[0][0])+'，你'+(last[c2+1]<4?'拿到'+medal(last[c2+1])+'牌':'入圍'))).join('\n')).style.whiteSpace='pre-line'
+   if(last[0]===year-1&&last[6]<0){
+    sh.el(sh.body,'h3','今年要過成什麼樣的一年？');sh.el(sh.body,'p','全鎮把決定交給你。選定之後，效果會持續到今年最後一天。')
+    const grid=sh.row('cards');prizes.forEach((p,k)=>{const e=sh.card(grid,p[5],p[6],()=>crest(k),48,36);sh.button(e,'就這樣過',()=>go(sh,'鐘敲了三下，'+p[5]+'開始了。','theme',k),{cls:'main'})})
+   }
+  }else sh.el(sh.body,'p','每年最後一天，全鎮會在廣場頒五個獎。你和鄰居比的是這一年做了多少。')
+  const at=theme(arch,s.day);if(at>=0){const r=sh.row('line');sh.el(r,'b','今年是'+prizes[at][5]);sh.el(r,'span',prizes[at][6])}
+  sh.el(sh.body,'h3','第 '+year+' 年進行中，還有 '+left+' 天')
+  prizes.forEach((p,c2)=>{const n=points(now[c2]-(d.year?d.base[c2]:now[c2]),p[2]),r=sh.row('line'),b=sh.el(r,'b',p[0]);b.style.minWidth='5em';const bar=sh.el(r,'div','','bar');bar.style.flex='1';sh.el(bar,'i').style.width=n+'%';sh.el(r,'span',n+' 分');sh.el(r,'small',p[1])})
+  sh.el(sh.body,'p','金牌 '+purse[1]+' 貝幣、銀牌 '+purse[2]+'、銅牌 '+purse[3]+'。分數只算今年新增的部分，廣場的石碑會刻下每一年。')
+ }
+ function crest(k){box(0,0,48,36,['#f4e2a0','#bfe6f4','#ffdcc0','#ffd4dc','#cfd8f4'][k]);if(k===0)for(let j=0;j<5;j++){box(10+j*7,14,1,18,'#8a7a30');oval(10+j*7,11,2,5,'#e8b83a')}else if(k===1)Seafaring.swim(24,19,8,1,0);else if(k===2){oval(24,24,14,6,ink);oval(24,23,13,5,'#fffaf0');oval(24,20,8,5,'#e2795a')}else if(k===3){for(const x of [16,32]){oval(x,14,5,5,'#e2495f');oval(x,24,7,6,'#e2495f')}oval(24,18,4,4,'#ffd35d')}else{box(10,24,28,6,ink);box(12,25,24,4,'#a5663c');box(23,6,2,18,ink);for(let j=0;j<14;j++)box(26,8+j,j*.8,1,'#fffaf0')}}
+ function hamlet(sh){
+  const d=arch.annals,k=waiting(arch,s),view=sh.canvas(sh.row('hero'),280,120,()=>{},'新村的樣子')
+  const paint=()=>Sheet.ink(view,()=>{const t=Motion.calm()?0:performance.now()/1000,snow=Letters.season()===3;box(0,0,280,120,['#a8d88a','#8fd07a','#e8c078','#eef6fa'][Letters.season()]);c.save();c.scale(.66,.66);for(const y of [58,116,174]){box(0,y,430,9,'#e8cf9c')}lots.forEach((_,j)=>{const x=54+j%4*105,y=56+Math.floor(j/4)*58,n=d.folks.findIndex(r=>r[0]===j);if(n<0)plot(x,y,t);else{sketch(n,x,y,t,snow);draw(n,x-10+n%3*8,y+8,0,t+n)}if(k>=0&&n<0){c.fillStyle='#fffaf0';box(x-7,y-48+Math.round(sin(t*3+j)*2),15,13,ink);c.fillStyle='#ffd35d';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText(j+1,x,y-38+Math.round(sin(t*3+j)*2))}});c.restore()})
+  paint();sh.every(120,paint)
+  sh.el(sh.body,'p','回聲鎮現在有 '+people(arch)+' 個人。新村在北邊大路旁，住了 '+d.folks.length+' / 12 戶。每三戶人家會讓所有東西好賣 1%。')
+  if(k>=0){
+   const p=families[k];sh.el(sh.body,'h3',p.from+'來的'+p.name+'想搬來');sh.el(sh.body,'p',p.job+'。「'+p.lines[0]+'」選一塊地，把木樁換成一間屋子。')
+   const row=sh.row();lots.forEach((_,j)=>{if(!d.folks.some(r=>r[0]===j))sh.button(row,'第 '+(j+1)+' 塊地',()=>go(sh,'敲敲打打一整天，'+p.name+'一家住進來了。','welcome',j))})
+  }else if(d.folks.length<12){const n=d.folks.length,wait=n?d.folks[n-1][1]+4-s.day:0;sh.el(sh.body,'p',wait>0?'下一艘載著行李的船，'+wait+' 天後才會到。':'現在的房間都住滿了。多和居民往來、蓋好鎮上的建設，或等日子過得更久，就會有人想搬來。')}
+  const grid=sh.row('cards wide');d.folks.forEach(([lot,day],j)=>{const p=families[j],e=sh.card(grid,p.name+' · '+p.job,'從'+p.from+'來\n第 '+day+' 天住進第 '+(lot+1)+' 塊地',()=>{box(0,0,96,60,'#cfeef4');box(0,46,96,14,'#a8d88a');c.save();c.translate(34,54);c.scale(.8,.8);sketch(j,0,0);c.restore();draw(j,74,56)},96,60);if(chapter(d,j,s.day))e.classList.add('gold');sh.button(e,chapter(d,j,s.day)?'有話想說':'看看他們',()=>{sh.close();visit(j)})})
+  sh.button(sh.row(),'走去新村',()=>{sh.close();Harbor.open();Harbor.goTo('hamlet')},{cls:'main'})
+ }
+ function news(sh){
+  const d=arch.annals,turn=turnOf(s.day),w=wish(arch,turn),said=d.said[0]===turn?d.said[1]:0,p=life(arch,w.i),left=(turn+1)*span-s.day+1
+  sh.el(sh.body,'h3',p.name+(w.kind?'想換工作':'想搬家'))
+  const hero=sh.row('hero');sh.canvas(hero,160,76,()=>{box(0,0,160,76,'#ffe8c8');box(0,58,160,18,'#d9a05a');Townsfolk.draw(w.i,34,68);Wardrobe.figure(64,69,Wardrobe.current(),0,0,-1,0);for(const [x,y,r] of [[60,20,2],[72,15,3]]){oval(x,y,r+1,r+1,ink);oval(x,y,r,r,'#fffaf0')}box(92,3,62,54,ink);box(93,4,60,52,'#fffaf0');c.save();if(w.kind){c.translate(123,54);c.scale(1.15,1.15);Townsfolk.draw(w.i,0,0,0,0,0,1,{name:'joy',t:.5},w.to)}else{c.translate(123,53);c.scale(.86,.86);cottage(0,0,roofs[w.to%6])}c.restore()},p.name)
+  const side=sh.el(hero,'div','','side');sh.el(side,'p','「'+w.text+'」','say')
+  if(said)sh.el(side,'p',said===1?'你說：「去試試看吧。」'+left+' 天後就會成真。':'你說：「再想一想。」這次先不變。')
+  else{sh.button(side,'去試試看吧',()=>go(sh,p.name+'握了握你的手。','advise',1),{cls:'main'});sh.button(side,'留下來也很好',()=>go(sh,p.name+'點點頭，看起來鬆了一口氣。','advise',2));sh.el(side,'p','還有 '+left+' 天。你不表示意見的話，'+p.name+'會自己決定。')}
+  if(d.lives.length)sh.el(sh.body,'h3','過得不一樣的人　'+d.lives.length)
+  const grid=sh.row('cards wide');for(const [i] of d.lives.slice().reverse()){const n=life(arch,i),was=folk().list[i],e=sh.card(grid,n.name+' · '+n.job,(n.job===was.job?'':'以前是'+was.job+'\n')+(n.home===was.home?'住在'+folk().districts[n.home]:'從'+folk().districts[was.home]+'搬到'+folk().districts[n.home]),()=>{box(0,0,96,48,'#dff0dc');box(0,38,96,10,'#a8d88a');Townsfolk.draw(i,48,45)},96,48);sh.button(e,'走過去',()=>{sh.close();Harbor.open();Harbor.goTo('folk'+i)})}
+ }
+ // The chronicle mixes what the town did with what the traveller did.
+ function lines(a){
+  const d=a.annals,out=d.log.map(([day,kind,i,v])=>[day,kind===3?'第 '+i+' 年的盛會落幕，你拿到 '+v+' 面金牌':kind===2?families[i].name+'一家從'+families[i].from+'搬進新村':kind?named(i)+'成為'+trades[v]:named(i)+'搬到'+folk().districts[v],kind])
+  if(a.kin.wedding)out.push([a.kin.wedding,'你和'+Kin.cast[a.kin.partner][0]+'結婚了',4])
+  a.album.days.forEach((day,k)=>{if(day)out.push([day,'收下徽章「'+Album.list[k][0]+'」',5])})
+  return out.map((r,k)=>[...r,k]).sort((p,q)=>q[0]-p[0]||q[3]-p[3])
+ }
+ function history(sh){
+  const all=lines(arch),pages=Math.max(1,Math.ceil(all.length/14)),at=Math.min(sh.state.page??0,pages-1)
+  sh.el(sh.body,'p',all.length?'一共記下 '+all.length+' 件事。':'第一頁還是空白的。住下來，日子會自己寫。')
+  const list=sh.el(sh.body,'ol','','chronicle');for(const [day,text,icon] of all.slice(at*14,at*14+14)){const e=sh.el(list,'li');sh.el(e,'i','遷職新獎囍章'[icon],'k'+icon);sh.el(e,'b','第 '+day+' 天');sh.el(e,'span',text)}
+  if(pages>1){const row=sh.row();sh.button(row,'較新',()=>{sh.state.page=at-1;sh.draw()},{off:!at});sh.el(row,'span',(at+1)+' / '+pages);sh.button(row,'較早',()=>{sh.state.page=at+1;sh.draw()},{off:at>=pages-1})}
+ }
+ return {prizes,purse,trades,keepers,families,lots,start,valid,wake,act,theme,blessed,rivals,points,place,count,wish,life,room,waiting,chapter,people,yearOf,turnOf,crowd,mood,visit,draw,house,lanes,gate,stone,open,lines}
+})()
+if(typeof module!=='undefined')module.exports=Annals
+
+</script><script>
+'use strict'
+// Ninety seconds on the pier against four neighbours. The three longest fish count.
+const Derby=(()=>{
+ const node=typeof module!=='undefined',num=(n,m)=>Number.isSafeInteger(n)&&n>=0&&n<=m
+ const sea=()=>node?require('./seafaring.js'):Seafaring
+ const hash=(...v)=>{let n=2166136261;for(const x of v)n=Math.imul(n^(x+307),16777619);n^=n>>>13;n=Math.imul(n,1274126177);return (n^n>>>16)>>>0}
+ const length=90,week=7,anglers=[53,50,14,12],purse=[0,90,50,25],longest=150
+ // name | seconds until a bite | seconds the bite lasts | shortest | longest
+ const depths=[['淺水',.6,1.1,18,46],['中層',1.1,.95,36,84],['深海',1.7,.8,64,longest]]
+ const start=()=>({best:0,medals:[0,0,0],last:0,played:0,big:0})
+ const valid=(d,day=1e9)=>!!d&&typeof d==='object'&&Object.keys(d).length===5&&num(d.best,longest*3)&&Array.isArray(d.medals)&&d.medals.length===3&&Array.from(d.medals).every(n=>num(n,day))&&d.medals.reduce((a,b)=>a+b,0)<=d.played&&num(d.last,day)&&d.last%week===0&&num(d.played,Math.floor(day/week))&&num(d.big,longest)
+ const today=day=>day%week===0,open=(a,day)=>today(day)&&a.derby.last!==day
+ const score=top=>top.slice().sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b,0)
+ // What the neighbours pull up and when, the same however often the page is opened.
+ const catches=day=>anglers.map((who,k)=>{
+  const out=[],skill=46+hash(day,k,1)%40;let t=5+hash(day,k,2)%6
+  for(let n=0;t<length-1&&n<12;n++){out.push([t,Math.min(longest-20,skill-14+hash(day,k,n,3)%34)]);t+=8+hash(day,k,n,4)%9}
+  return {who,out}
+ })
+ const totals=(day,t=length)=>catches(day).map(r=>score(r.out.filter(([at])=>at<=t).map(([,cm])=>cm)))
+ const place=(day,mine)=>1+totals(day).filter(n=>n>mine).length
+ function act(a,s,op,total=0,big=0){
+  const d=structuredClone(a.derby),day=s.day
+  if(op!=='finish'||!open(a,day)||!num(total,longest*3)||!num(big,longest)||big>total||total>big*3)return false
+  const at=place(day,total),coins=total?purse[at]??0:0
+  d.last=day;d.played++;d.best=Math.max(d.best,total);d.big=Math.max(d.big,big);if(coins)d.medals[at-1]++
+  if(!valid(d,day)||a.home.coins+coins>1e12)return false
+  a.derby=d;a.home.coins+=coins
+  return true
+ }
+ // One heat. step takes what is pressed right now and answers with what just happened.
+ function heat(day,seed,gear){
+  return {day,seed,gear,t:0,n:0,depth:1,phase:'wait',left:1.4,fight:null,cm:0,top:[],news:''}
+ }
+ const cast=g=>{g.n++;g.phase='wait';g.fight=null;g.left=depths[g.depth][1]+hash(g.seed,g.n,5)%100/100*1.1}
+ function step(g,dt,{hold=false,press=false,depth=g.depth}={}){
+  g.t+=dt;g.news=''
+  if(g.t>=length){g.phase='over';g.news='over';return g}
+  if(g.phase!=='fight'&&depth!==g.depth){g.depth=depth;cast(g);return g}
+  if(g.phase==='wait'){
+   g.left-=dt
+   if(press&&g.left>.15){g.left+=.7;g.news='early'}
+   else if(g.left<=0){g.phase='bite';g.left=depths[g.depth][2];g.news='bite'}
+  }else if(g.phase==='bite'){
+   g.left-=dt
+   if(press){
+    const [,,,lo,hi]=depths[g.depth],r=hash(g.seed,g.n,6)%1000/1000
+    g.cm=Math.round(lo+(hi-lo)*r**1.35);g.fight=sea().duel(g.depth*2+Number(r>.6),g.gear,1);g.fight.far=62+g.depth*14;g.phase='fight';g.news='hook'
+   }else if(g.left<=0){cast(g);g.news='missed'}
+  }else if(g.phase==='fight'){
+   const end=sea().wrestle(g.fight,hold,dt)
+   if(end==='landed'){g.top.push(g.cm);cast(g);g.news='landed'}else if(end){cast(g);g.news=end}
+  }
+  return g
+ }
+
+ // ---- Pictures.
+ function banner(x,y,time){
+  shadow(x,y,34);box(x-34,y-34,69,34,ink);box(x-33,y-33,67,32,'#e8c48c');for(let j=0;j<8;j++)box(x-33+j*9,y-33,1,32,'#c98a55')
+  box(x-26,y-24,30,20,ink);box(x-25,y-23,28,18,'#3f93b0');Seafaring.swim(x-11,y-14,10,.8,time);box(x+9,y-24,19,24,ink);box(x+10,y-23,17,22,'#7a4a30');box(x+22,y-12,2,2,'#ffd35d')
+  for(let j=0;j<11;j++){box(x-39+j*7,y-46,7,13,ink);box(x-38+j*7,y-45,j%2?6:6,11,j%2?'#fffaf0':'#3f86b5')}for(let j=0;j<11;j++)oval(x-35+j*7,y-34,3,3,j%2?'#fffaf0':'#3f86b5')
+  for(const k of [-40,38]){box(x+k,y-66,3,66,wood);for(let j=0;j<9;j++)box(x+k+3,y-65+j,Math.round((9-j)*1.6+sin(time*4+j)*1.2),1,k<0?'#e2495f':'#ffd35d')}
+ }
+ function scene(g,time,w=320,h=170){
+  const pier=64,sky=['#ffd9a8','#ffb98a','#f79a86','#c97a9a'];for(let j=0;j<4;j++)box(0,j*14,w,14,sky[3-j]);oval(238,40,13,13,'#fff2c0');box(0,54,w,h,'#2f7f9e')
+  for(let j=0;j<9;j++)oval(20+j*40,56,26,7,'#5a5a86');box(0,56,w,4,'#8fd0dc');for(let j=0;j<16;j++)box((j*43+time*7)%w,62+j*9%14,9,1,'#c8f0f4')
+  // The water below gets darker with every depth the bait can hang at.
+  depths.forEach((_,k)=>{box(0,82+k*30,w,30,['#3f9ab8','#2b7596','#1c4f74'][k]);for(let j=0;j<7;j++)box((j*61+k*23+time*(6-k))%w,88+k*30+j*7%22,8,1,'#ffffff24')})
+  for(let j=0;j<9;j++){const k=j%3,f=j%2?1:-1,x=((j*71+time*(9+j%4*3)*f)%(w+40)+w+40)%(w+40)-20;c.globalAlpha=.38;Seafaring.swim(x,96+k*30+j*5%12,k*2+j%2,.8+k*.25,time+j,f);c.globalAlpha=1}
+  for(let j=0;j<11;j++){box(8+j*30,pier+6,5,26,ink);box(9+j*30,pier+6,3,25,'#7a4a30')}box(0,pier,w,9,ink);box(0,pier+1,w,7,'#c98a55');for(let j=0;j<40;j++)box(j*8,pier+1,1,7,'#8a5030');box(0,pier+1,w,1,'#ffe0a8')
+  for(let j=0;j<22;j++){const y=8+Math.round(Math.abs(sin(j*.45))*6);for(let i=0;i<5;i++)box(4+j*15+i*.5,y+i,5-i,1,['#e2495f','#ffd35d','#6fb05a','#fffaf0'][j%4])}
+  const mates=catches(g.day);mates.forEach((r,k)=>{
+   const x=126+k*50,last=r.out.filter(([t])=>t<=g.t).at(-1),fresh=last&&g.t-last[0]<1.4,p=fresh?(g.t-last[0])/1.4:0
+   Townsfolk.draw(r.who,x,pier+1,0,time+k,1,0,fresh?{name:'show',t:p}:{name:'fish',t:0})
+   if(fresh){Seafaring.swim(x+22,pier+16-Math.round(sin(Math.PI*p)*44),k*6+2,last[1]/90,time*2);c.fillStyle='#fffaf0';c.font='bold 9px sans-serif';c.textAlign='center';c.fillText('+'+last[1],x+4,pier-36)}
+   else{line(x+33,pier-22,x+38,82,'#fffaf0b0');box(x+36,80+Math.round(sin(time*2+k)),4,4,'#e2495f')}
+  })
+  const x=52,deep=96+g.depth*30,b=g.phase==='bite',f=g.fight
+  Wardrobe.figure(x,pier+1,Wardrobe.current(),0,time,1,0,{name:'fish',t:0})
+  if(f){const u=x+34+f.far*.55,v=deep-(1-f.far/76)*(deep-86)*.6+sin(time*8)*2;line(x+33,pier-22,u,v,f.strain>78?'#ff8a6a':'#fffaf0');Seafaring.swim(u,v,g.depth*2+1,.9+g.cm/110,time*(f.pull?3:1),f.pull?1:-1);if(f.pull){box(u-1,v-22,3,8,'#ffd35d');box(u-1,v-12,3,3,'#ffd35d')}}
+  else{line(x+33,pier-22,x+40,82,'#fffaf0');line(x+40,82,x+40,deep+(b?5:0),'#ffffff70');box(x+38,79+(b?5:Math.round(sin(time*2))),5,5,b?'#ffd35d':'#e2495f');oval(x+40,deep+(b?6:1),2,2,'#ff9a6a');if(b){box(x+46,74,7,13,ink);box(x+48,75,3,7,'#ffd35d');box(x+48,83,3,2,'#ffd35d')}}
+  const bar=(y,v,col)=>{box(9,y,102,8,ink);box(10,y+1,100,6,'#fff6dc');box(10,y+1,Math.max(0,Math.min(100,v*100)),6,col)}
+  if(f){bar(150,f.strain/100,f.strain>78?'#e2495f':f.strain<15?'#8fa6b2':'#6fbf5a');bar(160,1-f.far/90,'#e8c04a')}
+  box(w-92,h-14,84,8,ink);box(w-91,h-13,82*Math.max(0,1-g.t/length),6,g.t>length-15?'#e2495f':'#ffd35d')
+ }
+
+ let live=null
+ function show(){
+  if(s.end!==-1)return panel('燈火仍明','看完祭典後再來參加釣魚大賽吧。')
+  let game=null,hold=false,press=false,want=1,last=0
+  return Sheet.open({id:'derby',title:'碼頭釣魚大賽',tabs:[],close:()=>{game=live=null},paint(sh){
+   const d=arch.derby,ready=open(arch,s.day),wait=week-s.day%week,left=sh.row('derby'),view=sh.canvas(left,320,170,()=>{},'釣魚大賽的碼頭'),side=sh.el(left,'ol','','board')
+   const calm=heat(s.day,1,arch.seafaring);let over=''
+   const names=[...anglers.map(i=>Townsfolk.people[i].name),'你']
+   function board(t,top){
+    const rows=[...totals(s.day,t),score(top)].map((n,i)=>[n,i]).sort((a,b)=>b[0]-a[0]||b[1]-a[1])
+    side.replaceChildren(...rows.map(([n,i],k)=>{const e=document.createElement('li');e.textContent=(k+1)+'　'+names[i];const b=document.createElement('b');b.textContent=n+' 公分';e.append(b);if(i===4)e.className='me';return e}))
+   }
+   const say=sh.el(sh.body,'p',sh.state.say??(ready?'今天就是比賽日！九十秒內釣上來的魚，最長的三條加起來算分。':today(s.day)?'今天的比賽結束了，還可以練習。下一場在 '+week+' 天後。':'每七天一場。下一場在 '+wait+' 天後，現在可以先練習。'),'say')
+   const row=sh.row(),main=sh.button(row,ready?'參加比賽':'練習一場',begin,{cls:'main'});main.classList.add('reel')
+   const pick=depths.map(([name,,,lo,hi],k)=>sh.button(row,name+'　'+lo+'–'+hi,()=>{want=k;pick.forEach((b,j)=>b.setAttribute('aria-pressed',j===k))},{on:k===want}))
+   sh.el(sh.body,'p','浮標沉下去時按一下上鉤，再按住收線；魚掙扎就放手。左下角上面那條是拉力，滿了會斷線；下面那條是收線進度。越深的魚越長，也越難拉。空白鍵收線，1、2、3 換深度。')
+   sh.el(sh.body,'p','金牌 '+d.medals[0]+'　銀牌 '+d.medals[1]+'　銅牌 '+d.medals[2]+(d.best?'　最高 '+d.best+' 公分　最長的一條 '+d.big+' 公分':''))
+   const idle=()=>{if(!game)Sheet.ink(view,()=>scene(calm,Motion.calm()?0:performance.now()/1000))};idle();sh.every(110,idle);board(0,[])
+   function begin(){
+    if(game)return
+    const official=open(arch,s.day);game=heat(s.day,hash(s.day,d.played,official?1:performance.now()|0),arch.seafaring);game.depth=want;cast(game);game.official=official;live=game
+    last=performance.now();hold=press=false;main.textContent='按住收線';say.textContent='看著浮標……';sh.state.say=null;Sound.work('water')
+    requestAnimationFrame(tick)
+   }
+   function tick(now){
+    if(!game||!sh.dialog.isConnected)return
+    const g=game,dt=Math.min(.05,(now-last)/1000)*(Controls.data.calm?.7:1);last=now
+    step(g,dt,{hold,press,depth:want});press=false
+    Sheet.ink(view,()=>scene(g,now/1000));board(g.t,g.top)
+    if(g.news==='bite'){Sound.chime([880]);say.textContent='沉下去了！快按！'}
+    else if(g.news==='hook'){Sound.work('splash');say.textContent='上鉤了，按住收線。'}
+    else if(g.news==='landed'){Sound.chime([523,659,784]);say.textContent=g.top.at(-1)+' 公分！'+(g.top.length>3?'目前最長三條共 '+score(g.top)+' 公分。':'')}
+    else if(g.news==='snap')say.textContent='線斷了。魚掙扎的時候先放手。'
+    else if(g.news==='away')say.textContent='線太鬆，魚跑掉了。'
+    else if(g.news==='missed')say.textContent='慢了一步，餌被吃掉了。'
+    else if(g.news==='early')say.textContent='太早拉了，等浮標沉下去。'
+    else if(g.news==='over')return finish(g)
+    requestAnimationFrame(tick)
+   }
+   function finish(g){
+    const total=score(g.top),big=Math.max(0,...g.top),at=place(s.day,total);game=live=null
+    if(g.official){const wrong=Sheet.save(()=>act(arch,s,'finish',total,big));over=wrong||'第 '+at+' 名，'+total+' 公分。'+(total&&purse[at]?'獎金 +'+purse[at]+' 貝幣！':'下一場再來！')}
+    else over='練習結束：'+total+' 公分，'+(total?'放在今天會是第 '+at+' 名。':'沒關係，手感會來的。')
+    Sound.chime(at===1&&total?[523,659,784,1047]:[523,659]);sh.state.say=over;sh.draw()
+   }
+   const down=()=>{if(game){hold=true;press=true}},up=()=>{hold=false}
+   main.onpointerdown=down;main.onpointerup=main.onpointerleave=main.onpointercancel=main.onblur=up;main.oncontextmenu=e=>e.preventDefault()
+   view.onpointerdown=down;view.onpointerup=view.onpointerleave=up
+   sh.key=e=>{if(game&&(e.key===' '||e.key==='Enter')){e.preventDefault();if(!e.repeat)down()}else if('123'.includes(e.key)&&e.key)pick[e.key-1].click()}
+   sh.keyup=e=>{if(e.key===' '||e.key==='Enter'){if(game)e.preventDefault();up()}}
+  }})
+ }
+ return {length,week,anglers,depths,purse,start,valid,act,today,open,score,catches,totals,place,heat,step,banner,scene,show,get live(){return live}}
+})()
+if(typeof module!=='undefined')module.exports=Derby
+
+</script><script>
+'use strict'
+// The photo album. Pictures stay on this device, next to the save but not inside it, and three of them hang at home.
+const Snaps=(()=>{
+ const most=24,wide=288,high=162,hung=3
+ let list=null,ready=new Map()
+ const key=()=>'echo.photos.'+slot
+ const good=r=>Array.isArray(r)&&r.length===4&&Number.isSafeInteger(r[0])&&r[0]>0&&typeof r[1]==='string'&&r[1].length<60&&typeof r[2]==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r[2])&&r[2].length<9e4&&(r[3]===0||r[3]===1)
+ function all(){
+  if(list)return list
+  try{const old=JSON.parse(localStorage.getItem(key()));list=Array.isArray(old)?old.filter(good).slice(-most):[]}catch{list=[]}
+  return list
+ }
+ // Room on the device is limited. The oldest picture that hangs nowhere makes way for a new one.
+ function write(next){
+  while(true){
+   try{localStorage.setItem(key(),JSON.stringify(next));list=next;return true}catch{
+    const k=next.findIndex((r,i)=>!r[3]&&i<next.length-1);if(k<0)return false
+    next.splice(k,1)
+   }
+  }
+ }
+ function keep(canvas,title){
+  const e=document.createElement('canvas'),g=e.getContext('2d'),f=Math.max(wide/canvas.width,high/canvas.height),w=canvas.width*f,h=canvas.height*f
+  e.width=wide;e.height=high;g.drawImage(canvas,(wide-w)/2,(high-h)/2,w,h)
+  const next=all().slice();next.push([s.day,String(title).slice(0,50),e.toDataURL('image/jpeg',.84),0])
+  while(next.length>most){const k=next.findIndex(r=>!r[3]);next.splice(k<0?0:k,1)}
+  return write(next)
+ }
+ function picture(r){
+  if(!ready.has(r[2])){if(ready.size>most*2)ready.clear();const i=new Image();ready.set(r[2],i);i.src=r[2]}
+  const i=ready.get(r[2]);return i.complete&&i.naturalWidth?i:null
+ }
+ const wall=()=>all().filter(r=>r[3]).slice(0,hung)
+ const stamp=()=>wall().map(r=>r[0]+r[1].length+(picture(r)?'y':'n')+r[2].length).join()
+ function frame(k,x,y,w=31,h=20){
+  const r=wall()[k],i=r&&picture(r);if(!i)return
+  box(x-3,y-3,w+6,h+6,ink);box(x-2,y-2,w+4,h+4,['#d99a35','#a5663c','#fffaf0'][k%3]);c.save();c.imageSmoothingEnabled=true;c.drawImage(i,x,y,w,h);c.restore();box(x,y,w,1,'#ffffff60')
+ }
+ function sheet(sh){
+  const d=all(),n=wall().length
+  sh.el(sh.body,'p',d.length?'用拍照模式或地圖上的「拍照」拍下的照片，最近 '+most+' 張會留在這裡。挑 '+hung+' 張掛起來，走進家裡就看得到。照片只存在這台裝置，不會跟著存檔匯出。':'相簿還是空的。打開拍照模式，或在步行地圖上按「拍照」，照片就會收進來。')
+  const grid=sh.row('cards wide')
+  d.map((r,k)=>[r,k]).reverse().forEach(([r,k])=>{
+   const e=sh.el(grid,'div','','photo'),img=sh.el(e,'img');img.src=r[2];img.alt=r[1];sh.el(e,'b',r[1]);sh.el(e,'small','第 '+r[0]+' 天')
+   if(r[3])e.classList.add('gold')
+   sh.button(e,r[3]?'取下來':'掛在家裡',()=>{const next=d.slice();next[k]=[r[0],r[1],r[2],1-r[3]];sh.note(write(next)?r[3]?'照片收回相簿了。':'掛好了，回家看看。':'這台裝置放不下了。');sh.draw()},{off:!r[3]&&n>=hung})
+   sh.button(e,'下載',()=>{const a=document.createElement('a');a.href=r[2];a.download='回聲村-第'+r[0]+'天.jpg';a.click()})
+   sh.button(e,'丟掉',()=>{if(sh.state.drop!==r[2]){sh.state.drop=r[2];sh.note('再按一次「丟掉」，這張照片就會刪除。');return}write(d.filter((_,j)=>j!==k));sh.state.drop='';sh.draw()})
+  })
+  if(!d.length)sh.button(sh.row(),'打開相機',()=>{sh.close();Harbor.open();Harbor.photo()},{cls:'main'})
+ }
+ return {all,keep,wall,stamp,frame,sheet}
+})()
 
 </script><script>
 'use strict'
@@ -8927,9 +9433,9 @@ const Arch=(()=>{
  const frontier=typeof module==='undefined'?{village:Village,journey:Journey,estate:Estate,kin:Kin,orchard:Orchard,story:Story,fair:Fair,galley:Galley}:
   {village:require('./village.js'),journey:require('./journey.js'),estate:require('./estate.js'),kin:require('./kin.js'),orchard:require('./orchard.js'),story:require('./story.js'),fair:require('./fair.js'),galley:require('./galley.js')}
  const letters=typeof module==='undefined'?Courier:require('./courier.js')
- // Records added since format 8: courier, isles and happenings in 9, wardrobe in 10, homestead, seafaring, townsfolk, saga, arcade, album, shores, deep, counter, calling and hearth in 11. A file without one has simply not started it.
- const later=typeof module==='undefined'?{courier:letters,isles:Isles,happenings:Happenings,wardrobe:Wardrobe,homestead:Homestead,seafaring:Seafaring,townsfolk:Townsfolk,saga:Saga,arcade:Arcade,album:Album,shores:Shores,deep:Deep,counter:Counter,calling:Calling,hearth:Hearth}:
-  {courier:letters,isles:require('./isles.js'),happenings:require('./happenings.js'),wardrobe:require('./wardrobe.js'),homestead:require('./homestead.js'),seafaring:require('./seafaring.js'),townsfolk:require('./townsfolk.js'),saga:require('./saga.js'),arcade:require('./arcade.js'),album:require('./album.js'),hearth:require('./hearth.js'),calling:require('./calling.js'),counter:require('./counter.js'),deep:require('./deep.js'),shores:require('./shores.js')}
+ // Records added since format 8: courier, isles and happenings in 9, wardrobe in 10, homestead, seafaring, townsfolk, saga, arcade, album, shores, deep, counter, calling, hearth, annals and derby in 11. A file without one has simply not started it.
+ const later=typeof module==='undefined'?{courier:letters,isles:Isles,happenings:Happenings,wardrobe:Wardrobe,homestead:Homestead,seafaring:Seafaring,townsfolk:Townsfolk,saga:Saga,arcade:Arcade,album:Album,shores:Shores,deep:Deep,counter:Counter,calling:Calling,hearth:Hearth,annals:Annals,derby:Derby}:
+  {courier:letters,isles:require('./isles.js'),happenings:require('./happenings.js'),wardrobe:require('./wardrobe.js'),homestead:require('./homestead.js'),seafaring:require('./seafaring.js'),townsfolk:require('./townsfolk.js'),saga:require('./saga.js'),arcade:require('./arcade.js'),album:require('./album.js'),derby:require('./derby.js'),annals:require('./annals.js'),hearth:require('./hearth.js'),calling:require('./calling.js'),counter:require('./counter.js'),deep:require('./deep.js'),shores:require('./shores.js')}
  const islands='回聲港 霧笛礁 松脂島 珊瑚灣 風箏丘 沉鐘城 白鹽港 紅帆埠 琥珀林 月鯨海 極光臺 無名驛'.split(' ')
  // Name, discovery, promise A/B, permanent outcome A/B
  const people=[
@@ -11115,6 +11621,9 @@ const Harbor=(()=>{
    stand:(a,b,time)=>Seafaring.yard(a,b,arch.seafaring,time),mid:[139,211]},
   {id:'board',name:'委託公告欄',at:[124,129],up:52,block:[123,128,125,128],verb:'閱讀',open:()=>Townsfolk.open(0),stand:(a,b,time)=>Townsfolk.board(a,b,time),mid:[124,128]},
   {id:'stable',name:'小馬廄',at:[108,122],up:64,clear:[103,116,113,123],block:[105,120,111,121],verb:'進入',open:()=>Hearth.stable(),stand:(a,b,time)=>Hearth.shed(a,b,riding||horse?0:arch.hearth.pony,time),mid:[108,121]},
+  {id:'stone',name:'年度石碑',at:[131,133],up:50,block:[130,132,132,132],verb:'閱讀',open:()=>Annals.open(0),stand:(a,b,time)=>Annals.stone(a,b,time),mid:[131,132]},
+  {id:'hamlet',name:'新村',at:[133,100],up:58,clear:[129,90,159,111],verb:'看看',open:()=>Annals.open(1),under:(ox,oy)=>Annals.lanes(ox,oy),stand:(a,b,time)=>Annals.gate(a,b,time),mid:[133,99],reach:420},
+  {id:'derby',name:'釣魚大賽',at:[119,210],up:78,clear:[112,202,124,213],block:[117,207,121,209],verb:'報名',open:()=>Derby.show(),stand:(a,b,time)=>Derby.banner(a,b,time),mid:[119,209]},
   {id:'mailbox',name:'紅色信箱',at:[113,128],up:46,clear:[110,124,117,129],block:[112,127,114,127],verb:'打開',open:()=>Saga.open(0),stand:(a,b,time)=>Saga.mailbox(a,b,time,Saga.can(arch,s)),mid:[113,127]},
   {id:'arcade',name:'潮風遊藝場',at:[95,184],up:96,clear:[90,176,100,186],block:[93,181,97,183],verb:'進入',open:()=>Arcade.open(),stand:(a,b,time)=>Arcade.tent(a,b,time),mid:[95,183]},
   // Ten small shops in two rows, on their own paved street south of the square.
@@ -11172,6 +11681,7 @@ const Harbor=(()=>{
  }
  for(let a=107;a<=111;a++)for(let b=124;b<=127;b++)blocked.add(a+size*b)
  for(let a=146;a<=148;a++)blocked.add(a+size*127)
+ for(const [u,v] of (typeof module==='undefined'?Annals:require('./annals.js')).lots)for(let a=u-1;a<u+2;a++)for(const b of [v-1,v])blocked.add(a+size*b)
  for(const g of grounds)if(g.block)for(let a=g.block[0];a<=g.block[2];a++)for(let b=g.block[1];b<=g.block[3];b++)blocked.add(a+size*b)
  const kinds=[],solid=new Uint8Array(size*size)
  const wall=new Set(['sea','river','falls','cliff','hedge','pillar'])
@@ -11637,8 +12147,8 @@ const Harbor=(()=>{
   // A hundred neighbours fill the rest of the map, clear of doors, roads and anything that can be used.
   const busy=stops.map(r=>[spotOf(r).x,spotOf(r).y])
   roomy=(u,v)=>walk(u,v)&&['grass','pine','snow','sand','beach'].includes(kind(u,v))&&!wet(u,v)&&!busy.some(([a,b])=>Math.hypot(a-u,b-v)<3.4)
-  crowd=Townsfolk.crowd(arch.townsfolk,s.day,shift(),roomy)
-  crowd.forEach(r=>stops.push({name:r.name+' · '+r.job,verb:'拜訪',x:r.x,y:r.y,at:r.at,id:'folk'+r.i,fn:()=>Townsfolk.visit(r.i),person:true,crowd:true}))
+  crowd=[...Townsfolk.crowd(arch.townsfolk,s.day,shift(),roomy),...Annals.crowd(arch.annals,s.day,shift(),roomy)]
+  crowd.forEach(r=>stops.push({name:r.name+' · '+r.job,verb:'拜訪',x:r.x,y:r.y,at:r.at,id:'folk'+r.i,fn:()=>r.i<100?Townsfolk.visit(r.i):Annals.visit(r.i-100),person:true,crowd:true}))
   for(const label of signs)label.remove()
   signs=stops.map(({name})=>{
    const label=document.createElement('span')
@@ -11793,7 +12303,7 @@ const Harbor=(()=>{
   out.width=view.width*3;out.height=view.height*3;g.imageSmoothingEnabled=false
   g.drawImage(view,0,0,out.width,out.height)
   Motion.border(g,out.width,out.height,studio.frame,3,studio.title())
-  Motion.iris();Sound.work('shutter')
+  Motion.iris();Sound.work('shutter');if(Snaps.keep(out,studio.title()))toast('照片也收進相簿了。')
   out.toBlob(blob=>{
    if(!blob)return toast('無法產生照片。')
    const a=document.createElement('a')
@@ -12074,7 +12584,7 @@ const Harbor=(()=>{
   }
  }
  function mood(r){
-  if(r.job&&r.i!==undefined)return s.energy<=0?'zzz':Townsfolk.mood(r.i)
+  if(r.job&&r.i!==undefined)return s.energy<=0?'zzz':r.i<100?Townsfolk.mood(r.i):Annals.mood(r.i-100)
   if(r.kin||r.id>2)return s.energy<=1?'zzz':['note','sun','dots'][(r.id+s.day)%3]
   if(s.votes[r.id]<0&&s.bag[r.id]>=2||s.festival>=0&&Tide.canBuild(s,r.id))return 'bang'
   if(s.bread&&s.gifts[r.id]!==s.day&&s.friends[r.id]<3)return 'bang'
@@ -12169,13 +12679,14 @@ const Harbor=(()=>{
    const at=(a,b,fn,r)=>{const px=a*tile-ox,py=b*tile-oy;if(shown(px,py,r))sprites.push([b,()=>fn(px,py)])}
    at(147,127.6,logs)
    for(const g of grounds)if(g.stand)at(g.mid[0],g.mid[1],(a,b)=>g.stand(a,b,time),90)
+   Annals.lots.forEach(([u,v],k)=>at(u,v,(a,b)=>Annals.house(k,a,b,time),80))
    if(event>=0){const [a,b]=Happenings.list[event][1];at(a,b-.3,(u,v)=>Happenings.draw(event,u,v,time),70)}
    if(built[2])at(132,127.4,longTable,60)
    if(built[1])at(126.5,134,(a,b)=>boat(a,b+Math.round(sin(time*1.5))))
    const now=Courier.step(arch.courier,s.day)
    if(now==='choose'||now==='evening'){at(112,117.4,cart);at(113,118,(a,b)=>person(a,b,8,0,time))}
    if(now==='find')at(105,128,(a,b)=>{box(a-6,b-9+sin(time*4)*2,13,9,ink);box(a-5,b-8+sin(time*4)*2,11,7,cream);box(a-1,b-5+sin(time*4)*2,3,3,'#d65336')})
-   if(!hidden||studio.people)for(const r of crowd){const m=r.at,go=m.path.length>0,by=!go&&greeted.has(r.name);at(m.x,m.y,(a,b)=>Townsfolk.draw(r.i,a,b,go?Math.round(sin(ms/1000*13+r.i)):0,time+r.i,...(by?[Math.sign(Math.round((x-m.x)/1.2)),y<m.y-1?-1:Math.abs(x-m.x)>1.5&&Math.abs(y-m.y)<1?0:1]:[m.dx,m.dy])))}
+   if(!hidden||studio.people)for(const r of crowd){const m=r.at,go=m.path.length>0,by=!go&&greeted.has(r.name);at(m.x,m.y,(a,b)=>(r.i<100?Townsfolk:Annals).draw(r.i%100,a,b,go?Math.round(sin(ms/1000*13+r.i)):0,time+r.i,...(by?[Math.sign(Math.round((x-m.x)/1.2)),y<m.y-1?-1:Math.abs(x-m.x)>1.5&&Math.abs(y-m.y)<1?0:1]:[m.dx,m.dy]),go||by||r.i>99||Motion.calm()?null:Townsfolk.busy(r.i,time,shift())))}
    if(!hidden||studio.people)for(const r of residents){const m=r.at,go=m.path.length>0;at(m.x,m.y,(a,b)=>person(a,b,r.kin?4+r.id:r.id<3?r.id:6+r.id%6,go?Math.round(sin(ms/1000*15)):0,time,...(go||!greeted.has(r.name)?[m.dx,m.dy]:[Math.sign(Math.round((x-m.x)/1.2)),y<m.y-1?-1:Math.abs(x-m.x)>1.5&&Math.abs(y-m.y)<1?0:1])))}
    if(pet)at(pet[0],pet[1]-.05,(a,b)=>Homestead.cat(a,b,arch.homestead.cat[3],pet[3]?Math.round(sin(ms/60)):0,pet[2],pet[4],time))
    const mound=stops[stopOf('dig')]
@@ -12684,7 +13195,7 @@ function commit(action,i,v){
  if(action==='land')Arch.rescue(arch,s.day,i)
  const skill=['farm','fish','wood','bake','land'].indexOf(action)
  if(skill>=0)arch.home.xp[skill]=Math.min(1e9,arch.home.xp[skill]+5)
- if(action==='sleep'||action==='continue'){settle();Calling.wake(arch,s)}
+ if(action==='sleep'||action==='continue'){settle();Calling.wake(arch,s);Annals.wake(arch,s)}
  save();refresh();chime()
  if(action==='sleep'||action==='continue')Motion.day('第 '+s.day+' 天','春夏秋冬'[Letters.season()]+'季 '+((s.day-1)%28+1)+' 日 · '+Letters.weather())
  if(!persistent&&!locked)toast('無法存檔')
@@ -12800,7 +13311,7 @@ $('life').onclick=Almanac.open
 $('trail').onclick=()=>Almanac.walk(0)
 $('book').onclick=$('goal').onclick=journal
 $('sail').onclick=voyage
-$('menu').onclick=()=>panel('回聲村 ・ 群島來信 8.0 開發版',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],['群島來信',Letters.hub],['群島航記',()=>Journey.open()],['造船塢與遠洋',()=>Seafaring.open()],['居民與小鎮',()=>Townsfolk.open()],['職業與天賦',()=>Townsfolk.open(4)],['一百封信',()=>Saga.open()],['潮風遊藝場',()=>Arcade.open()],['成就與年報',()=>Album.open()],['試衣間',Wardrobe.open],['拍照模式',()=>{Harbor.open();Harbor.photo()}],['聲音',()=>Sound.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],['這次更新',News.open],...webLinks,['重新遊玩',restart]])
+$('menu').onclick=()=>panel('回聲村 ・ 群島來信 8.0 開發版',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],['群島來信',Letters.hub],['群島航記',()=>Journey.open()],['造船塢與遠洋',()=>Seafaring.open()],['居民與小鎮',()=>Townsfolk.open()],['職業與天賦',()=>Townsfolk.open(4)],['一百封信',()=>Saga.open()],['潮風遊藝場',()=>Arcade.open()],['成就與年報',()=>Album.open()],['回聲鎮志',()=>Annals.open()],['釣魚大賽',()=>Derby.show()],['相簿',()=>Annals.open(4)],['試衣間',Wardrobe.open],['拍照模式',()=>{Harbor.open();Harbor.photo()}],['聲音',()=>Sound.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],['這次更新',News.open],...webLinks,['重新遊玩',restart]])
 $('sound').textContent=soundOn?'♫ 開':'♫ 關'
 $('sound').onclick=Sound.mute
 c.canvas.onpointerdown=e=>{

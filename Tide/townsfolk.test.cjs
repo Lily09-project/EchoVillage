@@ -60,3 +60,8 @@ test('everyone finds a free place to stand at any time of day',()=>{
 test('damaged records are refused',()=>{
  for(const patch of [{heart:[]},{done:Array(100).fill(4)},{trade:[9,0,0,0,0]},{shops:[]},{seen:Array(100).fill(9)}])assert.equal(T.valid({...T.start(),...patch},3),false)
 })
+test('most neighbours have work that can be seen by day, and everyone rests at night',()=>{
+ const acts=new Set(['reap','water','chop','hammer','fish','read','dance','sow','wave']),busy=T.people.filter(p=>acts.has(T.chore(p.job)))
+ assert.ok(busy.length>=70,String(busy.length))
+ for(let i=0;i<100;i++){assert.equal(T.busy(i,3,2),null);const seen=[...Array(90)].map((_,k)=>T.busy(i,k/10,1)).filter(Boolean);assert.equal(seen.length>0,acts.has(T.chore(T.people[i].job)));assert.ok(seen.every(r=>r.t>=0&&r.t<1))}
+})

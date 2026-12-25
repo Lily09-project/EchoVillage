@@ -8,6 +8,8 @@ const Townsfolk=(()=>{
  const num=(v,max)=>Number.isSafeInteger(v)&&v>=0&&v<=max
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
  const count=people.length,full=20
+ // A neighbour's work and address may have changed since they were first written down.
+ const annals=()=>node?require('./annals.js'):Annals,now=i=>annals().life(typeof arch==='undefined'?null:arch,i)
  const centres=[[123,132],[136,133],[128,215],[139,216],[83,124],[86,136],[89,134],[64,112],[128,64],[106,64],[167,64],[162,134],[162,118],[116,144],[139,147],[128,188],[87,188],[186,188],[116,110],[205,103]]
  // Where people like to be after lunch.
  const social=[[123,133],[146,154],[139,148],[128,216],[87,189],[167,65],[146,154],[128,189]]
@@ -54,6 +56,8 @@ const Townsfolk=(()=>{
   add([[0,15,5,0],[0,5,-5,15],[15,5,0,0],[5,-5,15,10]][season][k],'春夏秋冬'[season]+'季的口味')
   add(w==='陣雨'?[0,-10,0,15][k]:w==='海霧'?[0,0,5,20][k]:w==='東風'?[5,0,0,0][k]:0,w)
   add([-10,-5,0,0,5,10,15][hash(day,k,41)%7],'今天的客人')
+  add(annals().blessed(a,day,0)&&k<2?10:annals().blessed(a,day,1)&&k===3?5:annals().blessed(a,day,2)&&k===2?15:0,'今年的主題')
+  add(Math.floor((a.annals?.folks.length??0)/3),'新村多了客人')
   if(!forecast&&a.happenings){
    const at=lib().Happenings.open(a.happenings,day),r=rumours[at]
    if(r?.[0]===k)add(r[1],r[2])
@@ -106,7 +110,7 @@ const Townsfolk=(()=>{
   const warm=(k,n)=>{d.heart[k]=Math.min(full,d.heart[k]+n)}
   const store=k=>spare[k]??=structuredClone(a[k])
   switch(op){
-   case 'talk':if(!num(i,count-1)||d.seen[i]===day)return false;d.seen[i]=day;warm(i,1+job(a,14,1));break
+   case 'talk':if(!num(i,count-1)||d.seen[i]===day)return false;d.seen[i]=day;warm(i,1+job(a,14,1)+Number(annals().blessed(a,day,3)));break
    case 'gift':if(!num(i,count-1)||!num(j,3)||d.gift[i]===day)return false;d.gift[i]=day;warm(i,(hash(i,3)%4===j?3:1)+job(a,8,1));if(j<3)bag[j]--;else bread--;break
    case 'mend':if(!num(i,count-1)||d.mend===day||bond(d,i,day)>3||d.ties[i]>3)return false;d.mend=day;d.ties[i]++;warm(i,2);warm(next(i),2);break
    case 'favour':{
@@ -143,16 +147,33 @@ const Townsfolk=(()=>{
  // Looks come from the same wardrobe as the traveller's, one fixed outfit each.
  const look=i=>{const h=k=>hash(i,k,29);return [[0,1,1,2,3,4,5,6,8,1][h(1)%10],h(2)%16,h(3)%8,h(4)%16,[8,3,4,14][h(5)%4],h(6)%6,h(7)%10,h(8)%6,[0,0,1,2,3,0,5,0][h(9)%8],h(10)%16,h(11)%16,h(12)%6,[9,2,7,13,3,0,8,15][h(13)%8],h(14)%6,[9,7,1,8,2,4][h(15)%6]]}
  const looks=people.map((_,i)=>look(i))
- const draw=(i,x,y,step=0,time=0,dx=0,dy=1,pose=null)=>Wardrobe.figure(x,y,looks[i],step,time,dx,dy,pose)
+ // New work brings a new hat, coat, apron and shoes. The face and the hair stay.
+ const dressed=new Map()
+ function outfit(i,t=now(i).trade){
+  if(t<0)return looks[i]
+  const k=i*100+t;if(!dressed.has(k)){const n=look(200+t);dressed.set(k,n.map((v,j)=>[4,5,6,7].includes(j)?looks[i][j]:v))}
+  return dressed.get(k)
+ }
+ // By day people are busy with their trade. Between two rounds of work they simply stand around for a while.
+ const chores=[[/農|田|除草|堆肥|種子|採菇|牧草|花匠|園丁|草藥/,'reap'],[/苗|盆栽|賣花|花藝|溫室|花藝學徒|植物/,'water'],[/伐木|護林/,'chop'],[/匠|鋸|桅|鑿|礦工|修|雕|編|船木|學徒|鐵|碑|石階|磨坊工/,'hammer'],[/釣|船夫|望潮|潛水/,'fish'],[/書|抄|詩|說|館|導覽|記錄|觀星|地圖|計時|守陵|訂|拓/,'read'],[/鼓|樂|藝人|號手|攤主|師傅/,'dance'],[/主廚|二廚|甜點|麵包|茶|糖|糕|果醬|乳酪|船廚/,'sow'],[/店|老闆|票|報|管家|送貨|信差/,'wave']]
+ const chore=job=>chores.find(([key])=>key.test(job))?.[1]??''
+ function busy(i,time,period){
+  if(period>1)return null
+  const name=chore(now(i).job),at=(time+hash(i,31)%90/10)%9
+  if(!name||at>5.4)return null
+  return {name,t:name==='fish'||name==='read'?0:at/1.8%1}
+ }
+ const draw=(i,x,y,step=0,time=0,dx=0,dy=1,pose=null,trade)=>Wardrobe.figure(x,y,outfit(i,trade),step,time,dx,dy,pose)
 
  // Everyone's place for this part of the day. No path finding: people are simply where they should be.
  let cache='',spots=[]
  function crowd(d,day,period,free){
-  const key=day+'/'+period+'/'+d.ties.join('')
+  const key=day+'/'+period+'/'+d.ties.join('')+(typeof arch==='undefined'?'':arch.annals.lives.join())
   if(key===cache&&spots.length)return spots
   const used=new Set(),old=spots
   cache=key
-  spots=people.map((p,i)=>{
+  spots=people.map((_,i)=>{
+   const p=now(i)
    const close=period===1&&i%5%2===1&&bond(d,i-1,day)>=6
    const roam=period===1&&hash(i,day)%10>4
    const [a,b]=close?[0,0]:roam?social[hash(i,day,2)%social.length]:period===2&&hash(i,day,4)%10>6?centres[0]:centres[p.home]
@@ -299,12 +320,12 @@ const Townsfolk=(()=>{
  // Screens.
  const go=(sh,text,...args)=>sh.act(()=>act(arch,s,...args),text)
  const hearts=n=>'♥'.repeat(Math.floor(n/4))+'♡'.repeat(5-Math.floor(n/4))
- const spot=i=>spots[i]?nearest(spots[i].x,spots[i].y):districts[people[i].home]
+ const spot=i=>spots[i]?nearest(spots[i].x,spots[i].y):districts[now(i).home]
  const nearest=(x,y)=>districts[centres.map(([a,b],k)=>[Math.hypot(a-x,b-y),k]).sort((p,q)=>p[0]-q[0])[0][1]]
  const walkTo=(sh,i)=>{sh.close();Harbor.goTo('folk'+i)}
  function visit(i,line=0){
-  const p=people[i]
-  if(i<0||!p)return
+  if(i<0||!people[i])return
+  const p=now(i)
   return Sheet.open({id:'neighbour',title:p.name+'　'+p.job,tabs:[],paint(sh){
    const d=arch.townsfolk,first=d.seen[i]!==s.day,view=sh.canvas(sh.row('hero'),200,74,()=>{},p.name)
    const mates=[prev(i),i,next(i)]
@@ -341,7 +362,7 @@ const Townsfolk=(()=>{
    if(!ids.length)return
    sh.el(sh.body,'h3',title)
    const grid=sh.row('cards wide')
-   for(const i of ids){const t=task(d,i),e=sh.card(grid,people[i].name+' · '+people[i].job,'「'+t.ask+'」\n'+say(t,i)+'（'+Math.min(t.n,have(arch,s,t,i))+' / '+t.n+'）\n現在在'+spot(i),()=>{box(0,0,96,36,cls?'#ffe8b0':'#cfe8f0');draw(i,48,34)},96,36);if(cls)e.classList.add('gold');sh.button(e,'走過去',()=>walkTo(sh,i),{cls:cls?'main':''})}
+   for(const i of ids){const t=task(d,i),e=sh.card(grid,people[i].name+' · '+now(i).job,'「'+t.ask+'」\n'+say(t,i)+'（'+Math.min(t.n,have(arch,s,t,i))+' / '+t.n+'）\n現在在'+spot(i),()=>{box(0,0,96,36,cls?'#ffe8b0':'#cfe8f0');draw(i,48,34)},96,36);if(cls)e.classList.add('gold');sh.button(e,'走過去',()=>walkTo(sh,i),{cls:cls?'main':''})}
   }
   put('可以完成的 '+able.length+' 件',able.slice(0,12),1)
   put('今天貼出來的',today)
@@ -350,7 +371,7 @@ const Townsfolk=(()=>{
   const d=arch.townsfolk,row=sh.row()
   districts.forEach((n,k)=>sh.button(row,n,()=>{district=k;sh.draw()},{on:k===district}))
   const grid=sh.row('cards wide')
-  for(let i=district*5;i<district*5+5;i++){const p=people[i],met=d.seen[i]||d.heart[i],e=sh.card(grid,p.name+' · '+p.job,hearts(d.heart[i])+'\n委託 '+d.done[i]+' / 3\n'+(met?'「'+p.hello+'」':'還沒打過招呼')+'\n現在在'+spot(i),()=>{box(0,0,96,48,'#dff0dc');box(0,38,96,10,'#a8d88a');draw(i,48,45)},96,48);if(d.done[i]===3)e.classList.add('gold');sh.button(e,'走過去',()=>walkTo(sh,i))}
+  for(const i of people.keys()){const p=now(i);if(p.home!==district)continue;const met=d.seen[i]||d.heart[i],e=sh.card(grid,p.name+' · '+p.job,hearts(d.heart[i])+'\n委託 '+d.done[i]+' / 3\n'+(met?'「'+p.hello+'」':'還沒打過招呼')+'\n現在在'+spot(i),()=>{box(0,0,96,48,'#dff0dc');box(0,38,96,10,'#a8d88a');draw(i,48,45)},96,48);if(d.done[i]===3)e.classList.add('gold');sh.button(e,'走過去',()=>walkTo(sh,i))}
  }
  function market(sh){
   sh.el(sh.body,'p','賣東西前先看這裡。背包和釣魚賣出的價錢，都會乘上今天的行情。')
@@ -396,13 +417,13 @@ const Townsfolk=(()=>{
    }
    const train=row=>sh.button(row,'練手藝 · '+Counter.names[k],()=>Counter.practice(k,x.name))
    if(!now.left){sh.el(sh.body,'p','今天的三位客人都接待完了，明天再來。'+(arch.counter.best[k]?'　'+Counter.names[k]+'最高 '+arch.counter.best[k]+' 分。':''));return train(sh.row())}
-   sh.el(sh.body,'p',people[now.who].name+'（'+people[now.who].job+'）：'+x.trays.map((r,j)=>'「'+r.clues[now.wish[j]]+'」').join(''),'say')
+   sh.el(sh.body,'p',people[now.who].name+'（'+annals().life(arch,now.who).job+'）：'+x.trays.map((r,j)=>'「'+r.clues[now.wish[j]]+'」').join(''),'say')
    x.trays.forEach((r,j)=>{const row=sh.row();sh.el(row,'span',r.title);r.options.forEach((n,q)=>sh.button(row,n,()=>{st.pick[j]=q;sh.draw()},{on:st.pick[j]===q}))})
    const row=sh.row()
    sh.button(row,'交給客人',()=>{st.right=st.pick.filter((v,j)=>v===now.wish[j]).length;const before=arch.home.coins;go(sh,()=>{st.last=now;sh.draw();if(st.right===3)chime();return '收到 '+(arch.home.coins-before)+' 貝幣。'},'serve',k,st.pick)},{cls:'main',off:st.pick.includes(-1)})
    train(row);sh.el(row,'span','今天還有 '+now.left+' 位客人　評價 '+'★'.repeat(rank(d.shops[k]))+'☆'.repeat(5-rank(d.shops[k])))
   }})
  }
- return {people,districts,shops,goods,start,valid,act,open,visit,shop,crowd,wander,mood,draw,stall,board,product,customer,demand,rate,sold,have,ready,known,task,partner,bond,next,tie,centres,look,hearts,reward,pool}
+ return {busy,chore,people,districts,shops,goods,start,valid,act,open,visit,shop,crowd,wander,mood,draw,stall,board,product,customer,demand,rate,sold,have,ready,known,task,partner,bond,next,tie,centres,look,hearts,reward,pool}
 })()
 if(typeof module!=='undefined')module.exports=Townsfolk

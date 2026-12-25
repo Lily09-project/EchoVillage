@@ -32,6 +32,9 @@ const Harbor=(()=>{
    stand:(a,b,time)=>Seafaring.yard(a,b,arch.seafaring,time),mid:[139,211]},
   {id:'board',name:'委託公告欄',at:[124,129],up:52,block:[123,128,125,128],verb:'閱讀',open:()=>Townsfolk.open(0),stand:(a,b,time)=>Townsfolk.board(a,b,time),mid:[124,128]},
   {id:'stable',name:'小馬廄',at:[108,122],up:64,clear:[103,116,113,123],block:[105,120,111,121],verb:'進入',open:()=>Hearth.stable(),stand:(a,b,time)=>Hearth.shed(a,b,riding||horse?0:arch.hearth.pony,time),mid:[108,121]},
+  {id:'stone',name:'年度石碑',at:[131,133],up:50,block:[130,132,132,132],verb:'閱讀',open:()=>Annals.open(0),stand:(a,b,time)=>Annals.stone(a,b,time),mid:[131,132]},
+  {id:'hamlet',name:'新村',at:[133,100],up:58,clear:[129,90,159,111],verb:'看看',open:()=>Annals.open(1),under:(ox,oy)=>Annals.lanes(ox,oy),stand:(a,b,time)=>Annals.gate(a,b,time),mid:[133,99],reach:420},
+  {id:'derby',name:'釣魚大賽',at:[119,210],up:78,clear:[112,202,124,213],block:[117,207,121,209],verb:'報名',open:()=>Derby.show(),stand:(a,b,time)=>Derby.banner(a,b,time),mid:[119,209]},
   {id:'mailbox',name:'紅色信箱',at:[113,128],up:46,clear:[110,124,117,129],block:[112,127,114,127],verb:'打開',open:()=>Saga.open(0),stand:(a,b,time)=>Saga.mailbox(a,b,time,Saga.can(arch,s)),mid:[113,127]},
   {id:'arcade',name:'潮風遊藝場',at:[95,184],up:96,clear:[90,176,100,186],block:[93,181,97,183],verb:'進入',open:()=>Arcade.open(),stand:(a,b,time)=>Arcade.tent(a,b,time),mid:[95,183]},
   // Ten small shops in two rows, on their own paved street south of the square.
@@ -89,6 +92,7 @@ const Harbor=(()=>{
  }
  for(let a=107;a<=111;a++)for(let b=124;b<=127;b++)blocked.add(a+size*b)
  for(let a=146;a<=148;a++)blocked.add(a+size*127)
+ for(const [u,v] of (typeof module==='undefined'?Annals:require('./annals.js')).lots)for(let a=u-1;a<u+2;a++)for(const b of [v-1,v])blocked.add(a+size*b)
  for(const g of grounds)if(g.block)for(let a=g.block[0];a<=g.block[2];a++)for(let b=g.block[1];b<=g.block[3];b++)blocked.add(a+size*b)
  const kinds=[],solid=new Uint8Array(size*size)
  const wall=new Set(['sea','river','falls','cliff','hedge','pillar'])
@@ -554,8 +558,8 @@ const Harbor=(()=>{
   // A hundred neighbours fill the rest of the map, clear of doors, roads and anything that can be used.
   const busy=stops.map(r=>[spotOf(r).x,spotOf(r).y])
   roomy=(u,v)=>walk(u,v)&&['grass','pine','snow','sand','beach'].includes(kind(u,v))&&!wet(u,v)&&!busy.some(([a,b])=>Math.hypot(a-u,b-v)<3.4)
-  crowd=Townsfolk.crowd(arch.townsfolk,s.day,shift(),roomy)
-  crowd.forEach(r=>stops.push({name:r.name+' · '+r.job,verb:'拜訪',x:r.x,y:r.y,at:r.at,id:'folk'+r.i,fn:()=>Townsfolk.visit(r.i),person:true,crowd:true}))
+  crowd=[...Townsfolk.crowd(arch.townsfolk,s.day,shift(),roomy),...Annals.crowd(arch.annals,s.day,shift(),roomy)]
+  crowd.forEach(r=>stops.push({name:r.name+' · '+r.job,verb:'拜訪',x:r.x,y:r.y,at:r.at,id:'folk'+r.i,fn:()=>r.i<100?Townsfolk.visit(r.i):Annals.visit(r.i-100),person:true,crowd:true}))
   for(const label of signs)label.remove()
   signs=stops.map(({name})=>{
    const label=document.createElement('span')
@@ -710,7 +714,7 @@ const Harbor=(()=>{
   out.width=view.width*3;out.height=view.height*3;g.imageSmoothingEnabled=false
   g.drawImage(view,0,0,out.width,out.height)
   Motion.border(g,out.width,out.height,studio.frame,3,studio.title())
-  Motion.iris();Sound.work('shutter')
+  Motion.iris();Sound.work('shutter');if(Snaps.keep(out,studio.title()))toast('照片也收進相簿了。')
   out.toBlob(blob=>{
    if(!blob)return toast('無法產生照片。')
    const a=document.createElement('a')
@@ -991,7 +995,7 @@ const Harbor=(()=>{
   }
  }
  function mood(r){
-  if(r.job&&r.i!==undefined)return s.energy<=0?'zzz':Townsfolk.mood(r.i)
+  if(r.job&&r.i!==undefined)return s.energy<=0?'zzz':r.i<100?Townsfolk.mood(r.i):Annals.mood(r.i-100)
   if(r.kin||r.id>2)return s.energy<=1?'zzz':['note','sun','dots'][(r.id+s.day)%3]
   if(s.votes[r.id]<0&&s.bag[r.id]>=2||s.festival>=0&&Tide.canBuild(s,r.id))return 'bang'
   if(s.bread&&s.gifts[r.id]!==s.day&&s.friends[r.id]<3)return 'bang'
@@ -1086,13 +1090,14 @@ const Harbor=(()=>{
    const at=(a,b,fn,r)=>{const px=a*tile-ox,py=b*tile-oy;if(shown(px,py,r))sprites.push([b,()=>fn(px,py)])}
    at(147,127.6,logs)
    for(const g of grounds)if(g.stand)at(g.mid[0],g.mid[1],(a,b)=>g.stand(a,b,time),90)
+   Annals.lots.forEach(([u,v],k)=>at(u,v,(a,b)=>Annals.house(k,a,b,time),80))
    if(event>=0){const [a,b]=Happenings.list[event][1];at(a,b-.3,(u,v)=>Happenings.draw(event,u,v,time),70)}
    if(built[2])at(132,127.4,longTable,60)
    if(built[1])at(126.5,134,(a,b)=>boat(a,b+Math.round(sin(time*1.5))))
    const now=Courier.step(arch.courier,s.day)
    if(now==='choose'||now==='evening'){at(112,117.4,cart);at(113,118,(a,b)=>person(a,b,8,0,time))}
    if(now==='find')at(105,128,(a,b)=>{box(a-6,b-9+sin(time*4)*2,13,9,ink);box(a-5,b-8+sin(time*4)*2,11,7,cream);box(a-1,b-5+sin(time*4)*2,3,3,'#d65336')})
-   if(!hidden||studio.people)for(const r of crowd){const m=r.at,go=m.path.length>0,by=!go&&greeted.has(r.name);at(m.x,m.y,(a,b)=>Townsfolk.draw(r.i,a,b,go?Math.round(sin(ms/1000*13+r.i)):0,time+r.i,...(by?[Math.sign(Math.round((x-m.x)/1.2)),y<m.y-1?-1:Math.abs(x-m.x)>1.5&&Math.abs(y-m.y)<1?0:1]:[m.dx,m.dy])))}
+   if(!hidden||studio.people)for(const r of crowd){const m=r.at,go=m.path.length>0,by=!go&&greeted.has(r.name);at(m.x,m.y,(a,b)=>(r.i<100?Townsfolk:Annals).draw(r.i%100,a,b,go?Math.round(sin(ms/1000*13+r.i)):0,time+r.i,...(by?[Math.sign(Math.round((x-m.x)/1.2)),y<m.y-1?-1:Math.abs(x-m.x)>1.5&&Math.abs(y-m.y)<1?0:1]:[m.dx,m.dy]),go||by||r.i>99||Motion.calm()?null:Townsfolk.busy(r.i,time,shift())))}
    if(!hidden||studio.people)for(const r of residents){const m=r.at,go=m.path.length>0;at(m.x,m.y,(a,b)=>person(a,b,r.kin?4+r.id:r.id<3?r.id:6+r.id%6,go?Math.round(sin(ms/1000*15)):0,time,...(go||!greeted.has(r.name)?[m.dx,m.dy]:[Math.sign(Math.round((x-m.x)/1.2)),y<m.y-1?-1:Math.abs(x-m.x)>1.5&&Math.abs(y-m.y)<1?0:1])))}
    if(pet)at(pet[0],pet[1]-.05,(a,b)=>Homestead.cat(a,b,arch.homestead.cat[3],pet[3]?Math.round(sin(ms/60)):0,pet[2],pet[4],time))
    const mound=stops[stopOf('dig')]

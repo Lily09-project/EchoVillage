@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 GAME = (Path(__file__).resolve().parents[1] / 'Tide/回聲村_潮燈祭.html').as_uri()
-GROUPS = {'a': [1, 2, 3], 'b': [4, 5, 6, 7], 'c': [8, 9, 10, 11], 'd': [], 'e': []}
+GROUPS = {'a': [1, 2, 3], 'b': [4, 5, 6, 7], 'c': [8, 9, 10, 11], 'd': [], 'e': [], 'f': []}
 SLIDE = """()=>{const m=Shores.land(10),g=Shores.state(10),slick=(x,y)=>m.at(x,y)==='i',free=(x,y)=>Shores.walk(m,g,x,y),q=[[30,26,'']],seen=new Set(['30,26'])
   for(let n=0;n<q.length;n++){const [x,y,p]=q[n];for(const [k,a,b] of [['d',1,0],['a',-1,0],['s',0,1],['w',0,-1]]){if(!free(x+a,y+b))continue
     const to=slick(x+a,y+b)?Stroll.skid(free,slick,x,y,a,b):[x+a,y+b]
@@ -209,6 +209,44 @@ def home(w):
     print('  home and out riding', flush=True)
 
 
+def town(w):
+    """A family moves in, a year ends, a contest is fished on the pier and a photograph ends up on the wall."""
+    p, sheet = w.p, w.p.locator('dialog.sheet')
+    p.evaluate("()=>{s.day=110;commit('sleep');arch.home.xp[0]+=2000;commit('sleep');commit('sleep')}")
+    p.wait_for_function('arch.annals.past.length===1&&arch.annals.past[0][1]===1')
+    p.evaluate('Annals.open(0)')
+    sheet.locator('.card').filter(has_text='漁汛年').get_by_role('button').click()
+    p.wait_for_function('Annals.theme(arch,s.day)===1')
+    sheet.get_by_role('button', name='新村', exact=True).click()
+    sheet.get_by_role('button', name='第 6 塊地').click()
+    p.wait_for_function('arch.annals.folks.length===1&&arch.annals.folks[0][0]===5')
+    sheet.get_by_role('button', name='有話想說').click()
+    sheet.get_by_role('button', name='歡迎搬來').click()
+    p.wait_for_function('arch.annals.folks[0][2]===1')
+    sheet.get_by_role('button', name='關閉').click()
+    p.evaluate('Annals.open(2)')
+    sheet.get_by_role('button', name='去試試看吧').click()
+    p.wait_for_function('arch.annals.said[1]===1')
+    sheet.get_by_role('button', name='關閉').click()
+    p.evaluate("()=>{s.day=119;commitVoyage();Derby.show()}")
+    sheet.get_by_role('button', name='參加比賽').click()
+    p.evaluate("""()=>{const key=(t,k)=>document.querySelector('dialog.sheet').dispatchEvent(new KeyboardEvent(t,{key:' ',bubbles:true}));let on=false
+      window.angler=setInterval(()=>{const g=Derby.live;if(!g)return clearInterval(angler);if(g.top.length&&g.t<88)g.t=88
+        const want=g.phase==='bite'||g.phase==='fight'&&g.fight.strain<(g.fight.pull?40:68);if(want!==on){on=want;key(on?'keydown':'keyup')}},16)}""")
+    p.wait_for_function('arch.derby.played===1', timeout=60000)
+    assert p.evaluate('arch.derby.big>30&&arch.derby.last===119')
+    sheet.get_by_role('button', name='關閉').click()
+    p.evaluate('Harbor.photo()')
+    with p.expect_download():
+        p.locator('#harbor .use').click()
+    p.evaluate('Harbor.photo()')
+    p.evaluate('Annals.open(4)')
+    sheet.get_by_role('button', name='掛在家裡').click()
+    p.wait_for_function('Snaps.wall().length===1')
+    sheet.get_by_role('button', name='關閉').click()
+    print('  town grew', flush=True)
+
+
 if __name__ == '__main__':
     part = sys.argv[1] if len(sys.argv) > 1 else 'all'
     with sync_playwright() as pw:
@@ -231,9 +269,11 @@ if __name__ == '__main__':
                 dive(walk)
             if name == 'e':
                 home(walk)
-            kept = page.evaluate('JSON.stringify([arch.shores,arch.deep,arch.hearth])')
+            if name == 'f':
+                town(walk)
+            kept = page.evaluate('JSON.stringify([arch.shores,arch.deep,arch.hearth,arch.annals,arch.derby])')
             page.reload()
-            assert page.evaluate('JSON.stringify([arch.shores,arch.deep,arch.hearth])') == kept and page.evaluate('persistent&&Harbor.active')
+            assert page.evaluate('JSON.stringify([arch.shores,arch.deep,arch.hearth,arch.annals,arch.derby])') == kept and page.evaluate('persistent&&Harbor.active')
             assert page.evaluate('arch.shores.found.filter(Boolean).length') == len(islands)
             assert not errors, errors
             page.close()

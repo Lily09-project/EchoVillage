@@ -18,6 +18,7 @@ const Seafaring=(()=>{
  const sizes=i=>{const r=i%6;return [[8,28],[14,42],[20,60],[26,85],[34,120],[80,260]][r]}
  const value=(i,cm)=>Math.round((4+(i%6)*(i%6)*3+Math.floor(i/12)*2)*(.6+cm/sizes(i)[1]))
  const town=()=>typeof module==='undefined'?Townsfolk:require('./townsfolk.js')
+ const annals=()=>typeof module==='undefined'?Annals:require('./annals.js')
  const price=(a,day,i,cm)=>Math.max(1,Math.round(value(i,cm)*town().rate(a,day,3)))
  const hulls=[['小漁船',0,0],['雙桅帆船',180,3],['貨運帆船',420,6],['遠洋探險船',900,10],['潮燈旗艦',1800,16]]
  const rods=[['竹釣竿',0],['松木釣竿',90],['黃銅捲線竿',240],['鯨鬚釣竿',560]]
@@ -69,6 +70,8 @@ const Seafaring=(()=>{
  const has=(d,k)=>d.crew.includes(k)
  const job=(a,i,b)=>(typeof module==='undefined'?Calling:require('./calling.js')).power(a,i,b)
  const casts=(d,more=0)=>6+d.hull+(has(d,9)?2:0)+more
+ // Extra casts from the fisher's patience and from a year of full nets.
+ const extra=(a,day)=>job(a,1,1)+Number(annals().blessed(a,day,1))
  const left=(d,day,more=0)=>casts(d,more)-(d.cast[0]===day?d.cast[1]:0)
  const kinds=(d,i)=>d.best.slice(i*6,i*6+6).filter(Boolean).length
  const reach=d=>d.hull*3+1
@@ -100,7 +103,7 @@ const Seafaring=(()=>{
    case 'paint':if(!num(i,2)||!num(j,[7,5,4][i])||d.paint[i]===j)return false;d.paint[i]=j;coins-=j?15:0;break
    case 'hire':if(!crew[i]||has(d,i)||d.trip)return false;d.crew.push(i);coins-=crew[i][2];break
    case 'dismiss':if(!has(d,i)||d.trip)return false;d.crew=d.crew.filter(k=>k!==i);break
-   case 'cast':if(!num(i,11)||left(d,day,job(a,1,1))<1)return false;d.cast=[day,(d.cast[0]===day?d.cast[1]:0)+1];break
+   case 'cast':if(!num(i,11)||left(d,day,extra(a,day))<1)return false;d.cast=[day,(d.cast[0]===day?d.cast[1]:0)+1];break
    case 'land':{
     // i is the kind and j its length. The cast was already counted.
     if(!num(i,71)||!num(j,sizes(i)[1])||j<sizes(i)[0]||d.cast[0]!==day)return false
@@ -110,7 +113,7 @@ const Seafaring=(()=>{
    case 'return':{
     if(!d.trip||day<d.trip[1]+d.trip[2])return false
     const [to,from]=d.trip,ok=hash(from,to,d.log.length)%100<chance(d,to,from),n=hash(from,to,9)
-    const gain=Math.round((ok?40+to*14+d.hull*10:12+to*4)*(has(d,5)?1.3:1)*(1+job(a,4,0)/100))
+    const gain=Math.round((ok?40+to*14+d.hull*10:12+to*4)*(has(d,5)?1.3:1)*(1+job(a,4,0)/100)*(annals().blessed(a,day,4)?1.2:1))
     coins+=gain;d.trips[to]++;d.trip=null;d.log.push([day,to,Number(!ok),gain]);if(d.log.length>20)d.log.shift()
     if(ok)bag[n%3]+=2
     home.xp[4]=Math.min(1e9,home.xp[4]+10);break
@@ -248,7 +251,7 @@ const Seafaring=(()=>{
  function angle(sh){
   const d=arch.seafaring,open=places.map((_,i)=>i).filter(seen)
   if(!open.includes(spot))spot=0
-  const n=left(d,s.day,job(arch,1,1)),view=sh.canvas(sh.row('hero'),160,96,()=>{},'釣魚畫面')
+  const n=left(d,s.day,extra(arch,s.day)),view=sh.canvas(sh.row('hero'),160,96,()=>{},'釣魚畫面')
   let fight=null,hold=false,last=0,catchOf=null
   const idle=()=>Sheet.ink(view,()=>{const t=Motion.calm()?0:performance.now()/1000;water(t);if(catchOf){box(38,24,84,44,'#fffaf0');box(38,24,84,2,'#d99a35');box(38,66,84,2,'#d99a35');swim(80,44,catchOf[0],1.3,t)}})
   function water(t){
@@ -293,7 +296,7 @@ const Seafaring=(()=>{
    requestAnimationFrame(step)
   }
   function after(text){
-   const n=left(arch.seafaring,s.day)
+   const n=left(arch.seafaring,s.day,extra(arch,s.day))
    main.textContent='再下一竿';main.disabled=n<1;for(const b of row.children)if(b!==main)b.disabled=false
    say(text+'　剩 '+n+' 竿。');idle()
   }
