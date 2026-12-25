@@ -67,8 +67,9 @@ const Seafaring=(()=>{
    &&num(d.rescue,day)&&num(d.rescues,1e6)
  }
  const has=(d,k)=>d.crew.includes(k)
- const casts=d=>6+d.hull+(has(d,9)?2:0)
- const left=(d,day)=>casts(d)-(d.cast[0]===day?d.cast[1]:0)
+ const job=(a,i,b)=>(typeof module==='undefined'?Calling:require('./calling.js')).power(a,i,b)
+ const casts=(d,more=0)=>6+d.hull+(has(d,9)?2:0)+more
+ const left=(d,day,more=0)=>casts(d,more)-(d.cast[0]===day?d.cast[1]:0)
  const kinds=(d,i)=>d.best.slice(i*6,i*6+6).filter(Boolean).length
  const reach=d=>d.hull*3+1
  function length(d,i,day){
@@ -88,27 +89,28 @@ const Seafaring=(()=>{
   const rare=roll<34?0:roll<58?1:roll<76?2:roll<89?3:roll<102?4:5,k=i*6+rare,[lo,hi]=sizes(k)
   return [k,lo+Math.floor((hi-lo)*((n>>>8)%100)/100)]
  }
+ const cheaper=(a,n)=>Math.round(n*(1-job(a,6,0)/100))
  function act(a,s,op,i=0,j=0){
   const day=s.day,d=structuredClone(a.seafaring),home=structuredClone(a.home)
   let coins=home.coins
   const bag=s.bag.slice()
   switch(op){
-   case 'hull':if(d.hull>=4)return false;d.hull++;coins-=hulls[d.hull][1];bag[2]-=hulls[d.hull][2];break
-   case 'rod':if(d.rod>=3)return false;d.rod++;coins-=rods[d.rod][1];break
+   case 'hull':if(d.hull>=4)return false;d.hull++;coins-=cheaper(a,hulls[d.hull][1]);bag[2]-=hulls[d.hull][2];break
+   case 'rod':if(d.rod>=3)return false;d.rod++;coins-=cheaper(a,rods[d.rod][1]);break
    case 'paint':if(!num(i,2)||!num(j,[7,5,4][i])||d.paint[i]===j)return false;d.paint[i]=j;coins-=j?15:0;break
    case 'hire':if(!crew[i]||has(d,i)||d.trip)return false;d.crew.push(i);coins-=crew[i][2];break
    case 'dismiss':if(!has(d,i)||d.trip)return false;d.crew=d.crew.filter(k=>k!==i);break
-   case 'cast':if(!num(i,11)||left(d,day)<1)return false;d.cast=[day,(d.cast[0]===day?d.cast[1]:0)+1];break
+   case 'cast':if(!num(i,11)||left(d,day,job(a,1,1))<1)return false;d.cast=[day,(d.cast[0]===day?d.cast[1]:0)+1];break
    case 'land':{
     // i is the kind and j its length. The cast was already counted.
     if(!num(i,71)||!num(j,sizes(i)[1])||j<sizes(i)[0]||d.cast[0]!==day)return false
-    d.best[i]=Math.max(d.best[i],j);d.caught++;coins+=price(a,day,i,j);if(a.townsfolk)a.townsfolk=town().sold(a.townsfolk,day,3,1);home.xp[1]=Math.min(1e9,home.xp[1]+4+i%6*2);break
+    coins+=Math.round(price(a,day,i,j)*(1+job(a,1,0)/100))+(d.best[i]?0:job(a,5,1));d.best[i]=Math.max(d.best[i],j);d.caught++;if(a.townsfolk)a.townsfolk=town().sold(a.townsfolk,day,3,1);home.xp[1]=Math.min(1e9,home.xp[1]+4+i%6*2);break
    }
    case 'send':if(!num(i,11)||d.trip||!d.crew.length||i>=reach(d)+3)return false;d.trip=[i,day,length(d,i,day)];break
    case 'return':{
     if(!d.trip||day<d.trip[1]+d.trip[2])return false
     const [to,from]=d.trip,ok=hash(from,to,d.log.length)%100<chance(d,to,from),n=hash(from,to,9)
-    const gain=Math.round((ok?40+to*14+d.hull*10:12+to*4)*(has(d,5)?1.3:1))
+    const gain=Math.round((ok?40+to*14+d.hull*10:12+to*4)*(has(d,5)?1.3:1)*(1+job(a,4,0)/100))
     coins+=gain;d.trips[to]++;d.trip=null;d.log.push([day,to,Number(!ok),gain]);if(d.log.length>20)d.log.shift()
     if(ok)bag[n%3]+=2
     home.xp[4]=Math.min(1e9,home.xp[4]+10);break
@@ -227,11 +229,11 @@ const Seafaring=(()=>{
   const paintView=()=>Sheet.ink(view,()=>{const t=Motion.calm()?0:performance.now()/1000;box(0,0,170,84,'#9fdcea');oval(30,18,18,4,'#ffffffb0');oval(130,26,24,4,'#ffffffb0');box(0,60,170,24,'#2f93b0');for(let j=0;j<14;j++)box((j*31+t*7)%170,63+j*5%20,8,1,'#a9f5ee');ship(85,69+Math.round(sin(t*1.6)),d,t);c.globalAlpha=.7;box(50,69,70,3,'#5ec0d2');c.globalAlpha=1})
   paintView();sh.every(110,paintView)
   const next=hulls[d.hull+1],r=sh.row('line')
-  sh.el(r,'b',hulls[d.hull][0]+'　每天 '+casts(d)+' 竿 · 船員 '+(d.hull+1)+' 位')
-  if(next)sh.button(r,'改造成'+next[0]+' '+next[1]+' 貝 · 松木 '+next[2],()=>go(sh,()=>{Harbor.perform('hammer');return '新船下水了！'},'hull'),{cls:'main',off:arch.home.coins<next[1]||s.bag[2]<next[2]})
+  sh.el(r,'b',hulls[d.hull][0]+'　每天 '+casts(d,job(arch,1,1))+' 竿 · 船員 '+(d.hull+1)+' 位')
+  if(next)sh.button(r,'改造成'+next[0]+' '+cheaper(arch,next[1])+' 貝 · 松木 '+next[2],()=>go(sh,()=>{Harbor.perform('hammer');return '新船下水了！'},'hull'),{cls:'main',off:arch.home.coins<cheaper(arch,next[1])||s.bag[2]<next[2]})
   const rod=rods[d.rod+1],q=sh.row('line')
   sh.el(q,'b',rods[d.rod][0]+'　越好的釣竿，魚越不容易扯斷線')
-  if(rod)sh.button(q,'換成'+rod[0]+' '+rod[1],()=>go(sh,'新釣竿到手。','rod'),{off:arch.home.coins<rod[1]})
+  if(rod)sh.button(q,'換成'+rod[0]+' '+cheaper(arch,rod[1]),()=>go(sh,'新釣竿到手。','rod'),{off:arch.home.coins<cheaper(arch,rod[1])})
   for(const [title,n,i] of [['船身',8,0],['船帆',6,1],['旗幟',5,2]]){
    const w=sh.row();sh.el(w,'span',title)
    for(let j=0;j<n;j++){const b=sh.button(w,i?[,sails,flags][i][j]:'',()=>go(sh,'換好了。','paint',i,j),{on:d.paint[i]===j});if(!i){b.style.background=paints[j];b.setAttribute('aria-label','船身顏色 '+(j+1));b.classList.add('dot')}}
@@ -246,7 +248,7 @@ const Seafaring=(()=>{
  function angle(sh){
   const d=arch.seafaring,open=places.map((_,i)=>i).filter(seen)
   if(!open.includes(spot))spot=0
-  const n=left(d,s.day),view=sh.canvas(sh.row('hero'),160,96,()=>{},'釣魚畫面')
+  const n=left(d,s.day,job(arch,1,1)),view=sh.canvas(sh.row('hero'),160,96,()=>{},'釣魚畫面')
   let fight=null,hold=false,last=0,catchOf=null
   const idle=()=>Sheet.ink(view,()=>{const t=Motion.calm()?0:performance.now()/1000;water(t);if(catchOf){box(38,24,84,44,'#fffaf0');box(38,24,84,2,'#d99a35');box(38,66,84,2,'#d99a35');swim(80,44,catchOf[0],1.3,t)}})
   function water(t){

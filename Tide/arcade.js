@@ -22,14 +22,15 @@ const Arcade=(()=>{
  const medal=n=>n>=100?3:n>=80?2:n>=60?1:0
  // What the game would say out loud right now.
  const tell=[g=>'穿過 '+g.rings.filter(o=>o.hit>0).length+' / 12 個圓環',g=>'收集 '+g.got+' / 20 面旗，撞到 '+g.hits+' 次',g=>'打中 '+g.notes.filter(n=>n.hit>0).length+' / '+g.notes.length+' 個音符',g=>'接到 '+g.at+' / 10 樣，接錯 '+g.wrong+' 樣',g=>'第 '+min(3,g.tries+1)+' 顆石子，最多跳了 '+max(g.best,g.skips)+' 下',g=>g.mode==='show'?'看好順序':'換你了，'+g.at+' / '+(g.round+3),g=>(g.note>0?g.good?'投進了！':'差一點。':'')+'投進 '+g.got+' 封，還有 '+(10-g.shots)+' 封',g=>'找到 '+g.pops.filter(n=>n.hit&&!n.friend).length+' 隻'+(g.bad>=1?'，小心別點到朋友':'')]
+ const job=(a,i,b)=>(node?require('./calling.js'):Calling).power(a,i,b)
  const open1=(d,day,id)=>floor(id/kinds)===season(day)&&!((d.paid[0]===day?d.paid[1]:0)&1<<id%kinds)
- const prize=(a,day,id,score)=>medal(score)&&open1(a.arcade,day,id)?[0,15,25,40][medal(score)]*(a.homestead&&lib().eaten(a.homestead,day,6)?2:1):0
+ const prize=(a,day,id,score)=>medal(score)&&open1(a.arcade,day,id)?[0,15,25,40][medal(score)]*(a.homestead&&lib().eaten(a.homestead,day,6)?2:1)*(1+job(a,13,0)/100):0
  const passed=d=>new Set(d.best.flatMap((n,i)=>n>=60?[i%kinds]:[])).size
  function act(a,s,op,id,score){
   if(op!=='score'||!num(id,count-1)||!num(score,100)||!valid(a.arcade,s.day))return false
   const d=structuredClone(a.arcade),home=structuredClone(a.home),gain=prize(a,s.day,id,score)
   d.best[id]=max(d.best[id],score);d.plays++
-  if(gain){d.paid=[s.day,(d.paid[0]===s.day?d.paid[1]:0)|1<<id%kinds];home.coins+=gain}
+  if(gain){d.paid=[s.day,(d.paid[0]===s.day?d.paid[1]:0)|1<<id%kinds];home.coins+=gain;if(s.energy<6)s.energy=min(6,s.energy+job(a,13,1))}
   if(!num(home.coins,1e12)||!valid(d,s.day))return false
   a.arcade=d;a.home=home
   return true

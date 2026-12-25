@@ -5,6 +5,7 @@ const Shores=(()=>{
  const names=split('回聲港 霧笛礁 松脂島 珊瑚灣 風箏丘 沉鐘城 白鹽港 紅帆埠 琥珀林 月鯨海 極光臺 無名驛')
  const goods=split('麥香餅 霧燈油 松脂塊 貝殼鈕扣 彩紙鳶 古銅鈴 鹽花 紅帆布 琥珀 月光珠 極光玻璃 無名郵票')
  const worth=[12,18,16,22,20,34,15,28,46,52,60,40],holds=[12,20,32,48,72],stock=10
+ const job=(a,i,b)=>(typeof module==='undefined'?Calling:require('./calling.js')).power(a,i,b)
  const pays={mark:8,all:60}
  const start=()=>({found:Array(12).fill(0),hold:Array(12).fill(0),picks:[0,Array(12).fill(0)],deal:[0,Array(12).fill(0)],sold:0})
  const int=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b
@@ -16,7 +17,8 @@ const Shores=(()=>{
  const bits=n=>[0,1,2,3,4].filter(k=>n&1<<k).length
  const done=(d,i)=>d.found[i]===31
  const full=d=>d.hold.reduce((a,b)=>a+b,0)
- const room=(a)=>holds[a.seafaring.hull]-full(a.shores)
+ const hull=a=>holds[a.seafaring.hull]+job(a,6,1),cost=(a,i,k,day,n=1)=>Math.ceil(n*price(i,k,day)*(1-job(a,11,1)/100))
+ const room=(a)=>hull(a)-full(a.shores)
  const today=(r,day)=>r[0]===day?r[1]:Array(12).fill(0)
  // Prices drift every day and rise with distance. One good a day is wanted and pays half as much again.
  const wanted=(i,day)=>{const k=hash(day,i,5)%11;return k>=i?k+1:k}
@@ -32,18 +34,18 @@ const Shores=(()=>{
   let coins=0
   if(op==='mark'){
    if(!i||k>4||d.found[i]&1<<k)return false
-   d.found[i]|=1<<k;coins=pays.mark+(done(d,i)?pays.all:0)
+   d.found[i]|=1<<k;coins=pays.mark+job(a,12,0)+(done(d,i)?pays.all:0)
   }else if(op==='pick'){
    const list=[...today(d.picks,base.day)]
    if(k>2||list[i]&1<<k||room(a)<1)return false
-   list[i]|=1<<k;d.picks=[base.day,list];d.hold[i]++
+   list[i]|=1<<k;d.picks=[base.day,list];d.hold[i]+=Math.min(room(a),1+job(a,5,0))
   }else if(op==='buy'){
    const list=[...today(d.deal,base.day)]
    if(i!==k||list[i]+n>stock||room(a)<n)return false
-   list[i]+=n;d.deal=[base.day,list];d.hold[k]+=n;coins=-n*price(i,k,base.day)
+   list[i]+=n;d.deal=[base.day,list];d.hold[k]+=n;coins=-cost(a,i,k,base.day,n)
   }else if(op==='sell'){
    if(d.hold[k]<n||i===k)return false
-   d.hold[k]-=n;coins=n*offer(i,k,base.day);d.sold=Math.min(1e9,d.sold+n)
+   d.hold[k]-=n;coins=Math.floor(n*offer(i,k,base.day)*(1+job(a,11,0)/100));d.sold=Math.min(1e9,d.sold+n)
   }else return false
   if(a.home.coins+coins<0||a.home.coins+coins>1e12)return false
   a.shores=d;a.home.coins+=coins
@@ -454,7 +456,7 @@ const Shores=(()=>{
    const got=today(d().picks,s.day)[i]
    spare.forEach(([x,y],k)=>{if(!(got&1<<k))list.push(stop(goods[i],'採集',x,y,api=>{
     if(room(arch)<1)return api.note('貨艙滿了，先到市集賣掉一些。')
-    api.perform('reap',()=>{const wrong=Sheet.save(()=>act(arch,s,'pick',i,k));api.note(wrong||goods[i]+' +1　貨艙 '+full(d())+' / '+holds[arch.seafaring.hull])})
+    api.perform('reap',()=>{const old=d().hold[i],wrong=Sheet.save(()=>act(arch,s,'pick',i,k));api.note(wrong||goods[i]+' +'+(d().hold[i]-old)+'　貨艙 '+full(d())+' / '+hull(arch))})
    },{up:18,far:8}))})
    return list
   }
@@ -609,7 +611,7 @@ const Shores=(()=>{
  // ---- Market: what the island makes, what it wants today, and the hold.
  function market(i){
   Sheet.open({id:'market',title:names[i]+'市集',tabs:['買賣','各島行情'],paint:sh=>{
-   const d=arch.shores,cap=holds[arch.seafaring.hull],hot=wanted(i,s.day)
+   const d=arch.shores,cap=hull(arch),hot=wanted(i,s.day)
    if(sh.tab===1){
     sh.el(sh.body,'p','今日各島最想收的貨，賣出價是平常的一點五倍。去過的島才打聽得到。')
     const grid=sh.row('cards');names.forEach((n,k)=>{const ok=k===0||Arch.can(arch,k),w=wanted(k,s.day),e=sh.card(grid,n,ok?'想收 '+goods[w]+'\n收購價 '+offer(k,w,s.day)+' 貝\n特產 '+goods[k]+' '+price(k,k,s.day)+' 貝':'航線還沒開放',()=>{box(0,0,48,36,ok?looks[k]?.g[0]??'#9fce72':'#8fa6b2');if(ok){goodsArt(w,16,20);goodsArt(k,33,20)}});if(k===i)e.classList.add('gold')})
@@ -617,8 +619,8 @@ const Shores=(()=>{
    }
    sh.el(sh.body,'p','貨艙 '+full(d)+' / '+cap+'　貝幣 '+arch.home.coins+'　累計賣出 '+d.sold+' 件')
    const left=stock-today(d.deal,s.day)[i],go=(op,k,n,text)=>sh.act(()=>act(arch,s,op,i,k,n),text)
-   const top=sh.row('cards wide'),e=sh.card(top,'特產 · '+goods[i],'每件 '+price(i,i,s.day)+' 貝　今天還有 '+left+' 件\n船艙裡有 '+d.hold[i]+' 件',()=>{box(0,0,48,36,'#ffe8b0');goodsArt(i,24,20)});e.classList.add('gold')
-   for(const n of [1,5,10])sh.button(e,'買 '+n,()=>go('buy',i,n,goods[i]+' +'+n),{off:left<n||room(arch)<n||arch.home.coins<n*price(i,i,s.day),cls:n===1?'main':''})
+   const top=sh.row('cards wide'),e=sh.card(top,'特產 · '+goods[i],'每件 '+cost(arch,i,i,s.day)+' 貝　今天還有 '+left+' 件\n船艙裡有 '+d.hold[i]+' 件',()=>{box(0,0,48,36,'#ffe8b0');goodsArt(i,24,20)});e.classList.add('gold')
+   for(const n of [1,5,10])sh.button(e,'買 '+n,()=>go('buy',i,n,goods[i]+' +'+n),{off:left<n||room(arch)<n||arch.home.coins<cost(arch,i,i,s.day,n),cls:n===1?'main':''})
    sh.el(sh.body,'h3','賣出 · 今天最想收 '+goods[hot])
    const grid=sh.row('cards')
    goods.forEach((n,k)=>{if(k===i||!d.hold[k])return;const p=offer(i,k,s.day),card=sh.card(grid,n+' × '+d.hold[k],'每件 '+p+' 貝'+(k===hot?'　今天想收':''),()=>{box(0,0,48,36,k===hot?'#ffe08a':'#cfe8f0');goodsArt(k,24,20)});if(k===hot)card.classList.add('gold')

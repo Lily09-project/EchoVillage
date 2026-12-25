@@ -226,7 +226,7 @@ const Stroll=(()=>{
    p.fast=false
    if(!long){if(course.length)course.shift();return false}
    p.dx=Math.sign(Math.round(vx*2));p.dy=Math.sign(Math.round(vy*2));if(p.dx)p.face=p.dx
-   const quick=fast||held.has('run')||g[2],n=Math.min(course.length?long:9,dt*(course.length?(spec.pace?quick?11:7:13):quick?10:6)*(spec.pace??1))
+   const quick=fast||held.has('run')||g[2],n=Math.min(course.length?long:9,dt*(course.length?(spec.pace?quick?11:7:13):quick?10:6)*(spec.pace??1)*(1+Calling.power(arch,12,1)/100))
    p.fast=!!quick
    const u=p.x+n*vx/long,v=p.y+n*vy/long
    let hit=true
