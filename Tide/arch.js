@@ -1,15 +1,15 @@
 'use strict'
 const Arch=(()=>{
  // Raise this whenever a save gains something the previous release would refuse, so that release stops writing.
- const format=10
+ const format=11
  const extensions=typeof module==='undefined'?{fields:Fields,tales:Tales,reef:Reef,almanac:Almanac}:
   {fields:require('./fields.js'),tales:require('./tales.js'),reef:require('./reef.js'),almanac:require('./almanac.js')}
  const frontier=typeof module==='undefined'?{village:Village,journey:Journey,estate:Estate,kin:Kin,orchard:Orchard,story:Story,fair:Fair,galley:Galley}:
   {village:require('./village.js'),journey:require('./journey.js'),estate:require('./estate.js'),kin:require('./kin.js'),orchard:require('./orchard.js'),story:require('./story.js'),fair:require('./fair.js'),galley:require('./galley.js')}
  const letters=typeof module==='undefined'?Courier:require('./courier.js')
- // Records added since format 8: courier, isles and happenings in 9, wardrobe in 10. A file without one has simply not started it.
- const later=typeof module==='undefined'?{courier:letters,isles:Isles,happenings:Happenings,wardrobe:Wardrobe}:
-  {courier:letters,isles:require('./isles.js'),happenings:require('./happenings.js'),wardrobe:require('./wardrobe.js')}
+ // Records added since format 8: courier, isles and happenings in 9, wardrobe in 10, homestead in 11. A file without one has simply not started it.
+ const later=typeof module==='undefined'?{courier:letters,isles:Isles,happenings:Happenings,wardrobe:Wardrobe,homestead:Homestead}:
+  {courier:letters,isles:require('./isles.js'),happenings:require('./happenings.js'),wardrobe:require('./wardrobe.js'),homestead:require('./homestead.js')}
  const islands='回聲港 霧笛礁 松脂島 珊瑚灣 風箏丘 沉鐘城 白鹽港 紅帆埠 琥珀林 月鯨海 極光臺 無名驛'.split(' ')
  // Name, discovery, promise A/B, permanent outcome A/B
  const people=[
@@ -163,7 +163,7 @@ const Arch=(()=>{
   try{
    if(typeof raw!=='string'||raw.length>262144||new TextEncoder().encode(raw).length>262144)return null
    const data=JSON.parse(raw)
-   if(![5,6,7,8,9,format].includes(data.version)){
+   if(![5,6,7,8,9,10,format].includes(data.version)){
     const base=tide.read(raw)
     if(!base)return null
     const arch=start(home)

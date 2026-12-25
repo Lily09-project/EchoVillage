@@ -22,6 +22,14 @@ const Harbor=(()=>{
  ]
  // Work spots shared with the original festival. The last number is the interact() id.
  const spots=[['田地',109,129,0],['釣台',124,132,1],['柴堆',147,129,2]]
+ // Open-air places. Trees keep out of clear, and block cannot be walked through.
+ const grounds=[
+  {id:'meadow',name:'晨露農地',at:[75,127],up:92,clear:[70,121,80,128],verb:'照料',open:()=>Homestead.open(0),
+   under:(ox,oy,time)=>Homestead.yard(72*tile-ox,123*tile-oy,Homestead.state(),s.day,time),mid:[75,125]},
+  {id:'pasture',name:'草原牧場',at:[76,133],up:36,clear:[69,132,83,142],block:[71,134,81,139],verb:'進入',open:()=>Homestead.open(3),
+   under:(ox,oy,time)=>{const h=Homestead.state();Homestead.pen(71*tile-ox-8,134*tile-oy-8,h,time);Homestead.pen(71*tile-ox-8,134*tile-oy-8,h,time,true)},mid:[76,137]}
+ ]
+ const inside=([a,b,u,v],x,y)=>x>=a&&x<=u&&y>=b&&y<=v
  const secrets=[
   ['飛瀑步道',96,92],['秘密花園',65,154],['石柱遺跡',205,100],['湖畔棧橋',167,67],['望海崖',210,128]
  ]
@@ -60,12 +68,13 @@ const Harbor=(()=>{
  }
  for(let a=107;a<=111;a++)for(let b=124;b<=127;b++)blocked.add(a+size*b)
  for(let a=146;a<=148;a++)blocked.add(a+size*127)
+ for(const g of grounds)if(g.block)for(let a=g.block[0];a<=g.block[2];a++)for(let b=g.block[1];b<=g.block[3];b++)blocked.add(a+size*b)
  const kinds=[],solid=new Uint8Array(size*size)
  const wall=new Set(['sea','river','falls','cliff','hedge','pillar'])
  for(let y=0;y<size;y++)for(let x=0;x<size;x++)kinds.push(terrain(x,y))
  const kind=(x,y)=>x<0||y<0||x>=size||y>=size?'sea':kinds[x+size*y]
  function isTree(u,v){
-  if((u*11+v*13+u*v)%17!==0||!['grass','pine','snow'].includes(kind(u,v))||blocked.has(u+size*v))return false
+  if((u*11+v*13+u*v)%17!==0||!['grass','pine','snow'].includes(kind(u,v))||blocked.has(u+size*v)||grounds.some(g=>inside(g.clear,u,v)))return false
   if([[0,1],[0,-1],[1,0],[-1,0]].some(([a,b])=>['river','stairs','bridge'].includes(kind(u+a,v+b))))return false
   return !places.some(([,a,b])=>Math.abs(u-a)<4&&Math.abs(v-b)<5)&&!near2(spots,u,v,3)&&!near2(secrets,u,v,1)
    &&!portal.some(([a,b])=>Math.abs(u-a)<=2&&Math.abs(v-b)<=2)&&!(u>103&&u<114&&v>114&&v<130)
@@ -206,7 +215,7 @@ const Harbor=(()=>{
   box(x+11,y-52,12,3,'#ffffff')
  }
  function house(x,y,i,time){
-  const roof=roofs[i%3]
+  const roof=i?roofs[i%3]:Homestead.roof()
   cottage(x,y-4,roof)
   for(const dir of [-1,1]){
    const a=x+dir*26
@@ -339,6 +348,7 @@ const Harbor=(()=>{
    dot(-2,-43,2,2,'#e95555');dot(2,-43,2,2,'#e95555')
    for(let j=0;j<5;j++)block(-4+j,-42+j,9-2*j,1,'#e95555')
   }
+  if(i===0&&typeof arch!=='undefined'&&arch?.homestead)Homestead.trim(x,y,Homestead.state(),time)
   if(i===0||i===4){
    for(let j=0;j<3;j++){
     const rise=(time*6+j*7)%21
@@ -505,6 +515,8 @@ const Harbor=(()=>{
   spots.forEach(([name,a,b,site],i)=>stops.push({name:name+' · '+jobs[i],verb:'',x:a,y:b,fn:()=>interact(site),id:'site'+site,up:[26,-22,52][i]}))
   residents.forEach(({name,x:a,y:b,id,kin,job,at})=>stops.push({name:name+' · '+job,verb:'拜訪',x:a,y:b,at,id:kin?'kin'+id:'site'+(5+id),
    fn:()=>kin?Kin.resident(id):id<3?interact(5+id):Tales.resident(id),person:true}))
+  grounds.forEach(g=>stops.push({name:g.name,verb:g.verb,x:g.at[0],y:g.at[1],up:g.up,id:g.id,fn:g.open}))
+  if(arch.home.cat&&arch.homestead.dug!==s.day){const [a,b]=safe(...Homestead.burrow(s.day));stops.push({name:'貓咪發現的東西',verb:'挖開',x:a,y:b,up:20,id:'dig',fn:dig})}
   if(event>=0){const [name,[a,b]]=Happenings.list[event];stops.push({name,verb:'處理',x:a,y:b,fn:Happenings.meet,id:'event',up:52})}
   const now=Courier.step(arch.courier,s.day)
   if(now==='find')stops.push({name:'被風吹走的信',verb:'撿起',x:105,y:128,fn:Courier.letter,id:'letter'})
@@ -587,20 +599,41 @@ const Harbor=(()=>{
  function lesson(on){Controls.data.lesson=!on;Controls.store();moved=false;lessonStep();if(on&&s.day>1)toast('教學只在第一天出現，操作說明在選單的操作手札。')}
  function waterAll(){
   // Water every thirsty plot on the farm as one saved action.
-  const next={fields:arch.fields,home:arch.home,orchard:arch.orchard}
+  const next={fields:arch.fields,home:arch.home,orchard:arch.orchard,homestead:arch.homestead}
   let n=0
   for(let i=0;i<arch.fields.plots.length;i++)n+=Fields.act(next,s.day,'water',i)
   for(let i=0;i<arch.orchard.plots.length;i++)n+=Orchard.act(next,s.day,'water',i)
-  if(!n)return toast('農園和溫室今天都不缺水。')
-  const old=[arch.fields,arch.orchard]
-  arch.fields=next.fields;arch.orchard=next.orchard
+  const dry=Homestead.state().beds.filter(b=>b&&!b[2]).length
+  if(Homestead.act(next,s,'water'))n+=dry
+  if(!n)return toast('農園、溫室和露天農地今天都不缺水。')
+  const old=[arch.fields,arch.orchard,arch.homestead]
+  arch.fields=next.fields;arch.orchard=next.orchard;arch.homestead=next.homestead
   if(commitVoyage()){chime();perform('water');return toast('澆好了 '+n+' 格。')}
-  ;[arch.fields,arch.orchard]=old
+  ;[arch.fields,arch.orchard,arch.homestead]=old
   refresh();toast('儲存失敗，澆水已復原。')
+ }
+ function dig(){
+  const coins=arch.home.coins,wrong=Sheet.save(()=>Homestead.act(arch,s,'dig'))
+  if(wrong)return toast(wrong)
+  perform('sow');toast('貓咪刨了刨土，挖到 '+(arch.home.coins-coins)+' 貝幣！')
+ }
+ // The cat walks in the traveller's footsteps, or sits by the front door.
+ const steps=[]
+ let pet=null
+ function heel(){
+  if(!arch.home.cat){pet=null;return}
+  if(!arch.following){pet=[122.4,128.6,1,0,true];return}
+  const last=steps.at(-1)
+  if(last&&Math.hypot(last[0]-x,last[1]-y)>4)steps.length=0
+  if(!last||Math.hypot(last[0]-x,last[1]-y)>.18)steps.push([x,y])
+  const at=steps.length>9?steps.shift():null
+  if(at)pet=[at[0],at[1],Math.sign(at[0]-(pet?.[0]??x))||pet?.[2]||1,1,false]
+  else if(!pet||Math.hypot(pet[0]-x,pet[1]-y)>4)pet=[x-1.2,y,1,0,true]
+  else pet=[pet[0],pet[1],pet[2],0,steps.length<9||!wasMoving]
  }
  function food(){
   const hungry=names.flatMap((name,i)=>s.bread&&s.gifts[i]!==s.day&&s.friends[i]<3&&stopOf('site'+(5+i))>=0?[['送給'+name,()=>goTo('site'+(5+i))]]:[])
-  panel('食物袋','麵包 ×'+s.bread+'\n'+(s.bread?'每位村民每天可以收一份。':'帶兩份金麥到風車磨坊就能烤麵包。'),[...hungry,['去風車磨坊',()=>goTo(16)],['雙園食堂的料理',()=>goTo(4)]])
+  panel('食物袋','麵包 ×'+s.bread+'\n'+(s.bread?'每位村民每天可以收一份。':'帶兩份金麥到風車磨坊就能烤麵包。'),[...hungry,['去風車磨坊',()=>goTo(16)],['雙園食堂的料理',()=>goTo(4)],['新廚房',()=>Homestead.open(1)]])
  }
  const toolset=[['鋤頭','hoe',()=>goTo('site0')],['水壺','can',()=>goTo(7,false)&&(after=waterAll,course.length||(after=null,waterAll()))],
   ['釣竿','rod',()=>goTo('site1')],['斧頭','axe',()=>goTo('site2')],['食物','food',food],['背包','bag',()=>Satchel.open()],['衣櫥','coat',()=>Wardrobe.open()]]
@@ -850,7 +883,7 @@ const Harbor=(()=>{
   if(!moved){moved=true;lessonStep()}
   dx=Math.sign(Math.round(vx*2));dy=Math.sign(Math.round(vy*2))
   const fast=held.has('run')||held.has('padrun')||padRun
-  const step=Math.min(course.length?length:9,dt*(course.length?22:fast?11:6))
+  const step=Math.min(course.length?length:9,dt*(course.length?22:fast?11:6)*(Homestead.eaten(arch.homestead,s.day,1)?1.35:1))
   const u=x+step*vx/length,v=y+step*vy/length
   if(walk(Math.round(u),Math.round(y)))x=u
   if(walk(Math.round(x),Math.round(v)))y=v
@@ -949,6 +982,7 @@ const Harbor=(()=>{
     if(prints.length>60)prints.shift()
    }
   }
+  if(!idle)heel()
   if(wasMoving&&!moving)remember()
   wasMoving=moving
   // Hidden places appear on the map only when someone walks close to them.
@@ -980,6 +1014,7 @@ const Harbor=(()=>{
    falls(ox,oy,w,h,time)
    const shown=(a,b,r=40)=>a>-r&&a<w+r&&b>-20&&b<h+90
    if(shown(107*tile-ox,124*tile-oy,100))field(107*tile-ox-8,124*tile-oy-8)
+   for(const g of grounds)if(g.under&&shown(g.mid[0]*tile-ox,g.mid[1]*tile-oy,130))g.under(ox,oy,time)
    if(built[0]){const a=(river(121)+5)*tile-ox,b=121*tile-oy;if(shown(a,b))wheel(a,b,time)}
    // Trees, people and buildings share one back-to-front order.
    const sprites=[],busy=hidden?studio.act(time):still?null:work(ms),fast=held.has('run')||held.has('padrun')||padRun
@@ -1010,6 +1045,9 @@ const Harbor=(()=>{
    if(now==='choose'||now==='evening'){at(112,117.4,cart);at(113,118,(a,b)=>person(a,b,8,0,time))}
    if(now==='find')at(105,128,(a,b)=>{box(a-6,b-9+sin(time*4)*2,13,9,ink);box(a-5,b-8+sin(time*4)*2,11,7,cream);box(a-1,b-5+sin(time*4)*2,3,3,'#d65336')})
    if(!hidden||studio.people)for(const r of residents){const m=r.at,go=m.path.length>0;at(m.x,m.y,(a,b)=>person(a,b,r.kin?4+r.id:r.id<3?r.id:6+r.id%6,go?Math.round(sin(ms/1000*15)):0,time,...(go||!greeted.has(r.name)?[m.dx,m.dy]:[Math.sign(Math.round((x-m.x)/1.2)),y<m.y-1?-1:Math.abs(x-m.x)>1.5&&Math.abs(y-m.y)<1?0:1])))}
+   if(pet)at(pet[0],pet[1]-.05,(a,b)=>Homestead.cat(a,b,arch.homestead.cat[3],pet[3]?Math.round(sin(ms/60)):0,pet[2],pet[4],time))
+   const mound=stops[stopOf('dig')]
+   if(mound)at(mound.x,mound.y-.2,(a,b)=>{oval(a,b-1,7,3,'#8a5a3a');oval(a,b-3,5,2,'#a5714a');if(sin(time*4)>0){box(a-1,b-9,3,1,'#fff7cf');box(a,b-10,1,3,'#fff7cf')}})
    const dark=s.end>=0||s.energy<=1
    Wildlife.draw(sprites,{ox,oy,w,h},kind,(a,b)=>walk(a,b)&&!['road','bridge','stairs'].includes(kind(a,b)),season,dark,time)
    sprites.push([y+.01,()=>person(w/2,h*.58,3,moving?Math.round(sin(ms/1000*(fast?25:19))):0,time,dx,dy,busy,fast)])
