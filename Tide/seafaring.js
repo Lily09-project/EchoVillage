@@ -335,7 +335,7 @@ const Seafaring=(()=>{
   if(isle<0){
    sh.el(sh.body,'p','每座島都有自己的風景、曲子和四章故事。完成 '+d.picks.filter(n=>n>=0).length+' / 12。')
    const grid=sh.row('cards wide')
-   places.forEach((n,i)=>{const ok=seen(i),e=sh.card(grid,n,ok?d.picks[i]>=0?'紀念品：'+tales[i][8]:'第 '+(d.isles[i]+1)+' 章':'尚未登岸',()=>scene(i,2+i,d.picks[i]),160,84);if(!ok)e.classList.add('dim');if(d.picks[i]>=0)e.classList.add('gold');sh.button(e,ok?'打開':'先看風景',()=>{isle=i;sh.draw();sh.dialog.scrollTop=0},{cls:ok?'main':''})})
+   places.forEach((n,i)=>{const ok=seen(i),e=sh.card(grid,n,ok?d.picks[i]>=0?'紀念品：'+tales[i][8]:'第 '+(d.isles[i]+1)+' 章':'尚未登岸',()=>scene(i,2+i,d.picks[i]),160,84);if(!ok)e.classList.add('dim');if(d.picks[i]>=0)e.classList.add('gold');if(i&&Arch.can(arch,i))sh.button(e,'登島散步 '+Shores.bits(arch.shores.found[i])+'/5',()=>{sh.close();Shores.open(i,()=>open(3))},{cls:'main'});sh.button(e,ok?'打開':'先看風景',()=>{isle=i;sh.draw();sh.dialog.scrollTop=0},{cls:ok?'main':''})})
    return
   }
   const i=isle,t=tales[i],view=sh.canvas(sh.row('hero'),160,84,()=>{},places[i]+'的風景')
@@ -360,6 +360,8 @@ const Seafaring=(()=>{
    for(let k=i*6;k<i*6+6;k++){const got=d.best[k],e=sh.card(grid,got?fish[k]:'？？？',got?'最大 '+got+' 公分\n'+['常見','普通','少見','稀有','珍稀','傳說'][k%6]:['常見','普通','少見','稀有','珍稀','傳說'][k%6],()=>{box(0,0,48,36,got?'#5ec0d2':'#8fa6b2');box(0,28,48,8,got?'#f0dca0':'#7a8a94');if(got)swim(23,17,k,.85);else{c.globalAlpha=.35;swim(23,17,k,.85);c.globalAlpha=1}});if(k%6===5&&got)e.classList.add('gold')}
   })
  }
- return {start,valid,act,open,fish,places,crew,tales,hulls,sizes,value,bite,duel,wrestle,left,casts,kinds,length,chance,current,distress,wants,ship,yard,scene,swim,paints}
+ // Straight to one island's water or one island's story.
+ const cast=i=>{spot=i;return open(1)},toIsle=i=>{const sh=open(3);isle=i;sh?.draw?.();return sh}
+ return {start,valid,act,open,cast,isle:toIsle,fish,places,crew,tales,hulls,sizes,value,bite,duel,wrestle,left,casts,kinds,length,chance,current,distress,wants,ship,yard,scene,swim,paints}
 })()
 if(typeof module!=='undefined')module.exports=Seafaring

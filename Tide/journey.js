@@ -315,8 +315,8 @@ const Journey=(()=>{
    else if(!(arch.journey.charted&1<<at))tell(transact('chart',at)?'已繪製航線，現在可以下潛':'未能保存')
    else{
     end()
-    if(at===0||Arch.has(arch,at))Almanac.walk(at,()=>sail(at))
-    else if(Arch.can(arch,at))Letters.port(at)
+    if(at===0)Almanac.walk(at,()=>sail(at))
+    else if(Arch.can(arch,at))Shores.open(at,()=>sail(at))
     else open('這座島尚未開放登岸。請先在群島航圖完成前置航程。')
    }
   }
