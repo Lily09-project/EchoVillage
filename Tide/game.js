@@ -81,7 +81,7 @@ function closePanel(){
  $('chartView').hidden=true;$('chartView').replaceChildren()
  $('shade').querySelector('article').removeAttribute('data-mode')
  $('portrait').hidden=true
- $('voyage').hidden=true;$('shade').hidden=true;casting=false;$('fish').hidden=true;$('fish').className=''
+ $('voyage').hidden=true;$('shade').hidden=true;if(casting)Harbor.rest('fish');casting=false;$('fish').hidden=true;$('fish').className=''
 }
 // The last sixty things villagers said, kept on this device only.
 let talks=[]
@@ -155,6 +155,7 @@ function project(i){
  const job=Tide.projects[i]
  const choices=Tide.canBuild(s,i)?[['一起建造',()=>{
   if(commit('build',i)){
+   Harbor.perform('hammer')
    chime([659,784,1047,1319])
    panel(job.name+'完工了！',names[i]+'和你一起完成了'+job.name+'。'+job.perk+'。'+(s.built.every(Boolean)?'\n\n三項建設都完成了。去燈塔，看看大家留下的話吧。':''))
   }
@@ -211,8 +212,9 @@ function commit(action,i,v){
  if(action==='land')Arch.rescue(arch,s.day,i)
  const skill=['farm','fish','wood','bake','land'].indexOf(action)
  if(skill>=0)arch.home.xp[skill]=Math.min(1e9,arch.home.xp[skill]+5)
- if(action==='sleep'||action==='continue')settle()
+ if(action==='sleep'||action==='continue'){settle();Calling.wake(arch,s);Annals.wake(arch,s)}
  save();refresh();chime()
+ if(action==='sleep'||action==='continue')Motion.day('第 '+s.day+' 天','春夏秋冬'[Letters.season()]+'季 '+((s.day-1)%28+1)+' 日 · '+Letters.weather())
  if(!persistent&&!locked)toast('無法存檔')
  return true
 }
@@ -260,10 +262,12 @@ function voyage(){
 }
 function fish(){
  panel('西岸碼頭','等游標進入綠色區域時收竿。失手不消耗體力。',[['收竿',()=>{
-  if(reel>=30&&reel<=70){if(commit('fish'))toast('釣到了！銀魚 +'+(s.built[1]?2:1))}
-  else{chime([262,196]);toast('魚游走了，再試一次吧。')}
+  if(reel>=30&&reel<=70){if(commit('fish')){Harbor.perform('show',{item:'fish',spot:'site1'});Sound.work('splash');toast('釣到了！銀魚 +'+(s.built[1]?2:1))}}
+  else{chime([262,196]);Harbor.perform('startle');toast('魚游走了，再試一次吧。')}
  }]])
  $('fish').hidden=false;casting=true;reel=0
+ $('shade').querySelector('article').dataset.mode='fish'
+ Harbor.perform('fish',{spot:'site1'})
 }
 function interact(i){
  if(s.end>=0)return festival()
@@ -271,15 +275,15 @@ function interact(i){
  if(i<3&&!s.energy)return toast('今天累了，回紅屋睡一晚吧。')
  if(i===8){
   const ready=s.energy&&s.bag[0]>=2
-  return panel('風車磨坊','兩份金麥和一點體力，能烤出'+(s.built[2]?'四':'三')+'個麵包。每位村民每天可以收一份。'+(ready?'':'\n還需要金麥或體力。'),ready?[['烤麵包',()=>{if(commit('bake'))toast('熱騰騰的麵包 +'+(s.built[2]?4:3))}]]:[])
+  return panel('風車磨坊','兩份金麥和一點體力，能烤出'+(s.built[2]?'四':'三')+'個麵包。每位村民每天可以收一份。'+(ready?'':'\n還需要金麥或體力。'),ready?[['烤麵包',()=>{if(commit('bake')){Harbor.perform('show',{item:'bread'});toast('熱騰騰的麵包 +'+(s.built[2]?4:3))}}]]:[])
  }
  if(i===0){
   const harvesting=!!s.crop
-  if(commit('farm'))toast(!harvesting?'播種完成，明天就能收成！':s.built[0]?'金麥 +2，水車已自動補種。':s.festival>=0?'金麥 +2，可以去磨坊了。':'收下金麥 +2，去找小禾吧。')
+  if(commit('farm')){Harbor.perform(harvesting?'reap':'sow',{spot:'site0'});toast(!harvesting?'播種完成，明天就能收成！':s.built[0]?'金麥 +2，水車已自動補種。':s.festival>=0?'金麥 +2，可以去磨坊了。':'收下金麥 +2，去找小禾吧。')}
   else toast('麥子還在發芽，睡一晚再來。')
  }else if(i===1)fish()
- else if(i===2){if(commit('wood'))toast('劈好了！松木 +1')}
- else if(i===3)panel('海風小屋','睡一晚可以補滿體力，也會讓田裡的麥子成熟。',[['家園與工坊',()=>Home.open()],['別院布置',()=>Estate.open()],['睡到明天',()=>{if(commit('sleep'))toast('早安！'+(s.crop?'麥子熟了。':'今天想做什麼？'))}]])
+ else if(i===2){if(commit('wood')){Harbor.perform('chop',{spot:'site2'});toast('劈好了！松木 +1')}}
+ else if(i===3)panel('海風小屋','睡一晚可以補滿體力，也會讓田裡的麥子成熟。',[['走進家裡',()=>Hearth.open()],['晨露莊園',()=>Homestead.open(0)],['家園與工坊',()=>Home.open()],['別院布置',()=>Estate.open()],['睡到明天',()=>{if(commit('sleep'))toast('早安！'+(s.crop?'麥子熟了。':'今天想做什麼？'))}]])
  else if(i===4){
   if(s.built.every(Boolean))panel('燈塔留言簿','小禾　今天第一朵花開了，和你的帽子一樣黃。\n阿湊　新船的名字決定了，就叫「回聲」。\n桑婆婆　桌子還留了一個空位。晚飯記得回來。')
   else if(s.festival!==-1)panel('潮燈祭的回憶',s.festival?'港口多了一條回家的船。':'老樹下，總有人為你留個座位。')
@@ -294,7 +298,8 @@ function interact(i){
   const word=Courier.rumor(arch.courier,j,s.day)
   const gossip=(word?word+'\n\n':'')+rumor+(s.mail.length&&j===1?(s.mail[0]===0?'診所說收到你的藥箱了。桑婆婆的手傷好多了。':'老鐘的聲音傳到外海了，霧裡也找得到家。')+'\n\n':'')+(neighbor<0?'':names[neighbor]+'說，你今天送了剛出爐的麵包。難怪一路上都是香味！\n\n')
   const gift=s.bread&&s.gifts[j]!==s.day&&s.friends[j]<3?[['送麵包',()=>{
-   if(commit('gift',j))panel(names[j],s.friends[j]===3?['明年第一把麥穗，留給你編船。','下次出海，我替你留船頭的位置。','我把你的名字刻在長桌旁，這兒也是你家。'][j]:'謝謝你！我得跟'+names[(j+1)%3]+'說說，今天有人替我留了早餐。')
+   if(commit('gift',j)){Harbor.perform('give');Harbor.emote('site'+(5+j),'heart')
+   panel(names[j],s.friends[j]===3?['明年第一把麥穗，留給你編船。','下次出海，我替你留船頭的位置。','我把你的名字刻在長桌旁，這兒也是你家。'][j]:'謝謝你！我得跟'+names[(j+1)%3]+'說說，今天有人替我留了早餐。')}
   }]]:[]
   gift.unshift(...Courier.talk(j))
   gift.push(['近況與來信',()=>Tales.resident(j)])
@@ -306,7 +311,7 @@ function interact(i){
   if(v!==-1)return panel(friend,gossip+memories[j][v],gift)
   const ready=s.bag[j]>=2
   panel(friend,gossip+requests[j]+'\n\n'+things[j]+'　'+s.bag[j]+' / 2'+(ready?'　把燈送去哪裡？':''),ready?['留在村裡','送往海上'].map((text,k)=>[text,()=>{
-   if(commit('give',j,k))toast(memories[j][k])
+   if(commit('give',j,k)){Harbor.perform('cheer');Harbor.emote('site'+(5+j),'heart');toast(memories[j][k])}
   }]).concat(gift):gift.concat([['看手札',journal]]))
  }
 }
@@ -323,7 +328,7 @@ $('life').onclick=Almanac.open
 $('trail').onclick=()=>Almanac.walk(0)
 $('book').onclick=$('goal').onclick=journal
 $('sail').onclick=voyage
-$('menu').onclick=()=>panel('回聲村 ・ 群島來信 8.0 開發版',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],['群島來信',Letters.hub],['群島航記',()=>Journey.open()],['試衣間',Wardrobe.open],['聲音',()=>Sound.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],['這次更新',News.open],...webLinks,['重新遊玩',restart]])
+$('menu').onclick=()=>panel('回聲村 ・ 群島來信 8.0 開發版',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],['群島來信',Letters.hub],['群島航記',()=>Journey.open()],['造船塢與遠洋',()=>Seafaring.open()],['居民與小鎮',()=>Townsfolk.open()],['職業與天賦',()=>Townsfolk.open(4)],['一百封信',()=>Saga.open()],['潮風遊藝場',()=>Arcade.open()],['成就與年報',()=>Album.open()],['回聲鎮志',()=>Annals.open()],['釣魚大賽',()=>Derby.show()],['相簿',()=>Annals.open(4)],['試衣間',Wardrobe.open],['拍照模式',()=>{Harbor.open();Harbor.photo()}],['聲音',()=>Sound.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],['這次更新',News.open],...webLinks,['重新遊玩',restart]])
 $('sound').textContent=soundOn?'♫ 開':'♫ 關'
 $('sound').onclick=Sound.mute
 c.canvas.onpointerdown=e=>{

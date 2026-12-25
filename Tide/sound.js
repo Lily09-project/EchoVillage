@@ -14,10 +14,26 @@ const Sound=(()=>{
   winter:{beat:.39,chords:[3,0,5,4,3,0,4,0],line:'7...5...9...7...9.7.5...8.....6.5...7...4...7.9.8...6...7.......'},
   festival:{beat:.205,chords:[5,5,3,4,5,5,4,5],line:'5.7.9.9.8.7.5...5.7.8.7.6.4.6...5.7.9.c.b.9.7...6.8.b.8.9...9...'}
  }
+ // Twelve short tunes, one for each island. Four bars each.
+ const isles=[
+  {beat:.29,chords:[0,3,4,0],line:'4..5.7..9..8.7..6.4.5.6.7.......'},
+  {beat:.42,chords:[5,3,5,4],line:'5.......9...8...7.......6...4...'},
+  {beat:.33,chords:[0,5,3,4],line:'2.4.7...6.5.4...3.5.8...7.6.4...'},
+  {beat:.24,chords:[0,4,3,0],line:'7.9.b.9.8.b.d...a.8.a.c.b.9.7...'},
+  {beat:.22,chords:[3,4,0,0],line:'a.b.c...b.a.8...9.b.9.7.4.7.9...'},
+  {beat:.46,chords:[5,4,3,5],line:'9...5...8...4...7...3...5.......'},
+  {beat:.38,chords:[0,2,3,4],line:'7...9.b.b...9...a...8.a.b.......'},
+  {beat:.25,chords:[5,0,4,5],line:'9.9.c.b.9.7.9...8.8.b.a.9.7.5...'},
+  {beat:.36,chords:[3,0,3,4],line:'5.6.a...9.7.4...6.a.c...b.8.6...'},
+  {beat:.48,chords:[0,3,5,4],line:'4.....7.b.......9.....7.8.......'},
+  {beat:.4,chords:[3,4,5,0],line:'c...a...b...8...9...c...e.......'},
+  {beat:.34,chords:[5,2,3,4],line:'5.7.9.7.6.4.6...5.3.5.8.7.6.4...'}
+ ]
+ const songs={...tunes,...Object.fromEntries(isles.map((t,i)=>['isle'+i,t]))}
  const tuneOf=(season,festival)=>festival?'festival':['spring','summer','autumn','winter'][season]
  // Every note of one step: [semitone, length in steps, voice].
  function notes(name,step){
-  const {chords,line}=tunes[name],k=step%line.length,bar=Math.floor(k/8),beat=k%8,root=chords[bar],out=[]
+  const {chords,line}=songs[name],k=step%line.length,bar=Math.floor(k/8),beat=k%8,root=chords[bar],out=[]
   const n=parseInt(line[k],16)
   if(Number.isFinite(n))out.push([pitch(n)+12,name==='winter'?5:3,'lead'])
   if(beat===0)out.push([pitch(root)-24,7,'bass'])
@@ -28,6 +44,9 @@ const Sound=(()=>{
  const floors={grass:[850,.09,.5],garden:[850,.09,.5],road:[1700,.045,.6],stairs:[1700,.045,.6],ruin:[1500,.05,.6],bridge:[330,.08,1.5],sand:[620,.12,.6],trail:[700,.08,.6],snow:[2500,.1,.7]}
  const floorOf=(kind,season)=>season===3&&!['bridge','ruin','stairs'].includes(kind)?'snow':Object.hasOwn(floors,kind)?kind:'grass'
 
+ let place=-1
+ // Opening an island's page brings its own tune along.
+ const visit=i=>{place=i}
  let context=null,buses=null,hiss=null,step=0,next=0,tune='',birds=0,waves=0,timer=0
  const on=part=>soundOn&&arch.journey.volume>0&&Controls.data[part]>0
  const gain=part=>arch.journey.volume/2*Controls.data[part]/2
@@ -65,6 +84,11 @@ const Sound=(()=>{
   if(!on('ambient')||!ready())return
   noise('ambient',420,context.currentTime,3.4,.05,1.4,.4)
  }
+ const works={wood:[[520,.09,.16],[180,.14,.12]],soil:[[430,.16,.1]],swish:[[2600,.16,.06]],water:[[1500,.24,.07],[2600,.16,.03]],shutter:[[3200,.03,.12],[1800,.05,.1]],splash:[[900,.3,.12]]}
+ function work(kind){
+  if(!works[kind]||!on('sfx')||!ready())return
+  works[kind].forEach(([hz,length,level],i)=>noise('sfx',hz*(.92+Math.random()*.16),context.currentTime+(kind==='shutter'?i*.09:0),length,level))
+ }
  function foot(kind,season,run){
   if(!on('sfx')||!ready())return
   const [hz,length,level]=floors[floorOf(kind,season)],at=context.currentTime
@@ -78,11 +102,11 @@ const Sound=(()=>{
   const now=context.currentTime
   if(playing()){
    ready()
-   const night=s.end<0&&s.energy<=1,name=tuneOf(Letters.season(),s.end>=0)
+   const night=s.end<0&&s.energy<=1,name=place<0?tuneOf(Letters.season(),s.end>=0):'isle'+place
    if(name!==tune){tune=name;step=0;next=0}
    if(next<now)next=now+.1
    while(next<now+.7){
-    const beat=tunes[name].beat*(night?1.25:1)
+    const beat=songs[name].beat*(night?1.25:1)
     for(const [n,length,voice] of notes(name,step)){
      if(night&&voice==='pluck')continue
      tone('music',261.63*2**((n-(night&&voice==='lead'?12:0))/12),next,beat*length+.15,{lead:.034,bass:.036,pluck:.013}[voice],voice==='lead'?(name==='winter'||night?'sine':'triangle'):voice==='bass'?'sine':'triangle')
@@ -128,6 +152,6 @@ const Sound=(()=>{
    }]),
    ['操作設定',Controls.open]])
  }
- return {tunes,notes,tuneOf,floorOf,parts,chime,surf,foot,boot,mute,open,get state(){return context?.state??'off'},get tune(){return tune}}
+ return {visit,isles,songs,tunes,notes,tuneOf,floorOf,parts,chime,surf,foot,work,boot,mute,open,get state(){return context?.state??'off'},get tune(){return tune}}
 })()
 if(typeof module!=='undefined')module.exports=Sound

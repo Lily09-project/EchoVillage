@@ -2,19 +2,23 @@
 // One view over every resource store in the save. Ids: b = original bag, f = fields, o = orchard.
 const Satchel=(()=>{
  const node=typeof module!=='undefined'
- const lib=()=>node?{Home:require('./home.js'),Fields:require('./fields.js'),Orchard:require('./orchard.js')}:{Home,Fields,Orchard}
+ const lib=()=>node?{Home:require('./home.js'),Fields:require('./fields.js'),Orchard:require('./orchard.js'),Homestead:require('./homestead.js'),Townsfolk:require('./townsfolk.js')}:{Home,Fields,Orchard,Homestead,Townsfolk}
  const kinds=['全部','材料','作物','花果','動物產品','食物']
  const grades=['普通','優良','特級']
+ // Produce follows the day's market. The four starting goods keep their own daily price.
+ const markets=['作物','花果','動物產品']
+ const adjust=(price,rate)=>Math.max(1,Math.round(price*rate))
  const base=[['金麥','作物','田地播種，隔天收成'],['銀魚','材料','河邊釣台收竿'],['松木','材料','商街東邊的柴堆'],['麵包','食物','風車磨坊用兩份金麥烘烤']]
  function items(a,s){
-  const {Home,Fields,Orchard}=lib(),rows=[]
-  const add=(id,name,kind,count,price,source)=>{if(count>0)rows.push({id,name,kind,count,price,source})}
+  const {Home,Fields,Orchard,Homestead,Townsfolk}=lib(),rows=[],today=markets.map((_,k)=>Townsfolk.rate(a,s.day,k))
+  const add=(id,name,kind,count,price,source)=>{if(count>0)rows.push({id,name,kind,count,price:id[0]==='b'?price:adjust(price,today[markets.indexOf(kind)]),source})}
   ;[...s.bag,s.bread].forEach((n,i)=>add('b'+i,base[i][0],base[i][1],n,Home.price(s.day,i),base[i][2]))
   a.fields.stock.forEach((n,i)=>add('f'+i,Fields.goods[i],i<36?'作物':'動物產品',n,Fields.price(i),i<36?'農園收成':'農園的牲口棚'))
   a.orchard.stock.forEach((n,k)=>{
    const i=Math.floor(k/3)
    add('o'+k,Orchard.names[i]+' · '+grades[k%3],i<44?'作物':i<114?'花果':'動物產品',n,Orchard.price(k),i<114?'玻璃溫室收成':'林間牧場照料')
   })
+  a.homestead?.store.forEach((n,k)=>add('h'+k,Homestead.crops[Math.floor(k/3)]+' · '+grades[k%3],'作物',n,Homestead.worth(k),'露天農地收成'))
   return rows
  }
  function view(rows,{kind=0,text='',sort='name',stars=[]}={}){
@@ -25,16 +29,22 @@ const Satchel=(()=>{
  }
  // Sells through each store's own rule, on a copy. Either the whole basket is sold or nothing is.
  function sell(a,s,basket){
-  const {Home,Fields,Orchard}=lib()
+  const {Home,Fields,Orchard,Homestead,Townsfolk}=lib()
   if(s.end!==-1||!Array.isArray(basket)||!basket.length||new Set(basket.map(x=>x?.[0])).size!==basket.length)return null
-  const next={home:structuredClone(a.home),fields:structuredClone(a.fields),orchard:structuredClone(a.orchard)},t=structuredClone(s)
+  const next={home:structuredClone(a.home),fields:structuredClone(a.fields),orchard:structuredClone(a.orchard),...(a.homestead&&{homestead:structuredClone(a.homestead)}),...(a.townsfolk&&{townsfolk:a.townsfolk})},t=structuredClone(s),kindOf=new Map(items(a,s).map(r=>[r.id,r.kind]))
   for(const row of basket){
-   if(!Array.isArray(row)||typeof row[0]!=='string'||!/^[bfo]\d{1,3}$/.test(row[0])||!Number.isInteger(row[1])||row[1]<1||row[1]>99)return null
-   const id=Number(row[0].slice(1))
+   if(!Array.isArray(row)||typeof row[0]!=='string'||!/^[bfoh]\d{1,3}$/.test(row[0])||!Number.isInteger(row[1])||row[1]<1||row[1]>99)return null
+   const id=Number(row[0].slice(1)),before=next.home.coins
    if(row[0][0]==='b'){
     if(!Home.act(next.home,t,t.day,'sell',id,row[1]))return null
    }else for(let n=0;n<row[1];n++){
+    if(row[0][0]==='h'){if(!next.homestead||!Homestead.act(next,t,'sell',id))return null;continue}
     if(!(row[0][0]==='f'?Fields:Orchard).act(next,t.day,'sell',id))return null
+   }
+   const k=row[0][0]==='b'?-1:markets.indexOf(kindOf.get(row[0]))
+   if(k>=0&&next.townsfolk){
+    next.home.coins=before+adjust((next.home.coins-before)/row[1],Townsfolk.rate(a,t.day,k))*row[1]
+    next.townsfolk=Townsfolk.sold(next.townsfolk,t.day,k,row[1])
    }
   }
   return {...next,base:t}
@@ -96,10 +106,10 @@ const Satchel=(()=>{
  function checkout(){
   const basket=[...picked],result=sell(arch,s,basket)
   if(!result)return open('沒有賣出。請確認數量與祭典時間。')
-  const old=[arch.home,arch.fields,arch.orchard,s]
-  ;[arch.home,arch.fields,arch.orchard,s]=[result.home,result.fields,result.orchard,result.base]
+  const old=[arch.home,arch.fields,arch.orchard,arch.homestead,arch.townsfolk,s]
+  ;[arch.home,arch.fields,arch.orchard,arch.homestead,arch.townsfolk,s]=[result.home,result.fields,result.orchard,result.homestead,result.townsfolk,result.base]
   if(commitVoyage()){picked.clear();chime();return open('已售出並儲存。')}
-  ;[arch.home,arch.fields,arch.orchard,s]=old
+  ;[arch.home,arch.fields,arch.orchard,arch.homestead,arch.townsfolk,s]=old
   refresh();open('儲存失敗，物品與貝幣已復原。')
  }
  return {items,view,sell,kinds,open}

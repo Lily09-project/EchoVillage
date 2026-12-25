@@ -126,8 +126,8 @@ def rules():
                      '--test-coverage-lines=100','--test-coverage-branches=95','--test-coverage-functions=100',
                      'Tide/rules.test.cjs','Tide/integrity.test.cjs'])
     match=re.search(r'rules.js\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)',log)
-    need(match and re.search(r'pass 16\b',log),'coverage or test count')
-    return '16/16，規則行、分支、函式覆蓋率 '+ ' / '.join(match.groups())+' %，100 島 × 112 日'
+    need(match and re.search(r'pass 17\b',log),'coverage or test count')
+    return '17/17，規則行、分支、函式覆蓋率 '+ ' / '.join(match.groups())+' %，100 島 × 112 日'
 def recovery():
     log=run('recovery',['node','--test','server/recovery.test.cjs'])
     elapsed=re.search(r'restore-ms ([0-9.]+)',log)
@@ -135,7 +135,10 @@ def recovery():
     return f'隔離中斷、毀損副本、還原、撤銷與郵戳核對，還原 {elapsed[1]} ms'
 
 def expansion():
-    log=run('expansion',['node','--test','Tide/harbor.test.cjs','Tide/isles.test.cjs','Tide/happenings.test.cjs','Tide/arch.test.cjs','Tide/fields.test.cjs','Tide/tales.test.cjs','Tide/reef.test.cjs','Tide/almanac.test.cjs','Tide/village.test.cjs','Tide/journey.test.cjs','Tide/estate.test.cjs','Tide/orchard.test.cjs','Tide/kin.test.cjs','Tide/galley.test.cjs','Tide/gallery.test.cjs','Tide/fair.test.cjs','Tide/story.test.cjs','Tide/home.test.cjs','Tide/world.test.cjs','Tide/courier.test.cjs','Tide/controls.test.cjs','Tide/satchel.test.cjs','server/harbor.test.cjs'],env={**ENV,'HARBOR_LOAD':'yes'})
+    # Every module's tests, so a new file cannot be left out. rules, integrity and recovery have their own gates.
+    own={'rules.test.cjs','integrity.test.cjs'}
+    files=[p.relative_to(COPY).as_posix() for p in sorted((COPY/'Tide').glob('*.test.cjs')) if p.name not in own]
+    log=run('expansion',['node','--test',*files,'server/harbor.test.cjs'],env={**ENV,'HARBOR_LOAD':'yes'})
     result=re.search(r'pass (\d+)',log)
     need(result and int(result[1])>0,'no expansion tests')
     loads=[json.loads(line.split('LOAD_RESULT ',1)[1]) for line in log.splitlines() if 'LOAD_RESULT ' in line]
@@ -227,14 +230,21 @@ def main():
         gate('web',web)
     # Measured alone, before anything else competes for the processor.
     gate('browser',browser)
-    # Eight independent player stories, each in its own browser and profile.
-    parts=['village','sea','rescue','deliver','old','scenes','fitting','layout']
+    # Nine independent player stories, each in its own browser and profile.
+    parts=['village','sea','rescue','deliver','old','scenes','fitting','motion','town','layout']
     def opening():
         with ThreadPoolExecutor(4) as pool:
             logs=list(pool.map(lambda name:run('opening-'+name,[sys.executable,'quality/opening.py',str(OUT),name]),parts))
         need(all('PASS '+name in log for name,log in zip(parts,logs)),'missing opening part')
-        return '開場直達港區、兩結局、兩種送信選擇、舊檔、試衣間、100 次切換、16 種尺寸×字級×左右手'
+        return '開場直達港區、兩結局、兩種送信選擇、舊檔、試衣間、動作與拍照、100 次切換、16 種尺寸×字級×左右手'
     gate('opening',opening)
+    walks=list('abcdef')
+    def shores():
+        with ThreadPoolExecutor(3) as pool:
+            logs=list(pool.map(lambda name:run('shores-'+name,[sys.executable,'quality/shores.py',name]),walks))
+        need(all('PASS shores '+name in log for name,log in zip(walks,logs)),'missing shores part')
+        return '十一座島步行、跨島買賣、潛水、住宅與小馬、新村、年度盛會、釣魚大賽、相簿與重新載入'
+    gate('shores',shores)
     py=lambda label,script,*args,seconds=180:run(label,[sys.executable,script,*args],seconds=seconds).strip()
     out=str(OUT)
     long=[] if '--web-only' in sys.argv else [('odyssey',lambda:py('odyssey','quality/odyssey.py',out,seconds=420).splitlines()[-1])]

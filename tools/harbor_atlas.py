@@ -9,7 +9,9 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 DRAW = """() => {
  const sprites=[], sheet=document.createElement('canvas')
- const cell=128, ctx=sheet.getContext('2d')
+ const cell=128, ctx=sheet.getContext('2d'), stage=document.createElement('canvas'), screen=c, dice=seed
+ stage.width=stage.height=cell
+ c=stage.getContext('2d')
  sheet.width=8*cell
  sheet.height=12*cell
  function add(id, draw){
@@ -39,16 +41,16 @@ DRAW = """() => {
  }
  for(let i=0;i<3;i++)for(let step=-1;step<=1;step++)
   add('居民/'+i+'/'+step,()=>person(64,96,i,step,1))
+ c=screen
+ seed=dice
  return {sprites,image:sheet.toDataURL()}
 }"""
 
 
 def render(page):
-    page.set_content('<canvas width="128" height="128"></canvas>')
-    island = (ROOT/'Tide/island.js').read_text(encoding='utf8')
-    harbor = (ROOT/'Tide/harbor.js').read_text(encoding='utf8')
-    page.add_script_tag(content=island.split('\nterrain()\n')[0])
-    page.add_script_tag(content=harbor)
+    # The shipped page itself: the harbour draws with help from the other modules.
+    page.goto((ROOT/'Tide/回聲村_潮燈祭.html').as_uri())
+    page.wait_for_function('Harbor.active')
     return page.evaluate(DRAW)
 
 

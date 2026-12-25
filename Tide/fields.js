@@ -15,8 +15,12 @@ const Fields=(()=>{
  ].map(([name,...need])=>({name,need})))
  const revenue=r=>r.need.reduce((sum,i)=>sum+price(i),r.need[0]===r.need[1]?4:12)
  const shops=words('木匠舖 玻璃工房 花草屋 海港行 樂器行 茶食堂')
- const styles=words('松木 胡桃 櫻木 青瓷 黃銅')
- const colors=['#ce8b55','#774842','#d2677c','#358889','#db9933']
+ const styles=words('松木 胡桃 櫻木 青瓷 黃銅 竹編 雪松 珊瑚 琥珀 星夜 條紋 格紋 海浪 碎花 鎏金')
+ const colors=['#ce8b55','#774842','#d2677c','#358889','#db9933','#a8b85a','#e4ddd0','#f0846a','#c8741c','#34407a','#d4623f','#4a8a5a','#3f86b5','#e8a0b4','#e8c04a']
+ // Later styles weave a second colour through the same silhouettes.
+ const weave=[,,,,,['#d8dc9a',(x,y)=>(x+y)%2],['#b8a88a',(x,y)=>y%3===2],['#ffd0b8',(x,y)=>(x*3+y*5)%7===0],['#ffd27a',(x,y)=>(x+y*2)%5===0],['#fff2a8',(x,y)=>(x*5+y*3)%8===0],
+  ['#fff4dc',(x,y)=>x%2],['#d8ecc0',(x,y)=>x%3===0||y%3===0],['#c8f0f4',(x,y)=>(y+(x>>1))%3===0],['#ffffff',(x,y)=>(x*3+y)%5===0],['#fff6c8',(x,y)=>x+y===7||x===y]]
+ const tone=(id,x,y)=>{const k=Math.floor(id/60),w=weave[k];return w?.[1](x,y)?w[0]:colors[k]}
  const houses=words('小木屋 林間屋 花園宅 閣樓宅 海景樓 燈塔莊園')
  const upgrade=[80,150,240,360,500]
  const num=(v,max)=>Number.isSafeInteger(v)&&v>=0&&v<=max
@@ -33,9 +37,9 @@ const Fields=(()=>{
    list(p,3,x=>num(x,1e9))&&p[0]<36&&p[1]<=day&&p[1]>0&&p[2]<days(p[0])&&p[2]<p[1]))
    &&list(f.care,3,x=>x===-1||num(x,day))&&list(f.stock,39,x=>num(x,1e9))
    &&list(f.cooked,60,x=>typeof x==='boolean')&&num(level,5)&&num(f.floor,4)&&num(f.wall,4)
-   &&Array.isArray(owned)&&owned.length<=300&&list(owned,owned.length,x=>num(x,299))&&new Set(owned).size===owned.length
+   &&Array.isArray(owned)&&owned.length<=900&&list(owned,owned.length,x=>num(x,899))&&new Set(owned).size===owned.length
    &&Array.isArray(room)&&room.length<=width(level)*(3+level)
-   &&list(room,room.length,a=>list(a,3,x=>num(x,299))&&owned.includes(a[0])&&inside(level,a[1])&&a[2]<4)
+   &&list(room,room.length,a=>list(a,3,x=>num(x,899))&&owned.includes(a[0])&&inside(level,a[1])&&a[2]<4)
    &&[0,1].every(k=>new Set(room.map(a=>a[k])).size===room.length)
  }
  // Plot = crop, last watering day, completed nights before that watering.
@@ -43,7 +47,7 @@ const Fields=(()=>{
  const yieldOf=(i,d)=>Math.floor(i/9)===season(d)?3:2
  const cost=i=>30+Math.floor(i/60)*10+i%10*2
  function act(a,day,op,i=0,j=0){
-  if(!valid(a.fields,day)||!num(i,299)||!num(j,299))return false
+  if(!valid(a.fields,day)||!num(i,899)||!num(j,899))return false
   const f=structuredClone(a.fields),p=f.plots[i],item=f.room.find(x=>x[0]===i)
   let coins=a.home.coins
   switch(op){
@@ -117,7 +121,7 @@ const Fields=(()=>{
   const icon=icons[id%60]
   for(let y=0;y<8;y++)for(let x=0;x<8;x++)if(parseInt(icon.slice(2*y,2*y+2),16)&(128>>x)){
    ctx.fillStyle='#442e36';ctx.fillRect(x+1,y+1,1,1.5)
-   ctx.fillStyle=colors[Math.floor(id/60)];ctx.fillRect(x+1,y+1,1,1)
+   ctx.fillStyle=tone(id,x,y);ctx.fillRect(x+1,y+1,1,1)
   }
   el.append(c)
  }
@@ -179,7 +183,7 @@ const Fields=(()=>{
     })])
   }
   function street(){
-   show('海風商街','每店十款，五種材質。購入後可在別館自由搬動。',shops.map((name,k)=>[name,()=>shop(k)]))
+   show('海風商街','每店十款，十五種材質。購入後可在別館自由搬動。',shops.map((name,k)=>[name,()=>shop(k)]))
   }
   function shop(k,m=0){
    const back=()=>shop(k,m)
@@ -190,7 +194,7 @@ const Fields=(()=>{
      return state().owned.includes(id)?[name+' ✓',()=>room(id)]:action(name+' '+cost(id),'buy',id,0,back,'已收入別館家具庫')
     }),['到別館',()=>room()]],street)
    const buttons=document.getElementById('choices').children
-   for(let n=0;n<10;n++)sprite(buttons[n+5],m*60+k*10+n)
+   for(let n=0;n<10;n++)sprite(buttons[n+styles.length],m*60+k*10+n)
   }
   function inventory(page=0){
    const items=state().owned,pages=Math.ceil(items.length/12)
@@ -227,6 +231,6 @@ const Fields=(()=>{
   show('田園與別館','回紅屋睡覺推進農時。收成可賣給收購站，也能在廚房做成料理出售。',[
    ['六畦田園',farm],['牧場與蜂箱',barn],['收購站',market],['廚房',()=>kitchen()],['海風商街',street],['別館',()=>room()]],()=>Almanac.open())
  }
- return {start,valid,open,act,crops,goods,price,recipes,icons,label,save}
+ return {tone,styles,shapes,start,valid,open,act,crops,goods,price,recipes,icons,label,save}
 })()
 if(typeof module!=='undefined')module.exports=Fields

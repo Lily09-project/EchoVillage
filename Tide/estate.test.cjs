@@ -5,7 +5,7 @@ test('all three storeys have an unobstructed landing and independent saves',()=>
  assert.equal(a.length,3)
  assert.ok(E.valid(a,1,[0]))
  for(const f of [null,{},[[],[]],a.slice(1),[a[0].slice(1),a[1]]])assert.equal(E.valid(f,1),false)
- for(const t of [-1,310,NaN,'1',1.2,null,undefined]){
+ for(const t of [-1,910,NaN,'1',1.2,null,undefined]){
   a[1][0]=t
   assert.equal(E.valid(a,1),false)
  }

@@ -55,6 +55,8 @@ const Home=(()=>{
    &&Array.isArray(owned)&&owned.length<=120&&owned.every(i=>num(i,119))&&new Set(owned).size===owned.length
    &&Array.isArray(h.layouts)&&h.layouts.length===3&&h.layouts.every(l=>validLayout(l,h.expanded,new Set(owned)))
  }
+ // Talents belong to the save as a whole, so they only count for the home that is part of it.
+ const job=(h,i,b)=>typeof Calling!=='undefined'&&typeof arch!=='undefined'&&h===arch.home?Calling.power(arch,i,b):0
  const rank=x=>1+[30,90,180,300].filter(n=>x>=n).length
  const price=(day,i)=>Math.round([6,8,5,7][i]*[1,1.3,.8,1.1][(Math.floor((day-1)/3)*(i%2+1))%4])
  const ask=i=>[10,13,8,11][i]
@@ -85,17 +87,18 @@ const Home=(()=>{
     const [sent,item]=h.shipment
     if(op==='deliver'){
      if(day<=sent||day>sent+3)return false
-     next.coins+=35+(h.hold?10:0)+bonus(h);next.last=day;train(4,12);train(6,8)
+     next.coins+=35+(h.hold?10:0)+bonus(h)+job(h,8,0);next.last=day;train(4,12);train(6,8)
     }else bag[item]+=2
     next.shipment=null;break
    }
    case 'craft':case 'furniture':{
     if(!num(i,119)||h.owned.includes(i))return false
     if(op==='craft'){
-     if(!items[i].cost||energy<1)return false
+     const free=typeof Calling!=='undefined'&&typeof arch!=='undefined'&&h===arch.home&&Calling.strength(arch,2,1)>0
+     if(!items[i].cost||energy<1&&!free)return false
      const [a,x,b,y]=items[i].cost
-     bag[a]-=x;bag[b]-=y;energy--;train(2,12);train(i%9,10)
-    }else next.coins-=items[i].price-discount(h)
+     bag[a]-=x;bag[b]-=y;if(free)bag[2]+=job(h,2,1);else energy--;train(2,12);train(i%9,10)
+    }else next.coins-=items[i].price-discount(h)-job(h,2,0)
     next.owned.push(i);break
    }
    case 'practice':
@@ -134,6 +137,21 @@ const Home=(()=>{
  ['2222222','2111112','2122212','2121212','2122212','2111112','2222222']
  ]
  const marks=['000011101','010111010','101010101','010010111','101111010','010101111','010111011','110100110','111101011','111101111']
+ // One piece of furniture, drawn with any brush that fills rectangles.
+ function piece(rect,a,ox=0,oy=0){
+  const {kind,theme}=items[a[0]],indices=cells(a)
+  const col=['#fbecd0','#ecc146','#f28766','#75c594','#efa9b9','#759eca','#65dfd1','#a69bd9','#fe9d74','#e16854'][theme]
+  const X=ox+Math.min(...indices.map(n=>n%16))*16,Y=oy+Math.min(...indices.map(n=>n>>4))*16
+  const dx=indices.some(n=>n%16!==a[2])?4:2,dy=indices.some(n=>n>>4!==a[3])?4:2
+  const dark='#412d3f',tiles=[null,col,dark,'#497049','#90dbe3']
+  rect(X+2,Y+dy*7-1,dx*7,2,'#39223355')
+  shapes[kind].forEach((row,y)=>[...row].forEach((p,x)=>{
+   if(p!=='0')rect(X+1+x*dx,Y+1+y*dy,dx,dy,tiles[p])
+  }))
+  const x=ox+a[2]*16+10,y=oy+a[3]*16+1
+  rect(x-1,y-1,5,5,dark)
+  ;[...marks[theme]].forEach((p,i)=>{if(+p)rect(x+i%3,y+Math.floor(i/3),1,1,'#fff5bf')})
+ }
  function scene(c,entries,expanded,z,grid,cat){
   const [w,h]=size(expanded,z)
   c.width=w*16;c.height=h*16
@@ -149,20 +167,7 @@ const Home=(()=>{
    }
   }
   const dark='#412d3f'
-  for(const a of entries.filter(e=>e[1]===z)){
-   const {kind,theme}=items[a[0]],indices=cells(a)
-   const col=['#fbecd0','#ecc146','#f28766','#75c594','#efa9b9','#759eca','#65dfd1','#a69bd9','#fe9d74','#e16854'][theme]
-   const X=Math.min(...indices.map(n=>n%16))*16,Y=Math.min(...indices.map(n=>n>>4))*16
-   const dx=indices.some(n=>n%16!==a[2])?4:2,dy=indices.some(n=>n>>4!==a[3])?4:2
-   const tiles=[null,col,dark,'#497049','#90dbe3']
-   rect(X+2,Y+dy*7-1,dx*7,2,'#39223355')
-   shapes[kind].forEach((row,y)=>[...row].forEach((p,x)=>{
-    if(p!=='0')rect(X+1+x*dx,Y+1+y*dy,dx,dy,tiles[p])
-   }))
-   const x=a[2]*16+10,y=a[3]*16+1
-   rect(x-1,y-1,5,5,dark)
-   ;[...marks[theme]].forEach((p,i)=>{if(+p)rect(x+i%3,y+Math.floor(i/3),1,1,'#fff5bf')})
-  }
+  for(const a of entries.filter(e=>e[1]===z))piece(rect,a)
   if(cat){
    const x=Math.floor(w/2)*16,y=h*16-16
    rect(x-4,y+4,9,7,dark);rect(x-4,y+2,2,2,dark);rect(x+3,y+2,2,2,dark)
@@ -190,7 +195,7 @@ const Home=(()=>{
   d.querySelector('button').onclick=()=>d.close()
   d.onclose=()=>d.remove()
   d.onkeydown=e=>e.stopPropagation()
-  d.showModal()
+  d.showModal();Motion.iris()
   let tab=0,z=0,id=0,rotation=0,page=0,undo=[],cursor=null
   const el=(into,tag,text='')=>{
    const a=document.createElement(tag);a.textContent=text;into.append(a);return a
@@ -309,7 +314,7 @@ const Home=(()=>{
     if(h.shipment){
      const [sent,k]=h.shipment
      const r=line('第 '+sent+' 天出港 · '+goods[k]+' × 2　領款期限第 '+(sent+3)+' 天')
-     if(day>sent&&day<=sent+3)trade(r,'交貨 +'+((h.hold?45:35)+bonus(h)),'deliver')
+     if(day>sent&&day<=sent+3)trade(r,'交貨 +'+((h.hold?45:35)+bonus(h)+job(h,8,0)),'deliver')
      trade(r,'退運取回','cancel')
     }else if(h.last!==day)trade(line('明日起三天可交貨，逾期可退運。'),'運出 '+goods[(day-1)%4]+' × 2','ship')
     else line('今日已交貨，明日再來')
@@ -323,7 +328,7 @@ const Home=(()=>{
     items.slice(page*6,page*6+6).forEach(({name,cost,price},k)=>{
      const i=page*6+k,r=line(name)
      if(h.owned.includes(i))return button(r,'前往布置',()=>{id=i;tab=0;cursor=null;draw()})
-     trade(r,'購入 '+(price-discount(h)),'furniture',i)
+     trade(r,'購入 '+(price-discount(h)-job(h,2,0)),'furniture',i)
      if(cost){
       const [a,x,b,y]=cost
       trade(r,'製作 · '+goods[a]+'×'+x+' '+goods[b]+'×'+y,'craft',i)
@@ -374,6 +379,6 @@ const Home=(()=>{
   }
   draw()
  }
- return {start,valid,validLayout,act,price,ask,items,rank,look,snapshot,scene,open:()=>open(),visit}
+ return {start,valid,cells,size,piece,validLayout,act,price,ask,items,rank,look,snapshot,scene,open:()=>open(),visit}
 })()
 if(typeof module!=='undefined')module.exports=Home

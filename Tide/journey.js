@@ -232,7 +232,7 @@ const Journey=(()=>{
   dialog.id='ocean'
   dialog.innerHTML='<canvas aria-label="海上航行"></canvas><nav><button>返航</button><output></output><button>海圖</button></nav><aside><button>測繪</button><button>下潛</button><button>收線</button></aside>'
   if(arch.journey.flip)dialog.className='left'
-  document.body.append(dialog);dialog.showModal()
+  document.body.append(dialog);dialog.showModal();Motion.iris()
   const view=dialog.querySelector('canvas'),ctx=view.getContext('2d'),out=dialog.querySelector('output')
   const [exit,map,chart,dive,fish]=dialog.querySelectorAll('button')
   const islet=()=>under?-1:Isles.list.findIndex(r=>Math.hypot(x-r[1],y-r[2])<66)
@@ -315,8 +315,8 @@ const Journey=(()=>{
    else if(!(arch.journey.charted&1<<at))tell(transact('chart',at)?'已繪製航線，現在可以下潛':'未能保存')
    else{
     end()
-    if(at===0||Arch.has(arch,at))Almanac.walk(at,()=>sail(at))
-    else if(Arch.can(arch,at))Letters.port(at)
+    if(at===0)Almanac.walk(at,()=>sail(at))
+    else if(Arch.can(arch,at))Shores.open(at,()=>sail(at))
     else open('這座島尚未開放登岸。請先在群島航圖完成前置航程。')
    }
   }
@@ -404,7 +404,7 @@ const Journey=(()=>{
     dy=pressed('s','arrowdown')-pressed('w','arrowup')
     tx=x;ty=y
    }
-   const len=Math.hypot(dx,dy),speed=under?72:104+arch.journey.sails*24+arch.journey.log.filter(r=>!r[1]).length*3
+   const len=Math.hypot(dx,dy),speed=under?72:(1+Calling.power(arch,4,1)/100)*(104+arch.journey.sails*24+arch.journey.log.filter(r=>!r[1]).length*3)
    if(len&&(held.size||len>3)){
     angle=Math.atan2(dy,dx)
     const wind=under?0:Math.cos(angle-s.day)*14
@@ -444,10 +444,9 @@ const Journey=(()=>{
      ctx.fillStyle='#fff1bf';ctx.fillText(name,a,b-38)
     })
     const a=w/2,b=h/2
-    oval(a,b+6,22,6,'#103455');oval(a,b+3,20,5,'#a95638')
-    box(a-19,b-1,39,3,'#ffcf7a');box(a-1,b-30,2,29,'#6b4037')
-    for(let j=0;j<21;j++)box(a+1,b-26+j,j*.82+1,1,j%7?'#fff4ca':'#ffc778')
-    box(a+1,b-31,11,5,'#fa6042');box(a-10,b-6,6,7,Wardrobe.tint())
+    oval(a,b+7,22+arch.seafaring.hull*4,6,'#103455')
+    const old=c
+    try{c=ctx;Seafaring.ship(a,b+7+Math.round(sin(t*2)),arch.seafaring,t)}finally{c=old}
    }else{
     for(let j=0;j<28;j++){
      const a=sites[at][0]+ox+((j*73)%360)-180,b=sites[at][1]+oy+(j*131)%300-105

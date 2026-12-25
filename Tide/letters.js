@@ -229,5 +229,5 @@ const Letters=(()=>{
    ...people.map((r,i)=>arch.stories[i]%4===3?r[0]+'　'+r[4+(arch.stories[i]>>2)]:'')].filter(Boolean)
   panel('村落年鑑',text.concat(Courier.record(arch.courier)).join('\n'),[['海圖',chart],['回郵局',hub]])
  }
- return {hub,chart,port,season,weather}
+ return {hub,chart,port,letter,season,weather}
 })()
