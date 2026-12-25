@@ -23,7 +23,7 @@ const Estate=(()=>{
   for(const floor of data){
    if(!Array.isArray(floor)||floor.length!==N||![1,8].includes(floor[landing]))return false
    for(const tile of floor){
-    if(!bounded(tile,310))return false
+    if(!bounded(tile,910))return false
     if(tile<10)continue
     if(seen.has(tile)||owned!==undefined&&(!Array.isArray(owned)||!owned.includes(tile-10)))return false
     seen.add(tile)
@@ -44,7 +44,7 @@ const Estate=(()=>{
    return true
   }
   function paint(z,i,t){
-   if(!bounded(z,3)||!bounded(i,N)||i===landing||!bounded(t,310)||current[z][i]===t)return false
+   if(!bounded(z,3)||!bounded(i,N)||i===landing||!bounded(t,910)||current[z][i]===t)return false
    const next=current.map(f=>f.slice())
    if(t>=10)for(const floor of next){
     const old=floor.indexOf(t)
@@ -118,7 +118,7 @@ const Estate=(()=>{
      const id=t-10,icon=Fields.icons[id%60]
      for(let y=0;y<8;y++)for(let x=0;x<8;x++)if(parseInt(icon.slice(2*y,2*y+2),16)&(128>>x)){
       box(x*2,y*2,2,2,ink)
-      box(x*2,y*2,2,1,['#ad634d','#4c9092','#efaf43','#89699c','#d37686'][Math.floor(id/60)])
+      box(x*2,y*2,2,1,id<300?['#ad634d','#4c9092','#efaf43','#89699c','#d37686'][Math.floor(id/60)]:Fields.tone(id,x,y))
      }
     }
    }
