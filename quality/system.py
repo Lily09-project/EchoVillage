@@ -231,12 +231,12 @@ def main():
     # Measured alone, before anything else competes for the processor.
     gate('browser',browser)
     # Nine independent player stories, each in its own browser and profile.
-    parts=['village','sea','rescue','deliver','old','scenes','fitting','motion','town','layout']
+    parts=['village','sea','rescue','deliver','old','scenes','fitting','motion','town','days','layout']
     def opening():
         with ThreadPoolExecutor(4) as pool:
             logs=list(pool.map(lambda name:run('opening-'+name,[sys.executable,'quality/opening.py',str(OUT),name]),parts))
         need(all('PASS '+name in log for name,log in zip(parts,logs)),'missing opening part')
-        return '開場直達港區、兩結局、兩種送信選擇、舊檔、試衣間、動作與拍照、100 次切換、16 種尺寸×字級×左右手'
+        return '開場直達港區、兩結局、兩種送信選擇、舊檔、試衣間、動作與拍照、手帳與新頁面、100 次切換、16 種尺寸×字級×左右手'
     gate('opening',opening)
     walks=list('abcdef')
     def shores():
