@@ -152,7 +152,8 @@ const Motion=(()=>{
   g.restore()
  }
 
- const calm=()=>Controls.data.calm||matchMedia('(prefers-reduced-motion:reduce)').matches
+ let less=null
+ const calm=()=>Controls.data.calm||(less??=matchMedia('(prefers-reduced-motion:reduce)')).matches
  // A curtain sits above dialogs, never takes a click and always removes itself.
  function curtain(kind,title='',note='',time=700){
   document.querySelector('.curtain')?.remove()

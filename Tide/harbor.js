@@ -1043,6 +1043,18 @@ const Harbor=(()=>{
   draw(ms,moving)
   painted=shape
  }
+ // People change a few pixels at a time, so each is painted twelve times a second and copied in between.
+ const portraits=new Map()
+ function portrait(key,mark,a,b,paint){
+  let e=portraits.get(key)
+  if(!e){e={mark:'',view:document.createElement('canvas')};e.view.width=96;e.view.height=88;portraits.set(key,e)}
+  if(e.mark!==mark){
+   const old=c,before=seed
+   try{c=e.view.getContext('2d');c.clearRect(0,0,96,88);paint(48,68)}finally{c=old;seed=before}
+   e.mark=mark
+  }
+  c.drawImage(e.view,Math.round(a)-48,Math.round(b)-68)
+ }
  function draw(ms,moving,bare=false){
   const still=steady.matches||Controls.data.calm,time=still?0:ms/1000
   const season=Letters.season(),sky=Letters.weather()
@@ -1074,10 +1086,9 @@ const Harbor=(()=>{
    for(let v=Math.max(0,floor(oy/tile));v<=Math.min(size-1,(oy+h)/tile+5);v++)for(let u=Math.max(0,floor(x-w/32)-1);u<=Math.min(size-1,x+w/32+1);u++){
     if(!woods[u+size*v])continue
     sprites.push([v,()=>{
-     seed=1+u*43+v*79
-     c.globalAlpha=Math.abs(x-u)<1.5&&v>=y&&v-y<3?.35:1
-     tree(u*tile-ox,v*tile-oy,11,season===3||kind(u,v)==='snow'?3:season===0&&u%3===0?2:season===2)
-     c.globalAlpha=1
+     const n=1+u*43+v*79,type=season===3||kind(u,v)==='snow'?3:season===0&&u%3===0?2:Number(season===2),paint=(a,b)=>{seed=n;tree(a,b,11,type)}
+     if(Math.abs(x-u)<1.5&&v>=y&&v-y<3){c.globalAlpha=.35;paint(u*tile-ox,v*tile-oy);c.globalAlpha=1}
+     else Stroll.stamp('tree'+n+'.'+type,64,60,32,48,()=>paint(32,48))(u*tile-ox,v*tile-oy)
     }])
    }
    for(let v=Math.max(1,floor(oy/tile));v<=Math.min(size-1,floor((oy+h)/tile)+1);v++)for(let u=Math.max(0,floor(ox/tile));u<=Math.min(size-1,floor((ox+w)/tile));u++){
@@ -1098,7 +1109,11 @@ const Harbor=(()=>{
    const now=Courier.step(arch.courier,s.day)
    if(now==='choose'||now==='evening'){at(112,117.4,cart);at(113,118,(a,b)=>person(a,b,8,0,time))}
    if(now==='find')at(105,128,(a,b)=>{box(a-6,b-9+sin(time*4)*2,13,9,ink);box(a-5,b-8+sin(time*4)*2,11,7,cream);box(a-1,b-5+sin(time*4)*2,3,3,'#d65336')})
-   if(!hidden||studio.people)for(const r of crowd){const m=r.at,go=m.path.length>0,by=!go&&greeted.has(r.name);at(m.x,m.y,(a,b)=>(r.i<100?Townsfolk:Annals).draw(r.i%100,a,b,go?Math.round(sin(ms/1000*13+r.i)):0,time+r.i,...(by?[Math.sign(Math.round((x-m.x)/1.2)),y<m.y-1?-1:Math.abs(x-m.x)>1.5&&Math.abs(y-m.y)<1?0:1]:[m.dx,m.dy]),go||by||r.i>99||Motion.calm()?null:Townsfolk.busy(r.i,time,shift())))}
+   if(!hidden||studio.people)for(const r of crowd){const m=r.at,go=m.path.length>0,by=!go&&greeted.has(r.name);at(m.x,m.y,(a,b)=>{
+    const step=go?Math.round(sin(ms/1000*13+r.i)):0,[dx,dy]=by?[Math.sign(Math.round((x-m.x)/1.2)),y<m.y-1?-1:Math.abs(x-m.x)>1.5&&Math.abs(y-m.y)<1?0:1]:[m.dx,m.dy]
+    const act=go||by||r.i>99||still?null:Townsfolk.busy(r.i,time,shift())
+    portrait(r.i,[step,dx,dy,act?.name,floor((time+r.i)*12),r.job,s.day].join(),a,b,(u,v)=>(r.i<100?Townsfolk:Annals).draw(r.i%100,u,v,step,time+r.i,dx,dy,act))
+   })}
    if(!hidden||studio.people)for(const r of residents){const m=r.at,go=m.path.length>0;at(m.x,m.y,(a,b)=>person(a,b,r.kin?4+r.id:r.id<3?r.id:6+r.id%6,go?Math.round(sin(ms/1000*15)):0,time,...(go||!greeted.has(r.name)?[m.dx,m.dy]:[Math.sign(Math.round((x-m.x)/1.2)),y<m.y-1?-1:Math.abs(x-m.x)>1.5&&Math.abs(y-m.y)<1?0:1])))}
    if(pet)at(pet[0],pet[1]-.05,(a,b)=>Homestead.cat(a,b,arch.homestead.cat[3],pet[3]?Math.round(sin(ms/60)):0,pet[2],pet[4],time))
    const mound=stops[stopOf('dig')]
