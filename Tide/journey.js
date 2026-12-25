@@ -232,7 +232,7 @@ const Journey=(()=>{
   dialog.id='ocean'
   dialog.innerHTML='<canvas aria-label="海上航行"></canvas><nav><button>返航</button><output></output><button>海圖</button></nav><aside><button>測繪</button><button>下潛</button><button>收線</button></aside>'
   if(arch.journey.flip)dialog.className='left'
-  document.body.append(dialog);dialog.showModal()
+  document.body.append(dialog);dialog.showModal();Motion.iris()
   const view=dialog.querySelector('canvas'),ctx=view.getContext('2d'),out=dialog.querySelector('output')
   const [exit,map,chart,dive,fish]=dialog.querySelectorAll('button')
   const islet=()=>under?-1:Isles.list.findIndex(r=>Math.hypot(x-r[1],y-r[2])<66)

@@ -145,7 +145,7 @@ const Isles=(()=>{
   const dialog=document.createElement('dialog')
   dialog.id='isle'
   dialog.innerHTML='<canvas></canvas><nav><button>回船上</button><output></output></nav><button class="act">查看</button>'
-  document.body.append(dialog);dialog.showModal()
+  document.body.append(dialog);dialog.showModal();Motion.iris()
   const view=dialog.querySelector('canvas'),ctx=view.getContext('2d'),act=dialog.querySelector('.act')
   view.setAttribute('aria-label',row[0]);dialog.querySelector('output').textContent=row[0]+' · '+found(arch.isles)+' / '+count
   let [x,y]=map.dock,course=[],then=null,dx=0,dy=-1,last=performance.now(),frame=0,step=0

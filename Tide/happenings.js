@@ -71,7 +71,7 @@ const Happenings=(()=>{
  function save(choice){
   const old=[arch.happenings,arch.home.coins,s.energy,s.bread,s.bag.slice()]
   if(!act(arch,s,choice))return false
-  if(commitVoyage()){chime([523,659,784,988]);return true}
+  if(commitVoyage()){chime([523,659,784,988]);Harbor.perform('hammer');return true}
   ;[arch.happenings,arch.home.coins,s.energy,s.bread,s.bag]=old
   refresh();toast('儲存失敗，請再試一次。')
   return false

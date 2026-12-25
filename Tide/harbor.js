@@ -594,7 +594,7 @@ const Harbor=(()=>{
   if(!n)return toast('農園和溫室今天都不缺水。')
   const old=[arch.fields,arch.orchard]
   arch.fields=next.fields;arch.orchard=next.orchard
-  if(commitVoyage()){chime();return toast('澆好了 '+n+' 格。')}
+  if(commitVoyage()){chime();perform('water');return toast('澆好了 '+n+' 格。')}
   ;[arch.fields,arch.orchard]=old
   refresh();toast('儲存失敗，澆水已復原。')
  }
@@ -604,14 +604,39 @@ const Harbor=(()=>{
  }
  const toolset=[['鋤頭','hoe',()=>goTo('site0')],['水壺','can',()=>goTo(7,false)&&(after=waterAll,course.length||(after=null,waterAll()))],
   ['釣竿','rod',()=>goTo('site1')],['斧頭','axe',()=>goTo('site2')],['食物','food',food],['背包','bag',()=>Satchel.open()],['衣櫥','coat',()=>Wardrobe.open()]]
+ // Photo mode: pose, turn, tint and frame. Nothing here is saved.
+ const studio={
+  pose:0,look:0,frame:0,people:true,
+  act(time){const name=Motion.poses[this.pose][1];return name?{name,t:.5+.5*sin(time*2),line:name==='fish'?[w2+(dx||1)*26,h2+10]:null}:null},
+  title:()=>'回聲港 · '+'春夏秋冬'[Letters.season()]+'季 '+((s.day-1)%28+1)+' 日'
+ }
+ const turns=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]]
  function photo(){
   hidden=!hidden
   root.classList.toggle('photo',hidden)
-  if(hidden){halt();menu.hidden=true}
+  if(hidden){halt();menu.hidden=true;doing=null;fillStudio()}
+ }
+ function fillStudio(){
+  const bar=root.querySelector('.studio'),at=[...bar.children].indexOf(document.activeElement)
+  const row=[
+   ['姿勢　'+Motion.poses[studio.pose][0],()=>studio.pose=(studio.pose+1)%Motion.poses.length],
+   ['轉身',()=>{const i=turns.findIndex(r=>r[0]===dx&&r[1]===dy);[dx,dy]=turns[(i+1)%8]}],
+   ['濾鏡　'+Motion.looks[studio.look],()=>studio.look=(studio.look+1)%Motion.looks.length],
+   ['相框　'+Motion.frames[studio.frame],()=>studio.frame=(studio.frame+1)%Motion.frames.length],
+   ['村民　'+(studio.people?'入鏡':'隱藏'),()=>studio.people=!studio.people]
+  ]
+  bar.replaceChildren(...row.map(([text,fn])=>{const b=document.createElement('button');b.textContent=text;b.onclick=()=>{fn();fillStudio()};return b}))
+  if(at>=0)bar.children[at]?.focus()
  }
  function snap(){
-  draw(performance.now(),false)
-  view.toBlob(blob=>{
+  draw(performance.now(),false,true)
+  // Three picture pixels for each game pixel keep the edges crisp on any screen.
+  const out=document.createElement('canvas'),g=out.getContext('2d')
+  out.width=view.width*3;out.height=view.height*3;g.imageSmoothingEnabled=false
+  g.drawImage(view,0,0,out.width,out.height)
+  Motion.border(g,out.width,out.height,studio.frame,3,studio.title())
+  Motion.iris();Sound.work('shutter')
+  out.toBlob(blob=>{
    if(!blob)return toast('無法產生照片。')
    const a=document.createElement('a')
    a.href=URL.createObjectURL(blob);a.download='回聲港-第'+s.day+'天.png';a.click()
@@ -650,8 +675,8 @@ const Harbor=(()=>{
   root.id='harbor'
   root.innerHTML='<canvas aria-label="回聲港步行地圖"></canvas><div class="hud"><button class="card" title="收合或展開任務"><strong id="hudDay"></strong><span><i id="hudPower" role="img"></i><b id="hudCoins"></b><em aria-hidden="true"></em></span></button><div class="quest"></div></div>'+
    '<nav><output></output><button class="guide">導覽</button><button class="menu">選單</button></nav><section hidden aria-label="導覽"></section>'+
-   '<div class="hint" hidden><p></p><button>帶路</button><button>略過教學</button></div><div class="fresh" hidden><p>回聲村更新了：試衣間、水面倒影和四季音樂。</p><button>看新功能</button><button aria-label="關閉更新通知">✕</button></div><div class="tools" role="toolbar" aria-label="工具列"></div>'+
-   '<button class="run" aria-pressed="false">跑</button><button class="use">附近地點</button><button class="back">結束拍照</button>'
+   '<div class="hint" hidden><p></p><button>帶路</button><button>略過教學</button></div><div class="fresh" hidden><p>回聲村更新了：工作動作、拍照姿勢和早晨轉場。</p><button>看新功能</button><button aria-label="關閉更新通知">✕</button></div><div class="tools" role="toolbar" aria-label="工具列"></div>'+
+   '<button class="run" aria-pressed="false">跑</button><button class="use">附近地點</button><div class="studio" role="toolbar" aria-label="拍照設定"></div><button class="back">結束拍照</button>'
   $('status').before(root)
   view=root.querySelector('canvas');ctx=view.getContext('2d')
   hud=root.querySelector('.hud');quest=root.querySelector('.quest');menu=root.querySelector('section');status=root.querySelector('output')
@@ -836,13 +861,71 @@ const Harbor=(()=>{
   return true
  }
  let wasMoving=false,area='',mirror=null,prints=[],stride=0
+ // What the traveller is doing with their hands. Purely for show: the save was written before it starts.
+ let doing=null,turnTo=null,rested=0,stock=null,owed=[],nextPop=0
+ const greeted=new Map(),moods=new Map()
+ const facing={site0:[1,-1],site1:[0,1],site2:[0,-1]}
+ function perform(name,{item='',spot=''}={}){
+  if(!active||!Motion.acts[name]||Motion.calm())return
+  doing={name,item,at:0,hit:0,...Motion.acts[name]}
+  turnTo=facing[spot]||null;rested=0
+ }
+ function rest(name){if(!name||doing?.name===name)doing=null}
+ function work(ms){
+  if(!doing)return null
+  if(!doing.at){doing.at=ms;if(turnTo)[dx,dy]=turnTo}
+  const t=doing.length?(ms-doing.at)/doing.length:0
+  if(t>=1){doing=null;return null}
+  while(doing.hit<doing.hits.length&&t>=doing.hits[doing.hit]){
+   doing.hit++
+   const side=dx||1,low=['chip','straw','seed','drop'].includes(doing.burst)
+   Motion.burst(doing.burst,x*tile+side*(doing.burst==='drop'?15:low?12:0),y*tile-(doing.burst==='drop'?7:low?5:26),doing.burst==='heart'?2:9,side)
+   Sound.work(doing.sound)
+  }
+  const line=doing.name==='fish'?(dx?[w2+dx*26,h2+10]:[w2+20,h2+42]):null
+  return {name:doing.name,t,item:doing.item,line}
+ }
+ let w2=0,h2=0
+ // Whatever a saved action added floats up over the traveller, whichever screen it came from.
+ function tally(){
+  const next=new Map(Satchel.items(arch,s).map(r=>[r.id,[r.name,r.count]]))
+  next.set('coins',['貝幣',arch.home.coins])
+  if(stock)for(const [id,[name,n]] of next){const more=n-(stock.get(id)?.[1]??0);if(more>0)owed.push(['+'+more+' '+name,id==='coins'?'coin':id==='b1'?'fish':''])}
+  stock=next
+  if(owed.length>5){const rest=owed.length-4;owed=owed.slice(0,4).concat([['還有 '+rest+' 種','']])}
+ }
+ function float(ms){
+  if(!owed.length||ms<nextPop)return
+  const [text,kind]=owed.shift(),e=document.createElement('b')
+  nextPop=ms+320;e.className='pop '+kind;e.textContent=text
+  root.append(e);setTimeout(()=>e.remove(),1500)
+ }
+ // Neighbours look up when the traveller comes near, and show what is on their mind.
+ function greet(ms){
+  for(const r of residents){
+   const m=r.at,near=Math.hypot(m.x-x,m.y-y)<3.2,met=greeted.get(r.name)
+   if(near&&!met){greeted.set(r.name,true);moods.set(r.name,[mood(r),ms+2600])}
+   else if(!near&&met&&Math.hypot(m.x-x,m.y-y)>6)greeted.delete(r.name)
+   // Now and then someone hums or daydreams on their own.
+   if(!near&&!moods.has(r.name)&&Math.random()<.0006)moods.set(r.name,[s.energy<=1?'zzz':['note','sun','dots','fish'][floor(Math.random()*4)],ms+2400])
+   if(moods.get(r.name)?.[1]<ms)moods.delete(r.name)
+  }
+ }
+ function mood(r){
+  if(r.kin||r.id>2)return s.energy<=1?'zzz':['note','sun','dots'][(r.id+s.day)%3]
+  if(s.votes[r.id]<0&&s.bag[r.id]>=2||s.festival>=0&&Tide.canBuild(s,r.id))return 'bang'
+  if(s.bread&&s.gifts[r.id]!==s.day&&s.friends[r.id]<3)return 'bang'
+  return s.friends[r.id]?'heart':s.votes[r.id]<0?'ask':'note'
+ }
+ function emote(key,name){const r=stops[stopOf(key)];const who=residents.find(p=>p.at===r?.at);if(who)moods.set(who.name,[name,performance.now()+3200])}
  function render(ms){
   if(!active)return
   raf=requestAnimationFrame(render)
   if(document.hidden){last=ms;return}
   readPad()
   const shape=innerWidth+'×'+innerHeight+s.day+s.energy+s.end
-  if((paused()||!menu.hidden)&&painted===shape){last=ms;return}
+  // The float keeps bobbing behind the fishing panel. Every other panel pauses the harbor.
+  if((paused()||!menu.hidden)&&painted===shape&&!casting){last=ms;return}
   const idle=paused()||!menu.hidden
   if(arch.almanac.low){
    if(ms+.5<nextPaint)return
@@ -852,11 +935,15 @@ const Harbor=(()=>{
   if(!idle)stroll(Math.min(.05,(ms-last)/1000))
   if(!idle)follow(ms)
   const moving=!idle&&!hidden&&move(Math.min(.05,(ms-last)/1000))
+  const dt=Math.min(.05,(ms-last)/1000)
   last=ms
+  if(!idle||casting){Motion.drift(dt);if(!idle){float(ms);greet(ms)}}
+  if(moving){doing=null;rested=ms}
+  else if(!idle&&!doing&&!hidden&&ms-rested>9000){if(rested)perform(s.energy<=1?'doze':['stretch','look'][floor(ms/1000)%2]);rested=ms}
   if(moving){
    const u=Math.round(x),v=Math.round(y),quick=held.has('run')||held.has('padrun')||padRun
    const under=pier(u,v)||crossing(u)&&Math.abs(y-135)<3?'bridge':kind(u,v),trace=prints.at(-1)
-   if(ms>stride){stride=ms+(quick?210:320);Sound.foot(under,Letters.season(),quick)}
+   if(ms>stride){stride=ms+(quick?210:320);Sound.foot(under,Letters.season(),quick);if(quick&&!Motion.calm())Motion.burst(Sound.floorOf(under,Letters.season())==='snow'?'snow':'dust',x*tile-dx*5,y*tile-1,4,-dx)}
    if(['sand','snow'].includes(Sound.floorOf(under,Letters.season()))&&(!trace||Math.hypot(trace[0]-x,trace[1]-y)>.7)){
     prints.push([x,y,ms,trace?.[3]===1?-1:1,dx,dy])
     if(prints.length>60)prints.shift()
@@ -870,7 +957,7 @@ const Harbor=(()=>{
   draw(ms,moving)
   painted=shape
  }
- function draw(ms,moving){
+ function draw(ms,moving,bare=false){
   const still=steady.matches||Controls.data.calm,time=still?0:ms/1000
   const season=Letters.season(),sky=Letters.weather()
   if(paintKey!==String(season)){chunks.clear();paintKey=String(season)}
@@ -895,7 +982,8 @@ const Harbor=(()=>{
    if(shown(107*tile-ox,124*tile-oy,100))field(107*tile-ox-8,124*tile-oy-8)
    if(built[0]){const a=(river(121)+5)*tile-ox,b=121*tile-oy;if(shown(a,b))wheel(a,b,time)}
    // Trees, people and buildings share one back-to-front order.
-   const sprites=[]
+   const sprites=[],busy=hidden?studio.act(time):still?null:work(ms),fast=held.has('run')||held.has('padrun')||padRun
+   w2=w/2;h2=h*.58
    for(let v=Math.max(0,floor(oy/tile));v<=Math.min(size-1,(oy+h)/tile+5);v++)for(let u=Math.max(0,floor(x-w/32)-1);u<=Math.min(size-1,x+w/32+1);u++){
     if(!woods[u+size*v])continue
     sprites.push([v,()=>{
@@ -921,10 +1009,10 @@ const Harbor=(()=>{
    const now=Courier.step(arch.courier,s.day)
    if(now==='choose'||now==='evening'){at(112,117.4,cart);at(113,118,(a,b)=>person(a,b,8,0,time))}
    if(now==='find')at(105,128,(a,b)=>{box(a-6,b-9+sin(time*4)*2,13,9,ink);box(a-5,b-8+sin(time*4)*2,11,7,cream);box(a-1,b-5+sin(time*4)*2,3,3,'#d65336')})
-   for(const r of residents){const m=r.at,go=m.path.length>0;at(m.x,m.y,(a,b)=>person(a,b,r.kin?4+r.id:r.id<3?r.id:6+r.id%6,go?Math.round(sin(ms/1000*15)):0,time,m.dx,m.dy))}
+   if(!hidden||studio.people)for(const r of residents){const m=r.at,go=m.path.length>0;at(m.x,m.y,(a,b)=>person(a,b,r.kin?4+r.id:r.id<3?r.id:6+r.id%6,go?Math.round(sin(ms/1000*15)):0,time,...(go||!greeted.has(r.name)?[m.dx,m.dy]:[Math.sign(Math.round((x-m.x)/1.2)),y<m.y-1?-1:Math.abs(x-m.x)>1.5&&Math.abs(y-m.y)<1?0:1])))}
    const dark=s.end>=0||s.energy<=1
    Wildlife.draw(sprites,{ox,oy,w,h},kind,(a,b)=>walk(a,b)&&!['road','bridge','stairs'].includes(kind(a,b)),season,dark,time)
-   sprites.push([y+.01,()=>person(w/2,h*.58,3,moving?Math.round(sin(ms/1000*19)):0,time,dx,dy)])
+   sprites.push([y+.01,()=>person(w/2,h*.58,3,moving?Math.round(sin(ms/1000*(fast?25:19))):0,time,dx,dy,busy,fast)])
    sprites.sort((a,b)=>a[0]-b[0])
    if(arch.almanac.low)for(const [,paint] of sprites)paint()
    else{
@@ -941,6 +1029,8 @@ const Harbor=(()=>{
    order.forEach(([,i])=>{
     const r=stops[i],label=signs[i],a=spotOf(r).x*tile-ox,b=spotOf(r).y*tile-oy
     label.hidden=hidden||a<-20||a>w+20||b<0||b>h+40||i<places.length&&Math.hypot(x-r.x,y-r.y)<2
+    // Hands at work are not to be covered by the name of the place.
+    if(doing&&!r.person&&Math.abs(a-w/2)<60&&Math.abs(b-h*.58)<60)label.hidden=true
     if(label.hidden)return
     label.style.left=a/w*100+'%'
     let top=(i<places.length?b+2:r.person?b-38:b-(r.up??26))*scale
@@ -950,9 +1040,15 @@ const Harbor=(()=>{
     if(clash()){label.hidden=true;return}
     taken.push([a*scale,top,half])
     label.style.top=top+'px'
+    if(r.person)r.at.lift=b-38-top/scale
    })
    waterway(ox,oy,w,h,time)
    square(ox,oy,w,h)
+   if(!still)Motion.paint(ox,oy)
+   if(!hidden||studio.people)for(const r of residents){
+    const say=moods.get(r.name)
+    if(say&&shown(r.at.x*tile-ox,r.at.y*tile-oy))Motion.bubble(r.at.x*tile-ox,r.at.y*tile-oy-42-(r.at.lift||0)+(still?0:Math.round(sin(time*4))),say[0])
+   }
    if(s.end>=0||s.festival>=0)lanterns(ox,oy,w,h,time)
    box(0,0,w,h,Almanac.light(s)[1])
    if(s.end>=0||s.energy<=1)box(0,0,w,h,s.energy&&s.end<0?'#2a1c4a33':'#0d1a4a5c')
@@ -972,6 +1068,7 @@ const Harbor=(()=>{
      else line(a,b,a-1,b+4,'#d3f4ffac')
     }
    }
+   if(hidden){Motion.tint(ctx,w,h,studio.look);if(!bare)Motion.border(ctx,w,h,studio.frame,1,studio.title())}
   }finally{c=original;seed=previousSeed}
   near=-1
   let best=1.5
@@ -1187,10 +1284,10 @@ const Harbor=(()=>{
   try{last=sessionStorage.getItem('echo.view')}catch{}
   if(last!=='festival')show()
  }
- function update(){if(active){root.classList.toggle('left',arch.journey.flip);refreshHud()}}
+ function update(){tally();if(active){root.classList.toggle('left',arch.journey.flip);refreshHud()}}
  // Step ashore at the end of the south pier.
  function dock(){halt();[x,y]=safe(128,213);remember();if(active)refreshHud()}
- return {shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
+ return {perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
   get active(){return active},get spot(){return [x,y]}}
 })()
 if(typeof module!=='undefined')module.exports=Harbor

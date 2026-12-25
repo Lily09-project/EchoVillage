@@ -309,6 +309,39 @@ def fitting(page):
     assert not g.errors, g.errors
 
 
+def motion(page):
+    """Work poses, item notes, the day card and photo mode are for show: they never delay or change a save."""
+    page.emulate_media(reduced_motion='no-preference')
+    g = Player(page)
+    page.goto(GAME)
+    g.check()
+    g.tool('斧頭')
+    page.wait_for_function('s.bag[2]===1')
+    assert page.evaluate("JSON.parse(localStorage.getItem(saveKey)).base.bag[2]") == 1, 'saved before the swing ends'
+    page.locator('#harbor .pop').filter(has_text='+1 松木').wait_for()
+    # Walking interrupts the pose at once.
+    before = page.evaluate('Harbor.spot[0]')
+    page.keyboard.down('a')
+    page.wait_for_function(f'Harbor.spot[0]<{before}-1')
+    page.keyboard.up('a')
+    page.keyboard.press('p')
+    kept = page.evaluate('localStorage.getItem(saveKey)')
+    for name in ('姿勢', '轉身', '濾鏡', '相框', '村民'):
+        page.locator('#harbor .studio button').filter(has_text=name).click()
+    with page.expect_download() as shot:
+        page.locator('#harbor .use').click()
+    assert shot.value.suggested_filename.endswith('.png')
+    page.keyboard.press('Escape')
+    assert page.evaluate('localStorage.getItem(saveKey)') == kept
+    page.evaluate("commit('sleep')")
+    assert page.locator('.curtain.day').inner_text().startswith('第 2 天')
+    # The card lets clicks through and leaves on its own.
+    page.locator('#harbor .menu').click()
+    page.locator('#title').filter(has_text='回聲村').wait_for()
+    page.locator('.curtain').wait_for(state='detached')
+    assert not g.errors, g.errors
+
+
 def layout(browser):
     """No control overlaps another, leaves the screen or drops below 44 px at any size."""
     boxes = """()=>[...document.querySelectorAll('#harbor .card,#harbor .quest button,#harbor nav button,#harbor output,#harbor .radar,#harbor .pad,#harbor .use,#harbor .run,#harbor .tools,#harbor .hint')]
@@ -341,7 +374,7 @@ def layout(browser):
 if __name__ == '__main__':
     part = sys.argv[2] if len(sys.argv) > 2 else 'all'
     jobs = {'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
-            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting}
+            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='msedge')
         for name, job in jobs.items():
