@@ -444,10 +444,9 @@ const Journey=(()=>{
      ctx.fillStyle='#fff1bf';ctx.fillText(name,a,b-38)
     })
     const a=w/2,b=h/2
-    oval(a,b+6,22,6,'#103455');oval(a,b+3,20,5,'#a95638')
-    box(a-19,b-1,39,3,'#ffcf7a');box(a-1,b-30,2,29,'#6b4037')
-    for(let j=0;j<21;j++)box(a+1,b-26+j,j*.82+1,1,j%7?'#fff4ca':'#ffc778')
-    box(a+1,b-31,11,5,'#fa6042');box(a-10,b-6,6,7,Wardrobe.tint())
+    oval(a,b+7,22+arch.seafaring.hull*4,6,'#103455')
+    const old=c
+    try{c=ctx;Seafaring.ship(a,b+7+Math.round(sin(t*2)),arch.seafaring,t)}finally{c=old}
    }else{
     for(let j=0;j<28;j++){
      const a=sites[at][0]+ox+((j*73)%360)-180,b=sites[at][1]+oy+(j*131)%300-105
