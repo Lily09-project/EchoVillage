@@ -62,7 +62,7 @@ const Wardrobe=(()=>{
   // Facing sideways shows a profile, and the four diagonals sit between it and the front or back view.
   const side=dx!==0&&!dy,slant=dx!==0&&dy!==0,f=dx||1,now=act?Motion.pose(act.name,act.t,time):null
   const blink=(time+2.7)%4<.14||now?.eyes==='shut',look=now?.glance??dx
-  shadow(x,y,8)
+  if(act?.name!=='ride')shadow(x,y,8)
   const boots=top===7&&shoes===undefined?'#d9b23c':ink
   // One leg from hip to sole, with its foot at v. The far one of a profile is darker.
   const leg=(u,v,h,far,wide)=>{

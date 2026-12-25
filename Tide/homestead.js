@@ -462,6 +462,6 @@ const Homestead=(()=>{
    options.forEach((n,j)=>sh.button(row,n,()=>go(sh,'換成'+n+'了，回港就看得到。','look',i,j),{on:h.look[i]===j,off:h.look[i]!==j&&j&&arch.home.coins<cost}))
   }
  }
- return {cat,burrow,furs,start,valid,settle,act,open,crops,recipes,species,effects,need,ripe,yard,pen,beast,roof,trim,state,eaten,hash,worth,penW,penH,best,select:k=>{bed=k},rivals,show}
+ return {cat,barrel,burrow,furs,start,valid,settle,act,open,crops,recipes,species,effects,need,ripe,yard,pen,beast,roof,trim,state,eaten,hash,worth,penW,penH,best,select:k=>{bed=k},rivals,show}
 })()
 if(typeof module!=='undefined')module.exports=Homestead

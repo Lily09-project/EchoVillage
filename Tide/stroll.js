@@ -42,6 +42,14 @@ const Stroll=(()=>{
   }
   return (x,y)=>c.drawImage(e,Math.round(x)-ax,Math.round(y)-ay)
  }
+ // Darkness with holes in it, for lamps, windows and whoever carries a light.
+ let night=null
+ function gloom(w,h,fill,holes){
+  night??=document.createElement('canvas');if(night.width!==w||night.height!==h){night.width=w;night.height=h}
+  const f=night.getContext('2d');f.globalCompositeOperation='source-over';f.clearRect(0,0,w,h);f.fillStyle=typeof fill==='function'?fill(f):fill;f.fillRect(0,0,w,h);f.globalCompositeOperation='destination-out'
+  for(const [x,y,r] of holes){if(x<-r||y<-r||x>w+r||y>h+r)continue;const g=f.createRadialGradient(x,y,r*.2,x,y,r);g.addColorStop(0,'#000');g.addColorStop(1,'#0000');f.fillStyle=g;f.fillRect(x-r,y-r,r*2,r*2)}
+  return night
+ }
  let live=null
  function open(spec){
   live?.close()
@@ -119,14 +127,24 @@ const Stroll=(()=>{
   }
   const beside=r=>{for(const [a,b] of [[0,0],[0,1],[1,0],[-1,0],[0,-1],[1,1],[-1,1]])if(free(r.x+a,r.y+b)&&!(r.person&&!a&&!b))return [r.x+a,r.y+b];return [r.x,r.y]}
   const reach=r=>Math.hypot(p.x-r.x,p.y-r.y)<(r.wide??1.75)
-  function visit(i){const r=stops[i];if(!r)return;menu.hidden=true;if(reach(r))return use(r);go(...beside(r),()=>{const q=stops.find(e=>e.name===r.name&&e.x===r.x&&e.y===r.y);if(q&&reach(q))use(q);else api.note('現在還走不到那裡。')});dest=i}
+  // Every place that can be walked to from here. The rest needs a wind, a tide or a raft first.
+  function within(){
+   const [u,v]=here(),seen=new Set([u+','+v]),q=[[u,v]]
+   for(const [x,y] of q)for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=x+a+','+(y+b);if(!seen.has(k)&&free(x+a,y+b)){seen.add(k);q.push([x+a,y+b])}}
+   return r=>q.some(([x,y])=>Math.hypot(x-r.x,y-r.y)<(r.wide??1.75))
+  }
+  // The same place again after the list was rebuilt. People and cats may have wandered a little.
+  const same=r=>e=>e.name===r.name&&(r.person||e.x===r.x&&e.y===r.y)
+  function visit(i){const r=stops[i];if(!r)return;menu.hidden=true;if(reach(r))return use(r);go(...beside(r),()=>{const q=stops.find(same(r));if(q&&reach(q))use(q);else api.note('現在還走不到那裡。')});dest=i}
   function use(r){clear();r.fn(api)}
   function press(){
    if(p.ride||p.slide||p.act)return
    if(near>=0)return use(stops[near])
    menu.hidden=!menu.hidden
    if(menu.hidden)return
-   menu.replaceChildren(...stops.map((r,i)=>[r,i]).sort(([a],[b])=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)).map(([r,i])=>{const b=document.createElement('button');b.textContent=r.name;b.onclick=()=>visit(i);return b}))
+   stops=spec.stops(api)
+   const open=within()
+   menu.replaceChildren(...stops.map(r=>[r,Math.hypot(r.x-p.x,r.y-p.y)+(open(r)?0:1e3)]).sort(([,a],[,b])=>a-b).map(([r,far])=>{const b=document.createElement('button');b.textContent=r.name;if(far>=1e3){b.className='far';b.title='從這裡還走不到'}b.onclick=()=>visit(stops.findIndex(same(r)));return b}))
    menu.firstChild?.focus()
   }
   function snap(){
@@ -244,8 +262,8 @@ const Stroll=(()=>{
   function draw(ms,bare=false){
    const time=calm()?0:ms/1000,tall=innerWidth<innerHeight,h=Math.round((tall?(spec.tall??400):(spec.view??300))/Controls.data.zoom),w=Math.round(h*innerWidth/innerHeight)
    if(view.width!==w||view.height!==h){view.width=w;view.height=h}
-   const px=p.x*tile+8,py=p.y*tile+14,fit=(c0,long,win)=>long<=win?Math.round((long-win)/2):Math.round(Math.max(0,Math.min(long-win,c0)))
-   ox=fit(px-w/2,W*tile,w);oy=fit(py-h*.56,H*tile,h)
+   const px=p.x*tile+8,py=p.y*tile+14,[fx,fy,fw,fh]=spec.frame?.()??[0,0,W*tile,H*tile],fit=(c0,from,long,win)=>Math.round(long<=win?from+(long-win)/2:Math.max(from,Math.min(from+long-win,c0)))
+   ox=fit(px-w/2,fx,fw,w);oy=fit(py-h*.56,fy,fh,h)
    const old=c,before=seed
    try{
     const mark=String(spec.stamp?.()??'')
@@ -324,6 +342,6 @@ const Stroll=(()=>{
   frame=requestAnimationFrame(tick)
   return api
  }
- return {tile,sides,route,skid,axis,stamp,open,get live(){return live}}
+ return {tile,sides,route,skid,axis,stamp,gloom,open,get live(){return live}}
 })()
 if(typeof module!=='undefined')module.exports=Stroll
