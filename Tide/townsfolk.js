@@ -367,9 +367,9 @@ const Townsfolk=(()=>{
  }
  function street(sh){
   const d=arch.townsfolk
-  sh.el(sh.body,'p','十位老闆請你幫忙看店。聽客人說話，挑出他們想要的。')
+  sh.el(sh.body,'p','十位老闆請你幫忙看店。聽客人說話，挑出他們想要的，再親手做出來。每間店做法都不一樣。')
   const grid=sh.row('cards wide')
-  shops.forEach((x,k)=>{const r=d.shops[k],n=customer(d,k,s.day).left,e=sh.card(grid,x.name,'★'.repeat(rank(r))+'☆'.repeat(5-rank(r))+'\n今天還有 '+n+' 位客人 · 滿分 '+r[3]+' 次',()=>{box(0,0,96,66,'#bfe3ef');box(0,58,96,8,'#a8d88a');c.save();c.translate(48,62);c.scale(.92,.92);stall(k,0,0,1);c.restore()},96,66);sh.button(e,'顧店',()=>{sh.close();shop(k)},{off:!n,cls:'main'});sh.button(e,'走過去',()=>{sh.close();Harbor.goTo('shop'+k)})})
+  shops.forEach((x,k)=>{const r=d.shops[k],n=customer(d,k,s.day).left,e=sh.card(grid,x.name,'★'.repeat(rank(r))+'☆'.repeat(5-rank(r))+'\n今天還有 '+n+' 位客人\n'+Counter.names[k]+' '+Counter.level(arch.counter.made[k])+' 級 · 最高 '+arch.counter.best[k]+' 分',()=>{box(0,0,96,66,'#bfe3ef');box(0,58,96,8,'#a8d88a');c.save();c.translate(48,62);c.scale(.92,.92);stall(k,0,0,1);c.restore()},96,66);sh.button(e,n?'顧店':'進去看看',()=>{sh.close();shop(k)},{cls:'main'});sh.button(e,'走過去',()=>{sh.close();Harbor.goTo('shop'+k)})})
  }
  function shop(k){
   const x=shops[k]
@@ -387,16 +387,19 @@ const Townsfolk=(()=>{
    if(st.last){
     sh.el(sh.body,'p','「'+['咦，跟我想的不太一樣……','嗯，有一點像。','很接近了，謝謝！','就是這個！你怎麼知道？'][st.right]+'」','say')
     x.trays.forEach((r,j)=>sh.el(sh.body,'p',(st.pick[j]===now.wish[j]?'✓ ':'✕ ')+r.title+'：想要'+r.options[now.wish[j]]))
-    const row=sh.row(),n=customer(d,k,s.day).left
-    sh.button(row,n?'下一位':'今天的客人都走了',()=>{st.last=null;st.pick=[-1,-1,-1];sh.draw()},{cls:'main',off:!n})
+    const row=sh.row(),n=customer(d,k,s.day).left,made=arch.counter.today[0]===s.day?arch.counter.today[1][k]:0
+    // The words were understood; now the hands get their turn, once for every customer served.
+    if(made<d.shops[k][2])sh.button(row,'動手做 · '+Counter.names[k],()=>Counter.play(k,x.name+' · '+Counter.names[k],score=>{const before=arch.home.coins,wrong=Sheet.save(()=>Counter.act(arch,s,'craft',k,score));return wrong||'客人多給了 '+(arch.home.coins-before)+' 貝幣，手藝 '+Counter.level(arch.counter.made[k])+' 級。'},()=>sh.draw()),{cls:'main'})
+    sh.button(row,n?'下一位':'今天的客人都走了',()=>{st.last=null;st.pick=[-1,-1,-1];sh.draw()},{cls:made<d.shops[k][2]?'':'main',off:!n})
     return sh.button(row,'回小舖街',()=>{sh.close();open(3)})
    }
-   if(!now.left)return sh.el(sh.body,'p','今天的三位客人都接待完了，明天再來。')
+   const train=row=>sh.button(row,'練手藝 · '+Counter.names[k],()=>Counter.practice(k,x.name))
+   if(!now.left){sh.el(sh.body,'p','今天的三位客人都接待完了，明天再來。'+(arch.counter.best[k]?'　'+Counter.names[k]+'最高 '+arch.counter.best[k]+' 分。':''));return train(sh.row())}
    sh.el(sh.body,'p',people[now.who].name+'（'+people[now.who].job+'）：'+x.trays.map((r,j)=>'「'+r.clues[now.wish[j]]+'」').join(''),'say')
    x.trays.forEach((r,j)=>{const row=sh.row();sh.el(row,'span',r.title);r.options.forEach((n,q)=>sh.button(row,n,()=>{st.pick[j]=q;sh.draw()},{on:st.pick[j]===q}))})
    const row=sh.row()
    sh.button(row,'交給客人',()=>{st.right=st.pick.filter((v,j)=>v===now.wish[j]).length;const before=arch.home.coins;go(sh,()=>{st.last=now;sh.draw();if(st.right===3)chime();return '收到 '+(arch.home.coins-before)+' 貝幣。'},'serve',k,st.pick)},{cls:'main',off:st.pick.includes(-1)})
-   sh.el(row,'span','今天還有 '+now.left+' 位客人　評價 '+'★'.repeat(rank(d.shops[k]))+'☆'.repeat(5-rank(d.shops[k])))
+   train(row);sh.el(row,'span','今天還有 '+now.left+' 位客人　評價 '+'★'.repeat(rank(d.shops[k]))+'☆'.repeat(5-rank(d.shops[k])))
   }})
  }
  return {people,districts,shops,goods,start,valid,act,open,visit,shop,crowd,wander,mood,draw,stall,board,product,customer,demand,rate,sold,have,ready,known,task,partner,bond,next,tie,centres,look,hearts,reward,pool}
