@@ -27,7 +27,9 @@ const Harbor=(()=>{
   {id:'meadow',name:'晨露農地',at:[75,127],up:92,clear:[70,121,80,128],verb:'照料',open:()=>Homestead.open(0),
    under:(ox,oy,time)=>Homestead.yard(72*tile-ox,123*tile-oy,Homestead.state(),s.day,time),mid:[75,125]},
   {id:'pasture',name:'草原牧場',at:[76,133],up:36,clear:[69,132,83,142],block:[71,134,81,139],verb:'進入',open:()=>Homestead.open(3),
-   under:(ox,oy,time)=>{const h=Homestead.state();Homestead.pen(71*tile-ox-8,134*tile-oy-8,h,time);Homestead.pen(71*tile-ox-8,134*tile-oy-8,h,time,true)},mid:[76,137]}
+   under:(ox,oy,time)=>{const h=Homestead.state();Homestead.pen(71*tile-ox-8,134*tile-oy-8,h,time);Homestead.pen(71*tile-ox-8,134*tile-oy-8,h,time,true)},mid:[76,137]},
+  {id:'shipyard',name:'造船塢',at:[139,212],up:94,clear:[132,204,146,214],block:[135,208,142,211],verb:'進入',open:()=>Seafaring.open(0),
+   stand:(a,b,time)=>Seafaring.yard(a,b,arch.seafaring,time),mid:[139,211]}
  ]
  const inside=([a,b,u,v],x,y)=>x>=a&&x<=u&&y>=b&&y<=v
  const secrets=[
@@ -1038,6 +1040,7 @@ const Harbor=(()=>{
    }
    const at=(a,b,fn,r)=>{const px=a*tile-ox,py=b*tile-oy;if(shown(px,py,r))sprites.push([b,()=>fn(px,py)])}
    at(147,127.6,logs)
+   for(const g of grounds)if(g.stand)at(g.mid[0],g.mid[1],(a,b)=>g.stand(a,b,time),90)
    if(event>=0){const [a,b]=Happenings.list[event][1];at(a,b-.3,(u,v)=>Happenings.draw(event,u,v,time),70)}
    if(built[2])at(132,127.4,longTable,60)
    if(built[1])at(126.5,134,(a,b)=>boat(a,b+Math.round(sin(time*1.5))))

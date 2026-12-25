@@ -42,7 +42,7 @@ const Sheet=(()=>{
     ink(e,fn);return e
    },
    card(parent,name,text,draw,w=48,h=36){
-    const e=sh.el(parent,'article','','card')
+    const e=sh.el(parent,'div','','card')
     if(draw)sh.canvas(e,w,h,draw)
     sh.el(e,'strong',name)
     if(text)sh.el(e,'span',text)
