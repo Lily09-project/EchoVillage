@@ -135,7 +135,7 @@ def recovery():
     return f'隔離中斷、毀損副本、還原、撤銷與郵戳核對，還原 {elapsed[1]} ms'
 
 def expansion():
-    log=run('expansion',['node','--test','Tide/harbor.test.cjs','Tide/arch.test.cjs','Tide/fields.test.cjs','Tide/tales.test.cjs','Tide/reef.test.cjs','Tide/almanac.test.cjs','Tide/village.test.cjs','Tide/journey.test.cjs','Tide/estate.test.cjs','Tide/orchard.test.cjs','Tide/kin.test.cjs','Tide/galley.test.cjs','Tide/gallery.test.cjs','Tide/fair.test.cjs','Tide/story.test.cjs','Tide/home.test.cjs','Tide/world.test.cjs','Tide/courier.test.cjs','Tide/controls.test.cjs','Tide/satchel.test.cjs','server/harbor.test.cjs'],env={**ENV,'HARBOR_LOAD':'yes'})
+    log=run('expansion',['node','--test','Tide/harbor.test.cjs','Tide/isles.test.cjs','Tide/happenings.test.cjs','Tide/arch.test.cjs','Tide/fields.test.cjs','Tide/tales.test.cjs','Tide/reef.test.cjs','Tide/almanac.test.cjs','Tide/village.test.cjs','Tide/journey.test.cjs','Tide/estate.test.cjs','Tide/orchard.test.cjs','Tide/kin.test.cjs','Tide/galley.test.cjs','Tide/gallery.test.cjs','Tide/fair.test.cjs','Tide/story.test.cjs','Tide/home.test.cjs','Tide/world.test.cjs','Tide/courier.test.cjs','Tide/controls.test.cjs','Tide/satchel.test.cjs','server/harbor.test.cjs'],env={**ENV,'HARBOR_LOAD':'yes'})
     result=re.search(r'pass (\d+)',log)
     need(result and int(result[1])>0,'no expansion tests')
     loads=[json.loads(line.split('LOAD_RESULT ',1)[1]) for line in log.splitlines() if 'LOAD_RESULT ' in line]

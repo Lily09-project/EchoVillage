@@ -105,14 +105,18 @@ function listen(title,body){
 function dialogue(){
  panel('對話紀錄',talks.slice().reverse().map(([day,who,text])=>'第 '+day+' 天 · '+who+'\n'+text).join('\n\n')||'還沒有和村民說過話。',[['潮燈手札',journal]])
 }
+// back is a label, or [label, action] when leaving should lead somewhere other than the village.
+let retreat=closePanel
 function panel(title,body,choices=[],back='返回'){
+ const leave=Array.isArray(back)?back:null
+ retreat=leave?()=>{closePanel();leave[1]()}:closePanel
  Harbor.halt();listen(title,body)
  keys.clear();path=[];target=-1;closePanel()
  $('toast').hidden=true;$('shade').hidden=false
  $('shade').querySelector('article').scrollTop=0
  $('title').textContent=title;$('body').textContent=body
  $('choices').replaceChildren()
- if(back)choices.push([back,closePanel])
+ if(back)choices.push(leave??[back,closePanel])
  for(const [text,fn] of choices){
   const b=document.createElement('button');b.textContent=text
   b.onclick=()=>{closePanel();fn()};$('choices').appendChild(b)
@@ -347,7 +351,8 @@ window.onkeydown=e=>{
  if((e.key===' '||e.key==='Enter')&&e.target.tagName==='BUTTON')return
  if(e.repeat||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return
  if(!$('shade').hidden){
-  if(k==='escape')closePanel()
+  // Close at once. Only wait a beat when another scene follows, or the same key press would close that too.
+  if(k==='escape'){e.preventDefault();retreat===closePanel?closePanel():setTimeout(retreat)}
   else if(k==='e'||k===' '){e.preventDefault();($('choices').contains(document.activeElement)?document.activeElement:$('choices').firstChild).click()}
   return
  }

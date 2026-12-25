@@ -7,12 +7,12 @@ test('v6 upgrades keep old values and reject incomplete v7',()=>{
  for(const key of ['village','journey','estate','orchard','story','fair','galley','kin'])delete old.arch[key]
  old.arch.home.coins=812
  const next=read(old)
- assert.equal(next.version,8);assert.equal(next.rev,137)
+ assert.equal(next.version,A.format);assert.equal(next.rev,137)
  assert.equal(next.arch.home.coins,812)
  assert.deepEqual(next.arch.fields,old.arch.fields)
  assert.equal(read({...old,version:7}),null)
  assert.equal(read({...next,version:6}),null)
- assert.equal(read({...next,version:9}),null)
+ assert.equal(read({...next,version:A.format+1}),null)
 })
 test('every floor admits a path visiting crystals in order, no duplicate payouts',()=>{
  let data=J.start()
@@ -45,7 +45,7 @@ test('relic requires chart, rejects bad dates, missing entries and forged input'
  assert.equal(J.apply(data,'style',{birthday:112,name:'潮汐'},12).name,'潮汐')
 })
 test('10k deterministic commands with complete save restoration',()=>{
- let sample={version:8,rev:0,base:T.start(),arch:A.start(H)}
+ let sample={version:A.format,rev:0,base:T.start(),arch:A.start(H)}
  let seed=17,caught=0
  for(let i=0;i<10000;i++){
   seed=seed*16807%2147483647
@@ -67,7 +67,7 @@ test('v7 last floor migrates intact, v8 adds deep paths, rejects forged old prog
  prior.arch.journey.floor=100
  prior.arch.journey.ore=300
  const next=read(prior)
- assert.deepEqual(next,{...prior,version:8})
+ assert.deepEqual(next,{...prior,version:A.format})
  next.arch.journey=J.apply(next.arch.journey,'mine',101,1)
  assert.deepEqual(read(next),next)
  assert.equal(read({...next,version:7}),null)

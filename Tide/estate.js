@@ -150,11 +150,8 @@ const Estate=(()=>{
   d.className='estate'
   d.setAttribute('aria-label','海風別院')
   d.innerHTML=`<style>
-   dialog.estate{width:min(96vw,680px);max-height:96dvh;overflow:auto;overscroll-behavior:contain;border:4px solid #433645;border-radius:16px;padding:10px;background:#fff1cb;color:#3a3040;font:16px/1.5 sans-serif}
-   .estate::backdrop{background:#152639bb}
    .estate div{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:5px 0}
-   .estate button,.estate select{color:white;background:#215b60;font:bold 16px/1.4 sans-serif;padding:6px 9px;border:2px solid #263645;border-radius:8px;max-width:100%}
-   .estate button:hover,.estate :focus-visible{color:#342c37;background:#ffcb65;outline:3px solid #a3473d}
+   .estate :is(button,select){max-width:100%}
    .estate canvas{display:block;position:static;width:min(100%,68dvh);height:auto;margin:auto;image-rendering:pixelated;cursor:crosshair;touch-action:manipulation}
    .estate output{display:block;text-align:center}
    .estate [hidden]{display:none}

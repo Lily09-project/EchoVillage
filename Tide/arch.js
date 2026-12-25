@@ -1,10 +1,15 @@
 'use strict'
 const Arch=(()=>{
+ // Raise this whenever a save gains something the previous release would refuse, so that release stops writing.
+ const format=9
  const extensions=typeof module==='undefined'?{fields:Fields,tales:Tales,reef:Reef,almanac:Almanac}:
   {fields:require('./fields.js'),tales:require('./tales.js'),reef:require('./reef.js'),almanac:require('./almanac.js')}
  const frontier=typeof module==='undefined'?{village:Village,journey:Journey,estate:Estate,kin:Kin,orchard:Orchard,story:Story,fair:Fair,galley:Galley}:
   {village:require('./village.js'),journey:require('./journey.js'),estate:require('./estate.js'),kin:require('./kin.js'),orchard:require('./orchard.js'),story:require('./story.js'),fair:require('./fair.js'),galley:require('./galley.js')}
  const letters=typeof module==='undefined'?Courier:require('./courier.js')
+ // Records added since format 8. A file without one has simply not started it.
+ const later=typeof module==='undefined'?{courier:letters,isles:Isles,happenings:Happenings}:
+  {courier:letters,isles:require('./isles.js'),happenings:require('./happenings.js')}
  const islands='回聲港 霧笛礁 松脂島 珊瑚灣 風箏丘 沉鐘城 白鹽港 紅帆埠 琥珀林 月鯨海 極光臺 無名驛'.split(' ')
  // Name, discovery, promise A/B, permanent outcome A/B
  const people=[
@@ -39,7 +44,7 @@ const Arch=(()=>{
  const vector=(a,n,lo,hi)=>Array.isArray(a)&&a.length===n&&a.every(x=>between(x,lo,hi))
  const start=home=>({
   ...Object.fromEntries(Object.entries({...extensions,...frontier}).map(([name,rules])=>[name,rules.start()])),
-  courier:letters.start(),home:home.start(),visited:0,unlocked:2,stories:Array(24).fill(0),policy:[-1,-1,-1],
+  ...Object.fromEntries(Object.entries(later).map(([name,rules])=>[name,rules.start()])),home:home.start(),visited:0,unlocked:2,stories:Array(24).fill(0),policy:[-1,-1,-1],
   catBond:0,catDays:[0,0,0],following:false,partner:0,camp:null,news:null,careDay:0,habitats:0,history:[],projects:0,festivals:0,lastDay:0,trips:0,job:-1,sent:0,cargo:null,corrected:false,stampDay:0})
  const has=(d,i)=>!!(d.visited&(1<<i))
  function can(d,i){
@@ -158,12 +163,12 @@ const Arch=(()=>{
   try{
    if(typeof raw!=='string'||raw.length>262144||new TextEncoder().encode(raw).length>262144)return null
    const data=JSON.parse(raw)
-   if(![5,6,7,8].includes(data.version)){
+   if(![5,6,7,8,format].includes(data.version)){
     const base=tide.read(raw)
     if(!base)return null
     const arch=start(home)
     if(base.mail.length)rescue(arch,base.sailed,base.mail[0])
-    return {version:8,base,rev:0,arch}
+    return {version:format,base,rev:0,arch}
    }
    const base=tide.read(JSON.stringify(data.base)),d=data.arch
    if(d&&typeof d==='object'&&!Object.hasOwn(d,'camp'))d.camp=null
@@ -182,9 +187,10 @@ const Arch=(()=>{
       d[name]=rules.start()
      }else if(!rules.valid(d[name],base.day,d.fields.owned))return null
     }
-    // The harbor story was added within format 8. Older files simply have not started it.
-    if(!Object.hasOwn(d,'courier'))d.courier=letters.start()
-    else if(!letters.valid(d.courier,base.day))return null
+    for(const [name,rules] of Object.entries(later)){
+     if(!Object.hasOwn(d,name))d[name]=rules.start()
+     else if(!rules.valid(d[name],base.day))return null
+    }
     if(!Object.hasOwn(d,'catDays')){d.catDays=[0,0,0];d.catBond=0;d.following=false}
     if(!Object.hasOwn(d,'partner'))d.partner=0
     if(!Object.hasOwn(d,'news'))d.news=null
@@ -208,9 +214,9 @@ const Arch=(()=>{
      d.policy.some((n,i)=>n>=0&&!has(d,7+2*i))||islands.some((_,i)=>has(d,i)&&!can(d,i))||
      !(d.cargo===null||(vector(d.cargo,3,0,11)&&d.cargo[0]<3&&d.cargo[1]>=6&&d.cargo[2]===2&&can(d,d.cargo[1])))||
      Object.keys(d).some(k=>!Object.hasOwn(schema,k)))return null
-   return {version:8,rev:data.rev,base,arch:d}
+   return {version:format,rev:data.rev,base,arch:d}
   }catch{return null}
  }
- return {migration,freight,pet,schedule,knows,route,rescue,witness,care,vote,islands,people,group,policy,start,read,visit,story,can,has,outcome}
+ return {format,migration,freight,pet,schedule,knows,route,rescue,witness,care,vote,islands,people,group,policy,start,read,visit,story,can,has,outcome}
 })()
 if(typeof module!=='undefined')module.exports=Arch

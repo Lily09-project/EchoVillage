@@ -3,6 +3,7 @@ const fs=require('node:fs')
 const path=require('node:path')
 const layout=require('./harbor-layout.js')
 const harbor=require('../Tide/harbor.js')
+const happenings=require('../Tide/happenings.js')
 const {bundle}=require('../Tide/pack.cjs')
 
 function build(rows){
@@ -29,6 +30,15 @@ function build(rows){
   checked.add(tile)
   if(!instance.route(128,130,x,y).length)throw Error(name+'無法從廣場抵達')
  }
+ // Every happening must be reachable, and must leave the way open to everywhere else.
+ for(const [k,[title,[x,y]]] of happenings.list.entries()){
+  const {shut,extra}=happenings.ground(k),changed=shut.length+extra.length
+  instance.happen(k)
+  for(const [name,a,b] of [[title,x,y],...(changed?[...rows,...instance.spots]:[])]){
+   if(!instance.route(128,130,a,b).length)throw Error(title+'發生時，'+name+'無法從廣場抵達')
+  }
+ }
+ instance.happen(-1)
  return bundle({'harbor.js':custom})
 }
 if(require.main===module){

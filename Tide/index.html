@@ -6,7 +6,7 @@
 <style>
 *{box-sizing:border-box;user-select:none}
 body{margin:0;background:#102d39;display:grid;place-items:center;height:100dvh;color:#fff6d6;font-family:"Microsoft JhengHei",sans-serif}
-main{--paper:#fff3cc;--ink:#323348;width:min(100vw,177.7778dvh);aspect-ratio:16/9;position:relative;container-type:inline-size;overflow:hidden;touch-action:none}
+main{width:min(100vw,177.7778dvh);aspect-ratio:16/9;position:relative;container-type:inline-size;overflow:hidden;touch-action:none}
 canvas,#tags{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #tags{pointer-events:none}
 header,footer,nav,.row{display:flex;align-items:center;gap:.65cqw}
@@ -255,7 +255,145 @@ body.roaming #fish{height:18px;margin:14px 0 20px}
 .satchel li span{flex:1;white-space:pre-line;line-height:1.35}
 .satchel button:disabled{opacity:.4}
 #launch #district{background:#166c62}
+#isle{width:100vw;height:100dvh;margin:0;padding:0;max-width:none;max-height:none;border:0;background:#237ea0 repeating-linear-gradient(#0000 0 46px,#ffffff14 46px 48px);color:#fff4c9;touch-action:none}
+#isle[open]{display:grid;place-items:center}
+#isle canvas{position:static;width:min(100vw,152.9412dvh);height:auto;aspect-ratio:26/17}
+#isle nav{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));justify-content:space-between}
+#isle .act{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom))}
 @media(orientation:portrait){#launch #journey{flex:1}#launch button{padding-inline:6px;font-size:clamp(12px,3.7vw,17px)}}
+/* One visual language for every screen: ink-blue lacquer, warm paper, a thin brass line. */
+:root{
+ --ink:#2d2c3b;--muted:#6d6257;--paper:#fcf6e6;--paper-2:#f3e5c5;--rule:#dcc394;--brass:#c3954c;--brass-lt:#f3dca6;
+ --sea:#153846;--sea-2:#0c2430;--teal:#1f5c60;--teal-2:#17464c;--coral:#b4472d;--foam:#fdf3dc;
+ --gold:linear-gradient(#ffe3a0,#f0bd62);--deep:linear-gradient(#24646a,#194a51);--glass:linear-gradient(#173d4cf0,#0e2935f0);
+ --serif:"Noto Serif TC","Source Han Serif TC","Songti TC","Microsoft JhengHei",serif;
+ --lift:0 1px 2px #06182255,0 6px 16px #0618222e;--sheet:0 2px 4px #0618224d,0 24px 60px #06182273
+}
+button{touch-action:manipulation;color:var(--foam);background:var(--deep);border:1px solid #0e333a;border-radius:10px;box-shadow:inset 0 1px #ffffff2b,0 1px 2px #06182240;transition:filter .15s,transform .1s}
+button:hover,button:focus-visible{color:#3a2a22;background:var(--gold);border-color:#a8742f}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.5;cursor:default;filter:saturate(.4)}
+header button,footer button,.panel,#toast{background:var(--glass);border:1px solid #f3dca670;border-radius:1cqw;box-shadow:inset 0 1px #ffffff1f,var(--lift)}
+#atlas,#quick button{background:var(--deep);color:var(--foam);border:1px solid #f3dca670;box-shadow:inset 0 1px #ffffff2b,var(--lift)}
+#sail,#quick #life{background:var(--gold);color:#3f2d24;border:1px solid #a8742f}
+#letterbox,#goal{background:linear-gradient(#fffaf0,#f6e8c8);color:#4a3830;border:1px solid var(--brass);box-shadow:var(--lift)}
+#letterbox{border-left:.4em solid var(--coral)}
+#goal b{color:var(--coral)}
+#launch button{background:var(--glass);border:1px solid #f3dca670;box-shadow:inset 0 1px #ffffff1f,var(--lift);color:var(--foam)}
+#launch #journey{background:linear-gradient(#c25a3a,#98402b);border-color:#f3dca690}
+#launch #district{background:var(--deep)}
+:is(header,footer,#launch,#quick) button:is(:hover,:focus-visible),#letterbox:hover{background:var(--gold);color:#3a2a22;border-color:#a8742f}
+#tags span:not(.self){background:#0f2d3adf;border:1px solid #f3dca64d;box-shadow:0 2px 6px #06182240}
+#tags span:after{border-top-color:#0f2d3a}
+#sky{background:#0f2d3ad9;border:1px solid #f3dca640}
+#toast{border-radius:99px;padding-inline:1.4em}
+#shade{background:radial-gradient(ellipse at center,#0a222e8c,#061721d9)}
+#shade:not([hidden]) article{animation:rise .2s ease-out}
+dialog[open]:not(#ocean,#isle,#roam,.expedition){animation:rise .2s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+
+/* Sheets of paper */
+#shade article,:is(.estate,.tide-home,#orchard,#fair){
+ color:var(--ink);background:linear-gradient(#fffdf6,var(--paper) 30%,#f8ecd0);
+ border:1px solid #8b6a3a;border-radius:18px;box-shadow:var(--sheet);outline:1px solid #c3954c8c;outline-offset:-8px
+}
+#shade article h1{font-family:var(--serif);color:#7c3524;font-weight:700;letter-spacing:.06em;border:0;padding:0 0 .55em;background:linear-gradient(90deg,var(--brass),#c3954c00) left bottom/100% 1px no-repeat,linear-gradient(var(--coral),var(--coral)) left bottom/2.4em 3px no-repeat}
+#shade article p{color:#463f45;line-height:1.8}
+#shade article strong{color:#7c3524}
+#shade #choices button{background:var(--deep);color:var(--foam);border-radius:10px;text-align:center}
+#shade #choices button:is(:hover,:focus-visible){background:var(--gold);color:#3a2a22}
+#shade #choices button:last-child:not(:first-child){background:#fffaf000;color:#6a4b2f;border-color:var(--brass);box-shadow:none}
+#shade #choices button:last-child:not(:first-child):is(:hover,:focus-visible){background:#f6e3b4}
+#shade #choices{margin-top:18px}
+#shade #choices:has(button:nth-child(4)),#shade [data-mode=life] #choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#shade #choices:has(button:nth-child(4)) button:is(:last-child,:nth-last-child(2):nth-child(odd)){grid-column:1/-1}
+#shade article button:focus-visible{outline-color:var(--coral)}
+#shade article{scrollbar-width:thin;scrollbar-color:var(--brass) transparent}
+#body input,.satchel input,:is(.estate,.tide-home,#orchard,#fair) :is(select,input){color:var(--ink);background:#fffdf7;border:1px solid var(--brass);border-radius:10px;padding:8px 12px;min-height:44px;font:600 16px/1.4 "Microsoft JhengHei",sans-serif;box-shadow:inset 0 1px 3px #8b6a3a2e}
+#shade #body .satchel input{width:100%;max-width:none;margin:0 0 12px}
+#portrait{border:1px solid var(--brass);border-radius:12px;box-shadow:0 0 0 4px #fffaf0,0 0 0 5px var(--rule);margin:5px 20px 10px 5px}
+#fish{background:linear-gradient(#8f3d2b,#b4573d);border-radius:99px;box-shadow:inset 0 2px 4px #0005,0 0 0 1px var(--brass)}
+#fish:before{background:linear-gradient(#55c08a,#2c8a61)}
+#fish i{background:#fffdf4;border-radius:4px;box-shadow:0 0 0 2px #24303c}
+#chartView{border:1px solid var(--brass);box-shadow:inset 0 0 40px #06182259}
+.cave{border:1px solid var(--brass);border-radius:12px;background:#0c1a26}
+#voyage{border:1px solid var(--brass)}
+#shade .satchel .tabs button{background:#fffaf0;color:#6a4b2f;border-color:var(--rule);box-shadow:none;border-radius:99px;padding-inline:16px}
+#shade .satchel .tabs :is([aria-pressed=true],:hover){background:var(--coral);color:#fff;border-color:#8a3420}
+#shade .satchel li{padding:8px 4px;border-bottom:1px solid #dcc39480}
+#shade .satchel ul{scrollbar-width:thin}
+
+/* Rooms, greenhouse and fair share the same sheet */
+:is(.estate,.tide-home,#orchard,#fair){width:min(96vw,760px);max-height:94dvh;overflow:auto;overscroll-behavior:contain;padding:clamp(16px,2.4vw,28px);font:16px/1.65 "Microsoft JhengHei",sans-serif;scrollbar-width:thin;scrollbar-color:var(--brass) transparent}
+#orchard{width:min(97vw,680px)}
+:is(.estate,.tide-home,.tideGallery,#orchard,#fair)::backdrop{background:radial-gradient(ellipse at center,#0a222e8c,#061721d9)}
+:is(.estate,.tide-home,.tideGallery,#orchard,#fair) button{min-height:44px;padding:7px 13px;border:1px solid #0e333a;border-radius:10px;background:var(--deep);color:var(--foam);font:bold 15px/1.4 "Microsoft JhengHei",sans-serif;white-space:pre-line}
+:is(.estate,.tide-home,.tideGallery,#orchard,#fair) button:is(:hover,:focus-visible,[aria-pressed=true],[aria-current]){background:var(--gold);color:#3a2a22;border-color:#a8742f}
+:is(.estate,.tide-home,#orchard,#fair) :focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+:is(.estate div:first-of-type strong,.tide-home div:first-of-type b,#orchard div:first-child strong,#fair header strong),.tideGallery div:first-of-type strong{font:700 clamp(19px,2.2vw,25px)/1.4 var(--serif);letter-spacing:.05em;color:#7c3524;margin-right:auto}
+:is(.estate,.tide-home) canvas{border-radius:10px;outline:0;box-shadow:0 0 0 1px var(--brass),0 0 0 6px #fffaf0,0 0 0 7px var(--rule),0 12px 28px #0618222e;margin:16px auto}
+#orchard [data-plot]{display:grid;justify-items:center;min-width:0;min-height:76px;padding:4px 2px;font-size:13px;background:linear-gradient(#7a5038,#5d3b2a);border-color:#452a1f}
+#orchard [data-plot=empty]{background:linear-gradient(#efe0bd,#e4d0a4);color:#7d5f3d;border:1px dashed var(--brass);box-shadow:none}
+#orchard [data-plot=ripe]{background:linear-gradient(#d0693f,#a84a2c)}
+#orchard [data-plot=wet]{background:var(--deep)}
+#orchard [data-plot]:is(:hover,:focus-visible){background:var(--gold)}
+.tideGallery{color:var(--foam);background:linear-gradient(#173f4f,#0d2733);border:1px solid var(--brass);border-radius:18px;padding:clamp(12px,2vw,22px);box-shadow:var(--sheet);outline:1px solid #f3dca640;outline-offset:-7px}
+:is(.estate,.tide-home,#orchard,#fair) strong{color:#7c3524}
+.tideGallery.tideGallery div:first-of-type strong{color:var(--brass-lt)}
+.tideGallery canvas{border-radius:10px;box-shadow:0 0 0 1px var(--brass)}
+
+/* Harbor heads-up display */
+#harbor button,#harbor output,#harbor .tools,#harbor section:not([hidden]){font-family:"Microsoft JhengHei",system-ui,sans-serif;color:var(--foam);background:var(--glass);border:1px solid #f3dca673;box-shadow:inset 0 1px #ffffff1c,var(--lift)}
+#harbor button{border-radius:12px}
+#harbor button:is(:hover,:focus-visible),#harbor .use{background:var(--gold);color:#3a2a22;border-color:#a8742f}
+#harbor .card{padding:9px 14px;border-radius:14px}
+#harbor .card strong{font-family:var(--serif);letter-spacing:.05em;color:var(--brass-lt)}
+#hudPower i{border:0;border-radius:2px;background:#ffffff24}
+#hudPower .on{background:linear-gradient(#ffe9a6,#eea544);box-shadow:0 0 5px #ffc46a80}
+#hudCoins{color:var(--brass-lt)}
+#harbor .quest button{background:linear-gradient(#fffbf1f5,#f7eacdf5);color:#43363a;border:1px solid var(--brass);border-left:4px solid var(--coral);border-radius:10px}
+#harbor .quest button:is(:hover,:focus-visible){background:var(--gold)}
+#harbor .quest b{color:var(--coral)}
+#harbor>span{background:#0d2935d6;border:1px solid #f3dca640;border-radius:8px;padding:3px 10px;font-family:"Microsoft JhengHei",system-ui,sans-serif;letter-spacing:.02em}
+#harbor .radar{border:0;border-radius:50%;box-shadow:0 0 0 2px #0d2935,0 0 0 4px var(--brass),0 0 0 5px #0d2935,var(--lift)}
+#harbor .pad{border:1px solid #f3dca68c;background:radial-gradient(circle,#0d293533 35%,#0d2935a6);box-shadow:inset 0 0 0 6px #ffffff0d,var(--lift)}
+#harbor .pad i{background:radial-gradient(circle at 35% 28%,#fff6dc,#e5b765);box-shadow:0 2px 6px #06182280}
+#harbor .run{border-radius:50%}
+#harbor .run[aria-pressed=true]{background:linear-gradient(#c25a3a,#98402b);color:#fff}
+#harbor .tools{gap:4px;padding:6px;border-radius:18px}
+#harbor .tools button{background:#ffffff0d;border:1px solid #ffffff14;box-shadow:none;border-radius:12px;gap:2px;font-weight:600}
+#harbor .tools button:is(:hover,:focus-visible){background:var(--gold);border-color:#a8742f}
+#harbor .tools canvas{position:static;width:26px;height:26px;filter:drop-shadow(0 1px 1px #0008)}
+#harbor .hint{background:linear-gradient(#fffdf6,#f7ebcf);color:var(--ink);border:1px solid var(--brass);border-radius:14px;box-shadow:var(--sheet)}
+#harbor section:not([hidden]){background:linear-gradient(#173f4ffa,#0d2733fa);border-radius:18px;padding:16px;box-shadow:var(--sheet);animation:rise .2s ease-out}
+#harbor section button{background:#ffffff0f;box-shadow:none}
+
+/* Open water */
+:is(#ocean,#isle,#roam) :is(button,output){font-family:"Microsoft JhengHei",system-ui,sans-serif;color:var(--foam);background:var(--glass);border:1px solid #f3dca673;border-radius:12px;box-shadow:inset 0 1px #ffffff1c,var(--lift)}
+#isle :is(button,output){font-weight:bold;font-size:clamp(14px,1.5vw,18px);min-height:44px;padding:8px 16px;display:grid;place-items:center}
+:is(#ocean,#isle,#roam) button:is(:hover,:focus-visible),#ocean aside button:first-child,#isle .act,#roam .action{background:var(--gold);color:#3a2a22;border-color:#a8742f}
+:is(#ocean,#isle,#roam) button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.expedition :is(button,.notice){border-radius:12px}
+
+@media(orientation:portrait){
+ header .panel{background:none;border:0;box-shadow:none}
+ #shade article,:is(.estate,.tide-home,#orchard,#fair){padding:22px 20px}
+ #orchard [data-plot]{min-height:70px;font-size:12px}
+ #harbor .tools canvas{width:22px;height:22px}
+}
+@media(orientation:landscape) and (max-height:500px){#harbor .tools canvas{width:20px;height:20px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.contrast :is(button:not([data-cell],[data-plot],[aria-pressed=true],[aria-current]),#shade #choices button,#harbor button:not([aria-pressed=true]),#harbor output,#harbor .tools,#harbor section,#harbor .hint,#harbor>span,.panel){background:#06141f;color:#fff;border-color:#fff}
+.contrast :is(button:not([data-cell]),#shade #choices button,#shade #choices button:last-child,#harbor button):is(:hover,:focus-visible){background:#ffe57d;color:#000}
+.contrast :is(#shade article,.estate,.tide-home,#orchard,#fair){background:#fff;color:#10152a}
+.contrast #shade article :is(p,h1,strong){color:#10152a}
+.contrast :is(.estate,.tide-home,#orchard,#fair) strong{color:#10152a}
+.contrast #orchard [data-plot]:not(:hover,:focus-visible){color:#fff;border:1px solid #10152a;background:#5d3b2a}
+.contrast #orchard [data-plot=empty]:not(:hover,:focus-visible){color:#10152a;background:#fff}
+.contrast #orchard [data-plot=wet]:not(:hover,:focus-visible){background:#0b3d44}
+.contrast #orchard [data-plot=ripe]:not(:hover,:focus-visible){color:#000;background:#ffe57d}
+.contrast #harbor .card strong,.contrast #hudCoins{color:#ffe57d}
 </style>
 <main>
 <canvas width="480" height="270" aria-label="回聲村海島"></canvas>
@@ -275,5 +413,5 @@ body.roaming #fish{height:18px;margin:14px 0 20px}
 <div id="chartView" hidden></div><div id="voyage" hidden></div><div id="fish" hidden><i></i></div><div id="choices"></div>
 </article></div>
 </main>
-<script src="rules.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="satchel.js"></script><script src="harbor.js"></script><script src="game.js"></script>
+<script src="rules.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="isles.js"></script><script src="happenings.js"></script><script src="wildlife.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="satchel.js"></script><script src="harbor.js"></script><script src="game.js"></script>
 </html>

@@ -72,7 +72,7 @@ Edge 雙人接力首次因第二人尚未收到新進度就嘗試操作而無法
 
 ## 容器與健康檢查
 
-從儲存庫根目錄執行 `docker build -f server/Dockerfile -t echo-harbor .`。映像僅複製港口程式、遊戲單檔與三個規則模組。以單一執行個體掛載 /data，確保 node 使用者有寫入權限。由提供 HTTPS 的反向代理接到 PORT，設定 HARBOR_ORIGIN 為實際公開來源。HARBOR_PUBLIC=1 會監聽所有網卡，僅可用於受控容器內網，未設定 HTTPS 來源及持久化路徑時拒絕啟動。公開前需核實代理的存取限制、持久化磁碟、備份告警與隔離演練。GET /healthz 在維護時回覆 503，其餘時間 200。Pages 仍是獨立的單機站。
+從儲存庫根目錄執行 `docker build -f server/Dockerfile -t echo-harbor .`。映像僅複製港口程式、遊戲單檔與它需要的規則模組。以單一執行個體掛載 /data，確保 node 使用者有寫入權限。由提供 HTTPS 的反向代理接到 PORT，設定 HARBOR_ORIGIN 為實際公開來源。HARBOR_PUBLIC=1 會監聽所有網卡，僅可用於受控容器內網，未設定 HTTPS 來源及持久化路徑時拒絕啟動。公開前需核實代理的存取限制、持久化磁碟、備份告警與隔離演練。GET /healthz 在維護時回覆 503，其餘時間 200。Pages 仍是獨立的單機站。
 
 ## 快照及復原
 
