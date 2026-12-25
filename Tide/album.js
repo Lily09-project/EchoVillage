@@ -74,7 +74,7 @@ const Album=(()=>{
   for(const [name,n,max] of rows){const r=sh.row('line'),b=sh.el(r,'b',name);b.style.minWidth='7em';const bar=sh.el(r,'div','','bar');bar.style.flex='1';sh.el(bar,'i').style.width=Math.min(100,n/max*100)+'%';sh.el(r,'span',n+' / '+max)}
  }
  function report(sh){
-  const year=Math.floor((s.day-1)/112)+1,d=arch.album,t=arch.townsfolk,view=sh.canvas(sh.row('hero'),1280,720,()=>{},'第 '+year+' 年的報告')
+  const year=Math.floor((s.day-1)/112)+1,d=arch.album,t=arch.townsfolk,view=sh.canvas(sh.row('hero paper'),1280,720,()=>{},'第 '+year+' 年的報告')
   const best=t.heart.map((n,i)=>[n,i]).sort((a,b)=>b[0]-a[0]).filter(r=>r[0]>0).slice(0,3),big=arch.seafaring.best.map((n,i)=>[n,i]).sort((a,b)=>b[0]-a[0])[0]
   Sheet.ink(view,()=>{
    c.save();c.scale(4,4);box(0,0,320,180,'#f0d9b0');box(4,4,312,172,ink);box(5,5,310,170,'#fffaf0')

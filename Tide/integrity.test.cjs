@@ -82,3 +82,7 @@ test('v3 migration and corrupt voyage flags',()=>{
  a.ok(game.act(t,'land',1))
  a.deepEqual(game.read(raw(t)).mail,[1])
 })
+test('the single page carries every script inside itself',()=>{
+ const page=require('node:fs').readFileSync(require('node:path').join(__dirname,'回聲村_潮燈祭.html'),'utf8')
+ a.deepEqual(page.match(/<script[^>]+src=[^>]*>/g)??[],[])
+})

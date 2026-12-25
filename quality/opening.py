@@ -176,7 +176,9 @@ def letter(page, rescue):
         assert page.evaluate('s.bag[2]') == 0
     g.back()
     assert page.evaluate("Courier.step(arch.courier,s.day)") == 'done'
-    assert page.locator('#harbor .quest button').filter(has_not_text='今日').count() == 1
+    # The finished errand leaves the list. The festival and the hundred letters stay.
+    lines = page.locator('#harbor .quest button').filter(has_not_text='今日').all_inner_texts()
+    assert [t[:2] for t in lines] == ['潮燈', '第 '], lines
     page.reload()
     assert page.evaluate("Courier.step(arch.courier,s.day)") == 'done'
     page.keyboard.press('j')
@@ -342,6 +344,80 @@ def motion(page):
     assert not g.errors, g.errors
 
 
+def town(page):
+    """One step in each large system through its own buttons, then a reload that must keep all of it."""
+    g = Player(page)
+    page.goto(GAME)
+    g.check()
+    page.evaluate("()=>{s.day=3;s.bag=[30,30,60];s.bread=9;arch.home.coins=3000;arch.home.cat=true;if(!commitVoyage())throw Error('save');Harbor.update()}")
+    sheet = page.locator('dialog.sheet')
+
+    def press(text, last=False):
+        b = sheet.locator('button:enabled').filter(has_text=text)
+        (b.last if last else b.first).click()
+
+    def shut():
+        page.keyboard.press('Escape')
+        sheet.wait_for(state='detached')
+
+    # The mailbox, the notice board and a shop are places to walk to.
+    g.go('紅色信箱')
+    press('收好這封信')
+    page.wait_for_function('arch.saga.stage===1')
+    shut()
+    g.go('委託公告欄')
+    press('走過去')
+    # Walking up to somebody opens the talk by itself.
+    press('聊聊')
+    press('送麵包')
+    page.wait_for_function('arch.townsfolk.seen.some(Boolean)&&arch.townsfolk.gift.some(Boolean)')
+    shut()
+    g.go('藤子花束')
+    wish = page.evaluate('Townsfolk.customer(arch.townsfolk,0,s.day).wish')
+    for row, choice in enumerate(wish):
+        sheet.locator('section .row').nth(row).locator('button').nth(choice).click()
+    press('交給客人')
+    page.wait_for_function('arch.townsfolk.shops[0][3]===1')
+    shut()
+    # Shipyard: a better boat, a crew, a voyage and one cast on the line.
+    page.evaluate('Seafaring.open(0)')
+    press('改造成')
+    press('船員與遠航')
+    press('雇用')
+    press('出航')
+    press('海釣')
+    press('下竿')
+    page.wait_for_function('arch.seafaring.trip&&arch.seafaring.cast[1]===1')
+    page.wait_for_function("document.querySelector('.reel').textContent==='再下一竿'", timeout=30000)
+    shut()
+    # A new field, a dish, a barrel of seeds and a game with a score.
+    page.evaluate('Homestead.open(5)')
+    sheet.locator('.row button[aria-pressed=false]:enabled').first.click()
+    page.wait_for_function('arch.homestead.look.some(Boolean)')
+    shut()
+    page.evaluate('Arcade.open()')
+    press('開始')
+    sheet.locator('.pads button').first.click()
+    sheet.locator('span').filter(has_text='個圓環').wait_for()
+    press('回活動清單')
+    shut()
+    page.evaluate('Album.open(0)')
+    press('收下')
+    page.wait_for_function('arch.album.days.some(Boolean)')
+    shut()
+    kept = page.evaluate(SAVED)
+    assert kept['version'] == 11
+    page.reload()
+    g.check()
+    after = page.evaluate('JSON.parse(exportVoyage())')
+    names = ('homestead', 'seafaring', 'townsfolk', 'saga', 'arcade', 'album')
+    assert all(kept['arch'][k] == after['arch'][k] for k in names), 'a new record changed on reload'
+    # Nobody stands in the water or on top of a door, whatever the hour.
+    assert page.evaluate("Array.from({length:100},(_,i)=>Harbor.goTo('folk'+i,false)).every(Boolean)")
+    page.evaluate('Harbor.halt()')
+    assert not g.errors, g.errors
+
+
 def layout(browser):
     """No control overlaps another, leaves the screen or drops below 44 px at any size."""
     boxes = """()=>[...document.querySelectorAll('#harbor .card,#harbor .quest button,#harbor nav button,#harbor output,#harbor .radar,#harbor .pad,#harbor .use,#harbor .run,#harbor .tools,#harbor .hint')]
@@ -374,7 +450,7 @@ def layout(browser):
 if __name__ == '__main__':
     part = sys.argv[2] if len(sys.argv) > 2 else 'all'
     jobs = {'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
-            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion}
+            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='msedge')
         for name, job in jobs.items():

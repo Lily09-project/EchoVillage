@@ -228,7 +228,7 @@ def main():
     # Measured alone, before anything else competes for the processor.
     gate('browser',browser)
     # Nine independent player stories, each in its own browser and profile.
-    parts=['village','sea','rescue','deliver','old','scenes','fitting','motion','layout']
+    parts=['village','sea','rescue','deliver','old','scenes','fitting','motion','town','layout']
     def opening():
         with ThreadPoolExecutor(4) as pool:
             logs=list(pool.map(lambda name:run('opening-'+name,[sys.executable,'quality/opening.py',str(OUT),name]),parts))
