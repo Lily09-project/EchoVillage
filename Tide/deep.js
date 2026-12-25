@@ -141,7 +141,6 @@ const Deep=(()=>{
   if(i===2){// Bones of an old whale on the floor of the trench.
    const x=29*16,y=62*16;for(let j=0;j<9;j++){const h=34-Math.abs(j-4)*5;for(let v=0;v<h;v++){const u=Math.round(Math.sqrt(v)*3.2);box(x-70+j*16+u-9,y-v,3,1,'#dfe4f2')}}box(x-84,y-6,150,5,'#c4cbe0');oval(x+76,y-12,17,11,'#dfe4f2');oval(x+82,y-14,4,4,'#2b3052')}
  }
- let fog=null
  function open(i,leave=()=>{}){
   if(!int(i,0,2)||!Arch.can(arch,sites[i].isle))return false
   const m=bed(i),info=sites[i],d=()=>arch.deep,max=airs[d().gear[0]]+job(arch,9,0),fishes=shoal(i,s.day),jelly=Array.from({length:4},(_,n)=>{const [x,y]=m.open[hash(s.day,n,i+9)%m.open.length];return {x,y:Math.max(8,y),n,hit:0}})
@@ -200,11 +199,9 @@ const Deep=(()=>{
    figure(a,b,p,step,t){diver(a,b-6,p.face??1,p.dy&&!p.dx?p.dy:0,t,p.moving,d().gear);const k=(t*1.1)%1;for(let j=0;j<3;j++)oval(a+(p.face??1)*10+Math.round(sin(t*5+j)*2),b-14-j*7-k*8,1+j%2,1+j%2,'#e8fbff')},
    over(ox,oy,t,w,h,a,b){
     // Light fades with depth. Lamps, vents and the traveller keep small rooms of it.
-    fog??=(()=>{const e=document.createElement('canvas');return [e,e.getContext('2d')]})();const [e,f]=fog;if(e.width!==w||e.height!==h){e.width=w;e.height=h}
-    f.globalCompositeOperation='source-over';f.clearRect(0,0,w,h);const dark=[.4,.66,.74][i],v=f.createLinearGradient(0,-oy,0,m.H*16-oy);v.addColorStop(0,'rgba(4,14,36,0)');v.addColorStop(.18,'rgba(4,14,36,'+dark*.25+')');v.addColorStop(.6,'rgba(4,12,32,'+dark+')');v.addColorStop(1,'rgba(2,6,20,'+Math.min(.93,dark+.1)+')');f.fillStyle=v;f.fillRect(0,0,w,h)
-    f.globalCompositeOperation='destination-out';const hole=(x,y,r)=>{const g=f.createRadialGradient(x,y,r*.2,x,y,r);g.addColorStop(0,'#000');g.addColorStop(1,'#0000');f.fillStyle=g;f.fillRect(x-r,y-r,r*2,r*2)}
-    hole(a+(Stroll.live?.p.face??1)*22,b-6,lights[d().gear[1]]+job(arch,9,1)*16);for(const [x,y] of m.vents)hole(x*16+8-ox,y*16-20-oy,46);m.gems.forEach(([x,y],k)=>{if(!(d().relics[i]&1<<k))hole(x*16+8-ox,y*16+8-oy,26)});for(const q of fishes)if(q.k%6>3)hole(q.x*16+8-ox,q.y*16+8-oy,30)
-    c.drawImage(e,0,0)
+    const dark=[.4,.66,.74][i],holes=[[a+(Stroll.live?.p.face??1)*22,b-6,lights[d().gear[1]]+job(arch,9,1)*16]]
+    for(const [x,y] of m.vents)holes.push([x*16+8-ox,y*16-20-oy,46]);m.gems.forEach(([x,y],k)=>{if(!(d().relics[i]&1<<k))holes.push([x*16+8-ox,y*16+8-oy,26])});for(const q of fishes)if(q.k%6>3)holes.push([q.x*16+8-ox,q.y*16+8-oy,30])
+    c.drawImage(Stroll.gloom(w,h,f=>{const v=f.createLinearGradient(0,-oy,0,m.H*16-oy);v.addColorStop(0,'rgba(4,14,36,0)');v.addColorStop(.18,'rgba(4,14,36,'+dark*.25+')');v.addColorStop(.6,'rgba(4,12,32,'+dark+')');v.addColorStop(1,'rgba(2,6,20,'+Math.min(.93,dark+.1)+')');return v},holes),0,0)
     // A frame closes around whatever the camera would catch.
     const p=Stroll.live?.p,near=p&&fishes.map(q=>[Math.hypot(p.x-q.x,p.y-q.y),q]).filter(([n])=>n<4.4).sort((x,y)=>x[0]-y[0])[0]
     if(near){const [far,q]=near,x=Math.round(q.x*16+8-ox),y=Math.round(q.y*16+8-oy),r=18+Math.round(far*3),col=['','#ffffff','#ffd35d','#8ff5b0'][stars(far)];for(const k of [-1,1])for(const l of [-1,1]){box(x+k*r-(k>0?7:0),y+l*r*.7,8,1,col);box(x+k*r,y+l*r*.7-(l>0?7:0),1,8,col)}for(let j=0;j<stars(far);j++)box(x-6+j*5,y-r*.7-5,3,3,col)}

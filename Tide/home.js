@@ -137,6 +137,21 @@ const Home=(()=>{
  ['2222222','2111112','2122212','2121212','2122212','2111112','2222222']
  ]
  const marks=['000011101','010111010','101010101','010010111','101111010','010101111','010111011','110100110','111101011','111101111']
+ // One piece of furniture, drawn with any brush that fills rectangles.
+ function piece(rect,a,ox=0,oy=0){
+  const {kind,theme}=items[a[0]],indices=cells(a)
+  const col=['#fbecd0','#ecc146','#f28766','#75c594','#efa9b9','#759eca','#65dfd1','#a69bd9','#fe9d74','#e16854'][theme]
+  const X=ox+Math.min(...indices.map(n=>n%16))*16,Y=oy+Math.min(...indices.map(n=>n>>4))*16
+  const dx=indices.some(n=>n%16!==a[2])?4:2,dy=indices.some(n=>n>>4!==a[3])?4:2
+  const dark='#412d3f',tiles=[null,col,dark,'#497049','#90dbe3']
+  rect(X+2,Y+dy*7-1,dx*7,2,'#39223355')
+  shapes[kind].forEach((row,y)=>[...row].forEach((p,x)=>{
+   if(p!=='0')rect(X+1+x*dx,Y+1+y*dy,dx,dy,tiles[p])
+  }))
+  const x=ox+a[2]*16+10,y=oy+a[3]*16+1
+  rect(x-1,y-1,5,5,dark)
+  ;[...marks[theme]].forEach((p,i)=>{if(+p)rect(x+i%3,y+Math.floor(i/3),1,1,'#fff5bf')})
+ }
  function scene(c,entries,expanded,z,grid,cat){
   const [w,h]=size(expanded,z)
   c.width=w*16;c.height=h*16
@@ -152,20 +167,7 @@ const Home=(()=>{
    }
   }
   const dark='#412d3f'
-  for(const a of entries.filter(e=>e[1]===z)){
-   const {kind,theme}=items[a[0]],indices=cells(a)
-   const col=['#fbecd0','#ecc146','#f28766','#75c594','#efa9b9','#759eca','#65dfd1','#a69bd9','#fe9d74','#e16854'][theme]
-   const X=Math.min(...indices.map(n=>n%16))*16,Y=Math.min(...indices.map(n=>n>>4))*16
-   const dx=indices.some(n=>n%16!==a[2])?4:2,dy=indices.some(n=>n>>4!==a[3])?4:2
-   const tiles=[null,col,dark,'#497049','#90dbe3']
-   rect(X+2,Y+dy*7-1,dx*7,2,'#39223355')
-   shapes[kind].forEach((row,y)=>[...row].forEach((p,x)=>{
-    if(p!=='0')rect(X+1+x*dx,Y+1+y*dy,dx,dy,tiles[p])
-   }))
-   const x=a[2]*16+10,y=a[3]*16+1
-   rect(x-1,y-1,5,5,dark)
-   ;[...marks[theme]].forEach((p,i)=>{if(+p)rect(x+i%3,y+Math.floor(i/3),1,1,'#fff5bf')})
-  }
+  for(const a of entries.filter(e=>e[1]===z))piece(rect,a)
   if(cat){
    const x=Math.floor(w/2)*16,y=h*16-16
    rect(x-4,y+4,9,7,dark);rect(x-4,y+2,2,2,dark);rect(x+3,y+2,2,2,dark)
@@ -377,6 +379,6 @@ const Home=(()=>{
   }
   draw()
  }
- return {start,valid,validLayout,act,price,ask,items,rank,look,snapshot,scene,open:()=>open(),visit}
+ return {start,valid,cells,size,piece,validLayout,act,price,ask,items,rank,look,snapshot,scene,open:()=>open(),visit}
 })()
 if(typeof module!=='undefined')module.exports=Home

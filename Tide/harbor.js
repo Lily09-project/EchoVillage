@@ -31,6 +31,7 @@ const Harbor=(()=>{
   {id:'shipyard',name:'造船塢',at:[139,212],up:94,clear:[132,204,146,214],block:[135,208,142,211],verb:'進入',open:()=>Seafaring.open(0),
    stand:(a,b,time)=>Seafaring.yard(a,b,arch.seafaring,time),mid:[139,211]},
   {id:'board',name:'委託公告欄',at:[124,129],up:52,block:[123,128,125,128],verb:'閱讀',open:()=>Townsfolk.open(0),stand:(a,b,time)=>Townsfolk.board(a,b,time),mid:[124,128]},
+  {id:'stable',name:'小馬廄',at:[108,122],up:64,clear:[103,116,113,123],block:[105,120,111,121],verb:'進入',open:()=>Hearth.stable(),stand:(a,b,time)=>Hearth.shed(a,b,riding||horse?0:arch.hearth.pony,time),mid:[108,121]},
   {id:'mailbox',name:'紅色信箱',at:[113,128],up:46,clear:[110,124,117,129],block:[112,127,114,127],verb:'打開',open:()=>Saga.open(0),stand:(a,b,time)=>Saga.mailbox(a,b,time,Saga.can(arch,s)),mid:[113,127]},
   {id:'arcade',name:'潮風遊藝場',at:[95,184],up:96,clear:[90,176,100,186],block:[93,181,97,183],verb:'進入',open:()=>Arcade.open(),stand:(a,b,time)=>Arcade.tent(a,b,time),mid:[95,183]},
   // Ten small shops in two rows, on their own paved street south of the square.
@@ -670,7 +671,14 @@ const Harbor=(()=>{
   panel('食物袋','麵包 ×'+s.bread+'\n'+(s.bread?'每位村民每天可以收一份。':'帶兩份金麥到風車磨坊就能烤麵包。'),[...hungry,['去風車磨坊',()=>goTo(16)],['雙園食堂的料理',()=>goTo(4)],['新廚房',()=>Homestead.open(1)]])
  }
  const toolset=[['鋤頭','hoe',()=>goTo('site0')],['水壺','can',()=>goTo(7,false)&&(after=waterAll,course.length||(after=null,waterAll()))],
-  ['釣竿','rod',()=>goTo('site1')],['斧頭','axe',()=>goTo('site2')],['食物','food',food],['背包','bag',()=>Satchel.open()],['衣櫥','coat',()=>Wardrobe.open()]]
+  ['釣竿','rod',()=>goTo('site1')],['斧頭','axe',()=>goTo('site2')],['食物','food',food],['背包','bag',()=>Satchel.open()],['衣櫥','coat',()=>Wardrobe.open()],['小馬','pony',()=>mount()]]
+ // The pony waits wherever the traveller got off, and comes when whistled for.
+ let riding=false,horse=null
+ function mount(){
+  if(!arch.hearth.pony)return Hearth.stable()
+  riding=!riding;horse=riding?null:[x,y,dx||1];doing=null
+  Motion.burst('dust',x*tile,y*tile-1,9,-dx);Sound.work(riding?'wood':'soil');Sound.chime(riding?[784,988]:[660])
+ }
  // Photo mode: pose, turn, tint and frame. Nothing here is saved.
  const studio={
   pose:0,look:0,frame:0,people:true,
@@ -728,6 +736,7 @@ const Harbor=(()=>{
   axe:'....kkkk..../...ksmmmkk../..ksmmmmwlk./..ksmmmwwk../...kkmwwk.../....kwwk..../....kwk...../...kwk....../..kwk......./.kwk......../.kk.........',
   food:'............/............/...kkkkkk.../..kggllggk../.kgglggglgk./.kggggggggk./.kwggggggwk./.kwwwwwwwwk./..kkkkkkkk..',
   coat:'............/..kkk..kkk../.kbbbkkbbbk./kbbbbwwbbbbk/kbkbbwwbbkbk/kkkbbwwbbkkk/..kbbwwbbk../..kbbwwbbk../..kbbwwbbk../..kkkkkkkk..',
+  pony:'......kk..../.....kwwkk../....kwwwwwk./...kwwkwwwk./..kwwwwkwwk./..krwwwkkkk./.krwwwwk..../.krwwwwwk.../.krwwwwwwk../.kkkkkkkkk..',
   bag:'....kkkk..../...kw..wk.../..kkkkkkkk../.krrrrrrrrk./.krrrrrrrrk./.kkkkggkkkk./.krrrggrrrk./.krrrrrrrrk./.krrrrrrrrk./..kkkkkkkk..'
  }
  // Tool pictures are drawn from the same pixels as the world.
@@ -917,7 +926,7 @@ const Harbor=(()=>{
   if(!moved){moved=true;lessonStep()}
   dx=Math.sign(Math.round(vx*2));dy=Math.sign(Math.round(vy*2))
   const fast=held.has('run')||held.has('padrun')||padRun
-  const step=Math.min(course.length?length:9,dt*(course.length?22:fast?11:6)*(Homestead.eaten(arch.homestead,s.day,1)?1.35:1))
+  const step=Math.min(course.length?length:9,dt*(course.length?22:fast?11:6)*(Homestead.eaten(arch.homestead,s.day,1)?1.35:1)*(riding?1.5:1))
   const u=x+step*vx/length,v=y+step*vy/length
   if(walk(Math.round(u),Math.round(y)))x=u
   if(walk(Math.round(x),Math.round(v)))y=v
@@ -934,6 +943,7 @@ const Harbor=(()=>{
  const facing={site0:[1,-1],site1:[0,1],site2:[0,-1]}
  function perform(name,{item='',spot=''}={}){
   if(!active||!Motion.acts[name]||Motion.calm())return
+  if(riding)mount()
   doing={name,item,at:0,hit:0,...Motion.acts[name]}
   turnTo=facing[spot]||null;rested=0
  }
@@ -1013,7 +1023,7 @@ const Harbor=(()=>{
   if(moving){
    const u=Math.round(x),v=Math.round(y),quick=held.has('run')||held.has('padrun')||padRun
    const under=pier(u,v)||crossing(u)&&Math.abs(y-135)<3?'bridge':kind(u,v),trace=prints.at(-1)
-   if(ms>stride){stride=ms+(quick?210:320);Sound.foot(under,Letters.season(),quick);if(quick&&!Motion.calm())Motion.burst(Sound.floorOf(under,Letters.season())==='snow'?'snow':'dust',x*tile-dx*5,y*tile-1,4,-dx)}
+   if(ms>stride){stride=ms+(quick?210:320);Sound.foot(riding?'bridge':under,Letters.season(),quick||riding);if(quick&&!Motion.calm())Motion.burst(Sound.floorOf(under,Letters.season())==='snow'?'snow':'dust',x*tile-dx*5,y*tile-1,4,-dx)}
    if(['sand','snow'].includes(Sound.floorOf(under,Letters.season()))&&(!trace||Math.hypot(trace[0]-x,trace[1]-y)>.7)){
     prints.push([x,y,ms,trace?.[3]===1?-1:1,dx,dy])
     if(prints.length>60)prints.shift()
@@ -1089,7 +1099,12 @@ const Harbor=(()=>{
    if(mound)at(mound.x,mound.y-.2,(a,b)=>{oval(a,b-1,7,3,'#8a5a3a');oval(a,b-3,5,2,'#a5714a');if(sin(time*4)>0){box(a-1,b-9,3,1,'#fff7cf');box(a,b-10,1,3,'#fff7cf')}})
    const dark=s.end>=0||s.energy<=1
    Wildlife.draw(sprites,{ox,oy,w,h},kind,(a,b)=>walk(a,b)&&!['road','bridge','stairs'].includes(kind(a,b)),season,dark,time)
-   sprites.push([y+.01,()=>person(w/2,h*.58,3,moving?Math.round(sin(ms/1000*(fast?25:19))):0,time,dx,dy,busy,fast)])
+   const stride2=moving?Math.round(sin(ms/1000*(fast?25:19))):0
+   if(horse&&arch.hearth.pony)at(horse[0],horse[1],(a,b)=>{for(const k of [0,1])Hearth.pony(a,b,arch.hearth.pony,0,time,horse[2],0,k)})
+   sprites.push([y+.01,()=>{
+    if(!riding)return person(w/2,h*.58,3,stride2,time,dx,dy,busy,fast)
+    Hearth.pony(w/2,h*.58,arch.hearth.pony,stride2,time,dx,dy,0);person(w/2,h*.58-13-Math.abs(stride2),3,0,time,dx,dy,{name:'ride',t:0});Hearth.pony(w/2,h*.58,arch.hearth.pony,stride2,time,dx,dy,1)
+   }])
    sprites.sort((a,b)=>a[0]-b[0])
    if(arch.almanac.low)for(const [,paint] of sprites)paint()
    else{
@@ -1366,7 +1381,7 @@ const Harbor=(()=>{
  function update(){tally();if(active){root.classList.toggle('left',arch.journey.flip);refreshHud()}}
  // Step ashore at the end of the south pier.
  function dock(){halt();[x,y]=safe(128,213);remember();if(active)refreshHud()}
- return {goTo,grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
+ return {goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
   get active(){return active},get spot(){return [x,y]}}
 })()
 if(typeof module!=='undefined')module.exports=Harbor

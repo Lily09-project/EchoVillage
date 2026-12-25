@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 GAME = (Path(__file__).resolve().parents[1] / 'Tide/回聲村_潮燈祭.html').as_uri()
-GROUPS = {'a': [1, 2, 3], 'b': [4, 5, 6, 7], 'c': [8, 9, 10, 11], 'd': []}
+GROUPS = {'a': [1, 2, 3], 'b': [4, 5, 6, 7], 'c': [8, 9, 10, 11], 'd': [], 'e': []}
 SLIDE = """()=>{const m=Shores.land(10),g=Shores.state(10),slick=(x,y)=>m.at(x,y)==='i',free=(x,y)=>Shores.walk(m,g,x,y),q=[[30,26,'']],seen=new Set(['30,26'])
   for(let n=0;n<q.length;n++){const [x,y,p]=q[n];for(const [k,a,b] of [['d',1,0],['a',-1,0],['s',0,1],['w',0,-1]]){if(!free(x+a,y+b))continue
     const to=slick(x+a,y+b)?Stroll.skid(free,slick,x,y,a,b):[x+a,y+b]
@@ -161,6 +161,54 @@ def dive(w):
     print('  dived', flush=True)
 
 
+def home(w):
+    """Through the red door: breakfast, a cellar, a night's sleep upstairs, new trousers, then out on the pony."""
+    p, sheet = w.p, w.p.locator('dialog.sheet')
+    talk = p.locator('#stroll .talk button')
+    p.evaluate("()=>{arch.home.coins=900;s.bread=2;s.energy=3;s.crop=0;commitVoyage();interact(3)}")
+    p.locator('#choices button').filter(has_text='走進家裡').click()
+    p.wait_for_function("Stroll.live&&document.querySelector('#stroll').getAttribute('aria-label')==='我的家'")
+    w.use('餐桌')
+    talk.filter(has_text='坐下來吃').click()
+    p.wait_for_function('arch.hearth.shared===1&&s.energy===4')
+    talk.first.click()
+    w.use('地板的活門')
+    talk.filter(has_text='挖地下室').click()
+    p.wait_for_function('arch.hearth.cellar===1')
+    w.use('地下室')
+    p.wait_for_function('Stroll.live.p.y>20')
+    w.use('菇床')
+    p.wait_for_function('arch.hearth.shroom===s.day')
+    w.use('往上的石階')
+    p.wait_for_function('Stroll.live.p.y<20')
+    w.use('上樓的樓梯')
+    p.wait_for_function('Stroll.live.p.x>32')
+    day = p.evaluate('s.day')
+    w.use('床鋪')
+    talk.filter(has_text='睡到明天').click()
+    p.wait_for_function(f's.day==={day + 1}&&s.energy===6')
+    w.use('衣櫥')
+    room = p.locator('#wardrobe')
+    room.get_by_role('button', name='下身', exact=True).click()
+    room.get_by_role('button', name='長裙').click()
+    room.get_by_role('button', name='鞋子', exact=True).click()
+    room.get_by_role('button', name='木屐').click()
+    room.get_by_role('button', name='穿上', exact=True).click()
+    assert p.evaluate('arch.wardrobe.wear.length===15&&arch.wardrobe.wear[11]===2&&arch.wardrobe.wear[13]===3')
+    room.locator('[data-act=close]').click()
+    p.locator('#stroll .exit').click()
+    p.wait_for_function('!Stroll.live&&Harbor.active')
+    p.locator('#harbor .tools button').filter(has_text='小馬').click()
+    sheet.locator('.card').filter(has_text='牛奶').get_by_role('button').click()
+    sheet.get_by_role('button', name='一起出發').click()
+    p.wait_for_function('Harbor.riding')
+    x = p.evaluate('Harbor.spot[0]')
+    p.keyboard.down('ArrowRight')
+    p.wait_for_function(f'Math.abs(Harbor.spot[0]-{x})>2')
+    p.keyboard.up('ArrowRight')
+    print('  home and out riding', flush=True)
+
+
 if __name__ == '__main__':
     part = sys.argv[1] if len(sys.argv) > 1 else 'all'
     with sync_playwright() as pw:
@@ -181,9 +229,11 @@ if __name__ == '__main__':
                 trade(walk)
             if name == 'd':
                 dive(walk)
-            kept = page.evaluate('JSON.stringify([arch.shores,arch.deep])')
+            if name == 'e':
+                home(walk)
+            kept = page.evaluate('JSON.stringify([arch.shores,arch.deep,arch.hearth])')
             page.reload()
-            assert page.evaluate('JSON.stringify([arch.shores,arch.deep])') == kept and page.evaluate('persistent&&Harbor.active')
+            assert page.evaluate('JSON.stringify([arch.shores,arch.deep,arch.hearth])') == kept and page.evaluate('persistent&&Harbor.active')
             assert page.evaluate('arch.shores.found.filter(Boolean).length') == len(islands)
             assert not errors, errors
             page.close()
