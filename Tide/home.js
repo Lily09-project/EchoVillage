@@ -357,7 +357,18 @@ const Home=(()=>{
     preview()
     const r=line()
     ;['服裝','頭髮','膚色','郵袋','船帆'].forEach((n,i)=>button(r,n,()=>{colors[i]=(colors[i]+1)%4;preview()}))
-    button(line(),'儲存外觀',()=>{if(save(()=>{h.name=name.value.trim();h.colors=colors;return true}))draw()})
+    button(line(),'儲存外觀',()=>{
+     const old=arch.wardrobe
+     if(old.wear){
+      // Only what changed here is carried over to the outfit from the fitting room.
+      const wear=old.wear.slice(),from=h.colors
+      ;[[3,[0,1,3,4]],[6,[0,1,2,3]],[7,[0,1,2,3]],[10,[1,4,0,12]]].forEach(([k,map],i)=>{if(colors[i]!==from[i])wear[k]=map[colors[i]]})
+      arch.wardrobe={...old,wear}
+     }
+     if(save(()=>{h.name=name.value.trim();h.colors=colors;return true}))draw()
+     else{arch.wardrobe=old;refresh()}
+    })
+    button(body,'進試衣間',Wardrobe.open)
     button(body,'取消',()=>draw())
    }
   }

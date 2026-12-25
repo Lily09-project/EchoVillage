@@ -1,0 +1,50 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const W=require('./wardrobe.js')
+const S=require('./sound.js')
+const A=require('./arch.js'),Tide=require('./rules.js'),Home=require('./home.js')
+test('an outfit is worn, kept as a set and removed without touching the original',()=>{
+ const d=W.start(),look=W.looks[0][1]
+ const worn=W.apply(d,'wear',look)
+ assert.deepEqual(worn.wear,look);assert.equal(d.wear,null)
+ let next=worn
+ for(let i=0;i<W.slots;i++){next=W.apply(next,'keep',['套裝'+i,look]);assert.ok(next)}
+ assert.equal(W.apply(next,'keep',['多一套',look]),null)
+ next=W.apply(next,'drop',0)
+ assert.deepEqual(next.sets.map(r=>r[0]),['套裝1','套裝2','套裝3','套裝4','套裝5'])
+ assert.equal(W.apply(next,'drop',5),null)
+})
+test('every ready-made look and every single choice is wearable, and nothing beyond them',()=>{
+ for(const [name,wear] of W.looks)assert.ok(W.apply(W.start(),'wear',wear),name)
+ W.limits.forEach((max,i)=>{
+  for(let n=-1;n<=max;n++){
+   const wear=W.limits.map(()=>0);wear[i]=n
+   assert.equal(W.valid({wear,sets:[]}),n>=0&&n<max,i+':'+n)
+  }
+ })
+ for(const bad of [null,{},{wear:null},{wear:[],sets:[]},{wear:null,sets:[['<b>',W.looks[0][1]]]},{wear:null,sets:[],x:1},{wear:Array(11).fill(.5),sets:[]}])assert.equal(W.valid(bad),false)
+})
+test('a save from the previous release gains an empty wardrobe and a damaged one is refused',()=>{
+ const arch=A.start(Home),base=Tide.start()
+ const raw=(version,a)=>JSON.stringify({version,rev:0,base,arch:a})
+ const {wardrobe,...older}=arch
+ assert.deepEqual(A.read(raw(9,older),Tide,Home).arch.wardrobe,W.start())
+ const worn={...arch,wardrobe:{wear:W.looks[3][1],sets:[['冬天',W.looks[3][1]]]}}
+ assert.deepEqual(A.read(raw(A.format,worn),Tide,Home).arch.wardrobe,worn.wardrobe)
+ assert.equal(A.read(raw(A.format,{...arch,wardrobe:{wear:[99],sets:[]}}),Tide,Home),null)
+})
+test('every tune fills eight bars, and each accompaniment note belongs to its chord',()=>{
+ for(const [name,t] of Object.entries(S.tunes)){
+  assert.equal(t.line.length,64,name);assert.equal(t.chords.length,8,name);assert.match(t.line,/^[0-9a-f.]+$/)
+  for(let k=0;k<64;k++)for(const [n,length,voice] of S.notes(name,k)){
+   assert.ok(Number.isInteger(n)&&n>=-24&&n<=36&&length>0,name+k)
+   if(voice==='lead')continue
+   const root=t.chords[Math.floor(k/8)],scale=[0,2,4,5,7,9,11],chord=[0,2,4].map(j=>scale[(root+j)%7])
+   assert.ok(chord.includes((n%12+12)%12),name+' '+k+' '+voice)
+  }
+ }
+})
+test('footsteps follow the ground, and winter snow covers soft ground only',()=>{
+ assert.deepEqual(['bridge','road','sand','grass','sea'].map(k=>S.floorOf(k,0)),['bridge','road','sand','grass','grass'])
+ assert.deepEqual(['bridge','stairs','grass','sand'].map(k=>S.floorOf(k,3)),['bridge','stairs','snow','snow'])
+})

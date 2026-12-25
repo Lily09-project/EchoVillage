@@ -4,13 +4,15 @@ const Controls=(()=>{
  const actions={up:'往北',down:'往南',left:'往西',right:'往東',run:'奔跑',use:'互動',guide:'導覽',bag:'背包',photo:'拍照'}
  const defaults={up:'w',down:'s',left:'a',right:'d',run:'shift',use:'e',guide:'h',bag:'b',photo:'p'}
  const fixed=new Set(['g','j','l','m','v','escape','enter','tab',' ','arrowup','arrowdown','arrowleft','arrowright'])
- const start=()=>({keys:{...defaults},font:1,calm:false,quest:true,zoom:1,stars:[],lesson:false})
+ const start=()=>({keys:{...defaults},font:1,calm:false,quest:true,zoom:1,stars:[],lesson:false,music:2,sfx:2,ambient:2,mute:false,news:''})
  function clean(raw){
   const d=start()
   if(!raw||typeof raw!=='object')return d
   if([1,1.15,1.3].includes(raw.font))d.font=raw.font
   if(typeof raw.zoom==='number'&&raw.zoom>=.75&&raw.zoom<=2)d.zoom=raw.zoom
-  for(const k of ['calm','quest','lesson'])if(typeof raw[k]==='boolean')d[k]=raw[k]
+  for(const k of ['music','sfx','ambient'])if(Number.isInteger(raw[k])&&raw[k]>=0&&raw[k]<=4)d[k]=raw[k]
+  if(typeof raw.news==='string'&&raw.news.length<40)d.news=raw.news
+  for(const k of ['calm','quest','lesson','mute'])if(typeof raw[k]==='boolean')d[k]=raw[k]
   if(Array.isArray(raw.stars))d.stars=[...new Set(raw.stars.filter(x=>typeof x==='string'&&/^[bfo]\d{1,3}$/.test(x)))]
   const keys=raw.keys
   if(keys&&typeof keys==='object'){
@@ -46,7 +48,7 @@ const Controls=(()=>{
    ['字級　'+{1:'標準',1.15:'大',1.3:'特大'}[data.font],()=>{data.font={1:1.15,1.15:1.3,1.3:1}[data.font];store();apply();open()}],
    flip('calm','減少動態'),flip('quest','顯示追蹤任務'),
    ['更改按鍵',keyboard],['重看新手引導',()=>{data.lesson=false;store();Harbor.lesson(true)}],
-   ['左右手、音量與高對比',()=>Journey.settings?Journey.settings():Journey.open()]])
+   ['聲音',()=>Sound.open()],['左右手與高對比',()=>Journey.settings?Journey.settings():Journey.open()]])
  }
  function keyboard(){
   panel('更改按鍵','選一個動作，再按下想用的鍵。',[...Object.keys(actions).map(k=>[actions[k]+'　'+data.keys[k].toUpperCase(),()=>capture(k)]),

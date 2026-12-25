@@ -66,12 +66,13 @@ function terrain(season=0){
 function tree(x,y,r,type=0){
  shadow(x,y,r)
  box(x-3,y-17,7,17,ink);box(x-2,y-17,4,16,wood);box(x-2,y-9,1,7,'#cd7544')
- let palette=type===2?['#903b52','#bf5062','#f98990','#ffe0b1']:type?['#844046','#c25b39','#f58c39','#ffcc58']:['#245557','#25745b','#4f9e4e','#9ac945']
+ let palette=type===3?['#24505a','#3f7b80','#a9d3da','#ffffff']:type===2?['#903b52','#bf5062','#f98990','#ffe0b1']:type?['#844046','#c25b39','#f58c39','#ffcc58']:['#245557','#25745b','#4f9e4e','#9ac945']
  for(let [a,b,z] of [[0,0,1],[-.62,-.22,.64],[.58,-.36,.66],[0,-.8,.78]]){
   let i=x+r*a,j=y-r-7+r*b,h=Math.round(z*r)
   oval(i,j,h,h,palette[0]);oval(i-1,j-2,h-1,h-1,palette[1])
   oval(i-2,j-4,h-2,h-3,palette[2])
   for(let k=0;k<10;k++)oval(i-2+(rand()-.5)*h*1.2,j-h*.65+rand()*5-3,2,1,palette[3])
+  if(type===3)oval(i-1,j-Math.round(h*.6),Math.max(2,h-3),2,palette[3])
  }
 }
 function cottage(x,y,color){
@@ -116,6 +117,7 @@ const folk=[
  ['#6c7a3c','#a5552f','#ffcf9d','straw'],['#54607a','#e3d6bd','#f1bd8c','beard']
 ]
 function person(x,y,i,step,time=0,dx=0,dy=1){
+ if(i===3&&arch.wardrobe.wear)return Wardrobe.figure(x,y,arch.wardrobe.wear,step,time,dx,dy)
  const own=i>3?folk[(i-4)%folk.length]:null
  const style=i===3?Home.look(arch.home.colors):own?{coat:own[0],hair:own[1],skin:own[2]}:null
  const coat=i===3&&arch.journey.coat?Journey.paint[arch.journey.coat]:i===3&&arch.reef.dress>=0?Reef.palette[arch.reef.dress%10]:style?.coat??['#ec6b49','#437fa7','#99539a','#128a83'][i],hair=style?.hair??['#9f4734','#494660','#753c32','#543341'][i]
