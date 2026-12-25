@@ -351,8 +351,8 @@ window.onkeydown=e=>{
  if((e.key===' '||e.key==='Enter')&&e.target.tagName==='BUTTON')return
  if(e.repeat||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return
  if(!$('shade').hidden){
-  // Wait a beat, or the same key press would also close the scene it leads to.
-  if(k==='escape'){e.preventDefault();setTimeout(retreat)}
+  // Close at once. Only wait a beat when another scene follows, or the same key press would close that too.
+  if(k==='escape'){e.preventDefault();retreat===closePanel?closePanel():setTimeout(retreat)}
   else if(k==='e'||k===' '){e.preventDefault();($('choices').contains(document.activeElement)?document.activeElement:$('choices').firstChild).click()}
   return
  }
