@@ -235,6 +235,13 @@ def main():
         need(all('PASS '+name in log for name,log in zip(parts,logs)),'missing opening part')
         return '開場直達港區、兩結局、兩種送信選擇、舊檔、試衣間、動作與拍照、100 次切換、16 種尺寸×字級×左右手'
     gate('opening',opening)
+    walks=list('abcdef')
+    def shores():
+        with ThreadPoolExecutor(3) as pool:
+            logs=list(pool.map(lambda name:run('shores-'+name,[sys.executable,'quality/shores.py',name]),walks))
+        need(all('PASS shores '+name in log for name,log in zip(walks,logs)),'missing shores part')
+        return '十一座島步行、跨島買賣、潛水、住宅與小馬、新村、年度盛會、釣魚大賽、相簿與重新載入'
+    gate('shores',shores)
     py=lambda label,script,*args,seconds=180:run(label,[sys.executable,script,*args],seconds=seconds).strip()
     out=str(OUT)
     long=[] if '--web-only' in sys.argv else [('odyssey',lambda:py('odyssey','quality/odyssey.py',out,seconds=420).splitlines()[-1])]

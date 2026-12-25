@@ -512,9 +512,9 @@ dialog[open]:not(#ocean,#isle,#roam,#stroll,.expedition){animation:rise .2s ease
 #shade article .news button:is(:hover,:focus-visible){background:var(--gold);color:#3a2a22}
 @media(min-width:1000px){#shade article:has(.news){width:min(96%,1180px)}.news{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(orientation:portrait){.news{grid-template-columns:minmax(0,1fr)}.news section{grid-template-columns:38% minmax(0,1fr);column-gap:12px}.news section{grid-template-rows:auto}.news canvas{grid-row:1/4}}
-/* Seven tools still leave room for the stick and the action button on small screens. */
+/* Eight 44-pixel tools need 356 pixels. Narrower screens leave the coat to the menu and the wardrobe at home. */
 @media(max-width:700px){#harbor .tools{gap:1px;padding:3px 2px}#harbor .tools button{width:min(44px,calc((100vw - 18px)/8));padding:4px 0;font-size:12px}}
-@media(max-width:340px){#harbor .tools{gap:0;padding:2px 1px}}
+@media(max-width:370px){#harbor .tools{gap:0;padding:2px 1px}}@media(max-width:356px),(max-width:640px) and (orientation:landscape){#harbor .tools .coat{display:none}}
 /* Movement: item notes, curtains and the photo bar */
 #harbor .pop{position:absolute;left:50%;top:calc(58% - 6.4em);transform:translateX(-50%);z-index:1;padding:3px 12px;border-radius:99px;background:#fffaf0f2;border:1px solid var(--brass);color:#7c3524;font:700 1.05em/1.5 "Microsoft JhengHei",system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:var(--lift);animation:float 1.5s ease-out both}
 #harbor .pop.coin{background:#fff0bff2}
