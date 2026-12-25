@@ -1,7 +1,7 @@
 FROM node:24-bookworm-slim
 WORKDIR /app
 COPY --chown=node:node server/harbor.cjs server/continuity.cjs ./server/
-COPY --chown=node:node Tide/story.js Tide/fair.js Tide/galley.js Tide/kin.js Tide/orchard.js Tide/estate.js Tide/journey.js Tide/village.js Tide/courier.js Tide/isles.js Tide/happenings.js Tide/wardrobe.js Tide/homestead.js Tide/seafaring.js Tide/people.js Tide/townsfolk.js Tide/satchel.js Tide/hundred.js Tide/saga.js Tide/arcade.js Tide/album.js Tide/fields.js Tide/tales.js Tide/reef.js Tide/almanac.js Tide/arch.js Tide/rules.js Tide/home.js Tide/回聲村_潮燈祭.html ./Tide/
+COPY --chown=node:node Tide/story.js Tide/fair.js Tide/galley.js Tide/kin.js Tide/orchard.js Tide/estate.js Tide/journey.js Tide/village.js Tide/courier.js Tide/isles.js Tide/happenings.js Tide/wardrobe.js Tide/homestead.js Tide/seafaring.js Tide/people.js Tide/townsfolk.js Tide/satchel.js Tide/hundred.js Tide/saga.js Tide/arcade.js Tide/album.js Tide/shores.js Tide/fields.js Tide/tales.js Tide/reef.js Tide/almanac.js Tide/arch.js Tide/rules.js Tide/home.js Tide/回聲村_潮燈祭.html ./Tide/
 RUN mkdir -p /data && chown node:node /data
 USER node
 ENV HARBOR_PUBLIC=1 HARBOR_DIR=/data/live HARBOR_BACKUPS=/data/snapshots PORT=8787

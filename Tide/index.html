@@ -291,7 +291,7 @@ header button,footer button,.panel,#toast{background:var(--glass);border:1px sol
 #toast{border-radius:99px;padding-inline:1.4em}
 #shade{background:radial-gradient(ellipse at center,#0a222e8c,#061721d9)}
 #shade:not([hidden]) article{animation:rise .2s ease-out}
-dialog[open]:not(#ocean,#isle,#roam,.expedition){animation:rise .2s ease-out}
+dialog[open]:not(#ocean,#isle,#roam,#stroll,.expedition){animation:rise .2s ease-out}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 
 /* Sheets of paper */
@@ -369,6 +369,33 @@ dialog[open]:not(#ocean,#isle,#roam,.expedition){animation:rise .2s ease-out}
 #harbor :is(.hint,.fresh){background:linear-gradient(#fffdf6,#f7ebcf);color:var(--ink);border:1px solid var(--brass);border-radius:14px;box-shadow:var(--sheet)}
 #harbor section:not([hidden]){background:linear-gradient(#173f4ffa,#0d2733fa);border-radius:18px;padding:16px;box-shadow:var(--sheet);animation:rise .2s ease-out}
 #harbor section button{background:#ffffff0f;box-shadow:none}
+
+/* Smaller maps walked on foot: the islands and the rooms at home */
+#stroll{width:100vw;height:100dvh;margin:0;padding:0;max-width:none;max-height:none;border:0;overflow:hidden;background:#1d5a72;color:var(--foam);touch-action:none;user-select:none;-webkit-user-select:none;font:600 clamp(13px,calc(1.35vmin*var(--font,1) + 5px),19px)/1.5 "Microsoft JhengHei",system-ui,sans-serif}
+#stroll>canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
+#stroll .names{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-size:clamp(12px,calc(1.2vmin*var(--font,1) + 5px),17px)}
+#stroll .names span{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;background:#0d2935d6;border:1px solid #f3dca640;border-radius:8px;padding:2px 9px;letter-spacing:.02em}
+#stroll nav{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
+#stroll nav>*{pointer-events:auto}
+#stroll :is(button,output){font:inherit;color:var(--foam);background:var(--glass);border:1px solid #f3dca673;border-radius:12px;box-shadow:inset 0 1px #ffffff1c,var(--lift);min-height:44px;padding:8px 14px;display:grid;place-items:center;text-align:center}
+#stroll button{cursor:pointer}
+#stroll button:is(:hover,:focus-visible),#stroll .act{background:var(--gold);color:#3a2a22;border-color:#a8742f}
+#stroll button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#stroll .act{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));min-height:56px;max-width:44vw;padding-inline:20px}
+#stroll .run{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));width:52px;height:52px;padding:0;border-radius:50%}
+#stroll .run[aria-pressed=true]{background:linear-gradient(#c25a3a,#98402b);color:#fff}
+#stroll .pad{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:104px;height:104px;display:grid;place-items:center;touch-action:none;border:1px solid #f3dca68c;border-radius:50%;background:radial-gradient(circle,#0d293533 35%,#0d2935a6);box-shadow:inset 0 0 0 6px #ffffff0d,var(--lift)}
+#stroll .pad i{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff6dc,#e5b765);box-shadow:0 2px 6px #06182280}
+#stroll.left .pad{left:auto;right:max(16px,env(safe-area-inset-right))}
+#stroll.left :is(.act,.run){right:auto;left:max(16px,env(safe-area-inset-left))}
+#stroll>section:not([hidden]){position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:min(420px,calc(100vw - 32px));max-height:56dvh;overflow:auto;padding:14px;border:1px solid #f3dca673;border-radius:18px;background:linear-gradient(#173f4ffa,#0d2733fa);box-shadow:var(--sheet);touch-action:pan-y}
+#stroll.left>section:not([hidden]){right:auto;left:max(16px,env(safe-area-inset-left))}
+#stroll .talk:not([hidden]){position:absolute;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(660px,calc(100vw - 28px));padding:18px 22px;color:var(--ink);background:linear-gradient(#fffdf6,#f7ebcf);border:1px solid #8b6a3a;border-radius:18px;outline:1px solid #c3954c8c;outline-offset:-8px;box-shadow:var(--sheet)}
+#stroll .talk strong{font:700 1.2em/1.4 var(--serif);color:var(--coral)}
+#stroll .talk p{margin:6px 0 14px;font-weight:500;line-height:1.75;white-space:pre-line}
+#stroll .talk div{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#stroll .talk button{background:var(--deep);border-color:#0e333a}
+#stroll .talk button:is(:first-child,:hover,:focus-visible){background:var(--gold);color:#3a2a22;border-color:#a8742f}
 
 /* Open water */
 :is(#ocean,#isle,#roam) :is(button,output){font-family:"Microsoft JhengHei",system-ui,sans-serif;color:var(--foam);background:var(--glass);border:1px solid #f3dca673;border-radius:12px;box-shadow:inset 0 1px #ffffff1c,var(--lift)}
@@ -556,5 +583,5 @@ dialog.sheet::backdrop{background:#0b2632a8;backdrop-filter:blur(3px)}
 <div id="chartView" hidden></div><div id="voyage" hidden></div><div id="fish" hidden><i></i></div><div id="choices"></div>
 </article></div>
 </main>
-<script src="rules.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="isles.js"></script><script src="happenings.js"></script><script src="wildlife.js"></script><script src="motion.js"></script><script src="wardrobe.js"></script><script src="homestead.js"></script><script src="seafaring.js"></script><script src="people.js"></script><script src="townsfolk.js"></script><script src="hundred.js"></script><script src="saga.js"></script><script src="arcade.js"></script><script src="album.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="sound.js"></script><script src="news.js"></script><script src="sheet.js"></script><script src="satchel.js"></script><script src="harbor.js"></script><script src="game.js"></script>
+<script src="rules.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="isles.js"></script><script src="happenings.js"></script><script src="wildlife.js"></script><script src="motion.js"></script><script src="wardrobe.js"></script><script src="homestead.js"></script><script src="seafaring.js"></script><script src="people.js"></script><script src="townsfolk.js"></script><script src="hundred.js"></script><script src="saga.js"></script><script src="arcade.js"></script><script src="album.js"></script><script src="stroll.js"></script><script src="shores.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="sound.js"></script><script src="news.js"></script><script src="sheet.js"></script><script src="satchel.js"></script><script src="harbor.js"></script><script src="game.js"></script>
 </html>
