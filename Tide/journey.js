@@ -404,7 +404,7 @@ const Journey=(()=>{
     dy=pressed('s','arrowdown')-pressed('w','arrowup')
     tx=x;ty=y
    }
-   const len=Math.hypot(dx,dy),speed=under?72:104+arch.journey.sails*24+arch.journey.log.filter(r=>!r[1]).length*3
+   const len=Math.hypot(dx,dy),speed=under?72:(1+Calling.power(arch,4,1)/100)*(104+arch.journey.sails*24+arch.journey.log.filter(r=>!r[1]).length*3)
    if(len&&(held.size||len>3)){
     angle=Math.atan2(dy,dx)
     const wind=under?0:Math.cos(angle-s.day)*14

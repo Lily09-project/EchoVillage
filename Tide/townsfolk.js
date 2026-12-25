@@ -99,14 +99,15 @@ const Townsfolk=(()=>{
  }
  const rank=r=>Math.min(5,Math.floor(r[0]/20))
 
+ const job=(a,i,b)=>(typeof module==='undefined'?Calling:require('./calling.js')).power(a,i,b)
  function act(a,s,op,i=0,j=0){
   const day=s.day,d=structuredClone(a.townsfolk),home=structuredClone(a.home),bag=s.bag.slice(),spare={}
   let coins=home.coins,bread=s.bread
   const warm=(k,n)=>{d.heart[k]=Math.min(full,d.heart[k]+n)}
   const store=k=>spare[k]??=structuredClone(a[k])
   switch(op){
-   case 'talk':if(!num(i,count-1)||d.seen[i]===day)return false;d.seen[i]=day;warm(i,1);break
-   case 'gift':if(!num(i,count-1)||!num(j,3)||d.gift[i]===day)return false;d.gift[i]=day;warm(i,hash(i,3)%4===j?3:1);if(j<3)bag[j]--;else bread--;break
+   case 'talk':if(!num(i,count-1)||d.seen[i]===day)return false;d.seen[i]=day;warm(i,1+job(a,14,1));break
+   case 'gift':if(!num(i,count-1)||!num(j,3)||d.gift[i]===day)return false;d.gift[i]=day;warm(i,(hash(i,3)%4===j?3:1)+job(a,8,1));if(j<3)bag[j]--;else bread--;break
    case 'mend':if(!num(i,count-1)||d.mend===day||bond(d,i,day)>3||d.ties[i]>3)return false;d.mend=day;d.ties[i]++;warm(i,2);warm(next(i),2);break
    case 'favour':{
     if(!num(i,count-1)||!ready(a,s,i))return false
@@ -120,7 +121,7 @@ const Townsfolk=(()=>{
       store(key)[field][id]-=n;left-=n;if(!left)break
      }
     }else if(t.kind==='@'){const p=partner(i,t);d.ties[i]=Math.min(4,d.ties[i]+1);warm(p,1)}
-    coins+=reward(t,d.done[i]);warm(i,4);d.done[i]++;break
+    coins+=reward(t,d.done[i])+(t.kind==='$'?0:job(a,14,0));warm(i,4);d.done[i]++;break
    }
    case 'serve':{
     if(!num(i,shops.length-1)||!arr(j,3,x=>num(x,3)))return false
@@ -129,7 +130,7 @@ const Townsfolk=(()=>{
     const right=j.filter((x,k)=>x===c2.wish[k]).length
     coins+=Math.round([2,6,12,24][right]*(1+rank(r)*.15))
     d.shops[i]=[r[0]+right,day,(r[1]===day?r[2]:0)+1,r[3]+Number(right===3)]
-    if(right===3)warm(c2.who,2)
+    if(right===3)warm(c2.who,2+job(a,10,1))
     break
    }
    default:return false
@@ -330,7 +331,7 @@ const Townsfolk=(()=>{
   }})
  }
  let district=0
- function open(tab=0){return Sheet.open({id:'town',title:'回聲鎮',tabs:['委託公告欄','居民名冊','今日行情','小舖街'],tab,paint:sh=>[notices,roll,market,street][sh.tab](sh)})}
+ function open(tab=0){return Sheet.open({id:'town',title:'回聲鎮',tabs:['委託公告欄','居民名冊','今日行情','小舖街','職業'],tab,paint:sh=>[notices,roll,market,street,Calling.sheet][sh.tab](sh)})}
  function notices(sh){
   const d=arch.townsfolk,done=d.done.reduce((x,y)=>x+y,0)
   sh.el(sh.body,'p','完成 '+done+' / 300 件委託，認識 '+d.seen.filter(Boolean).length+' / 100 位居民。')

@@ -12,6 +12,7 @@ const Deep=(()=>{
   [['鯨骨哨','吹起來只有鯨魚聽得見。'],['隕鐵碎片','從天上掉進海裡，又等了很久才被看見。'],['深海燈泡','不插電也會亮，亮的是裡面的小蝦。'],['刻字的石板','上面寫著：再往下就是別人的家了，請小聲。'],['第一封漂流信','收件人寫著「撿到的人」。原來是寫給你的。']]]
  const airs=[45,60,80,105],lights=[62,84,108,140],costs=[[0,120,260,480],[0,90,200,380]],gears=['氣瓶','潛水燈']
  const start=()=>({shots:Array(72).fill(0),relics:[0,0,0],gear:[0,0],dives:0})
+ const job=(a,i,b)=>(typeof module==='undefined'?Calling:require('./calling.js')).power(a,i,b)
  const int=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b
  const row=(a,n,hi)=>Array.isArray(a)&&a.length===n&&Array.from(a).every(v=>int(v,0,hi))
  const valid=d=>!!d&&typeof d==='object'&&Object.keys(d).length===4&&row(d.shots,72,3)&&row(d.relics,3,31)&&row(d.gear,2,3)&&int(d.dives,0,1e9)
@@ -143,7 +144,7 @@ const Deep=(()=>{
  let fog=null
  function open(i,leave=()=>{}){
   if(!int(i,0,2)||!Arch.can(arch,sites[i].isle))return false
-  const m=bed(i),info=sites[i],d=()=>arch.deep,max=airs[d().gear[0]],fishes=shoal(i,s.day),jelly=Array.from({length:4},(_,n)=>{const [x,y]=m.open[hash(s.day,n,i+9)%m.open.length];return {x,y:Math.max(8,y),n,hit:0}})
+  const m=bed(i),info=sites[i],d=()=>arch.deep,max=airs[d().gear[0]]+job(arch,9,0),fishes=shoal(i,s.day),jelly=Array.from({length:4},(_,n)=>{const [x,y]=m.open[hash(s.day,n,i+9)%m.open.length];return {x,y:Math.max(8,y),n,hit:0}})
   const plants=m.open.filter(([x,y])=>y>8&&!m.free(x,y+1)&&hash(x,y,i+3)%3===0).map(([x,y])=>[x,y,hash(y,x,i)%30])
   let air=max,warned=false,flash=0
   Sheet.save(()=>act(arch,s,'dive'))
@@ -202,7 +203,7 @@ const Deep=(()=>{
     fog??=(()=>{const e=document.createElement('canvas');return [e,e.getContext('2d')]})();const [e,f]=fog;if(e.width!==w||e.height!==h){e.width=w;e.height=h}
     f.globalCompositeOperation='source-over';f.clearRect(0,0,w,h);const dark=[.4,.66,.74][i],v=f.createLinearGradient(0,-oy,0,m.H*16-oy);v.addColorStop(0,'rgba(4,14,36,0)');v.addColorStop(.18,'rgba(4,14,36,'+dark*.25+')');v.addColorStop(.6,'rgba(4,12,32,'+dark+')');v.addColorStop(1,'rgba(2,6,20,'+Math.min(.93,dark+.1)+')');f.fillStyle=v;f.fillRect(0,0,w,h)
     f.globalCompositeOperation='destination-out';const hole=(x,y,r)=>{const g=f.createRadialGradient(x,y,r*.2,x,y,r);g.addColorStop(0,'#000');g.addColorStop(1,'#0000');f.fillStyle=g;f.fillRect(x-r,y-r,r*2,r*2)}
-    hole(a+(Stroll.live?.p.face??1)*22,b-6,lights[d().gear[1]]);for(const [x,y] of m.vents)hole(x*16+8-ox,y*16-20-oy,46);m.gems.forEach(([x,y],k)=>{if(!(d().relics[i]&1<<k))hole(x*16+8-ox,y*16+8-oy,26)});for(const q of fishes)if(q.k%6>3)hole(q.x*16+8-ox,q.y*16+8-oy,30)
+    hole(a+(Stroll.live?.p.face??1)*22,b-6,lights[d().gear[1]]+job(arch,9,1)*16);for(const [x,y] of m.vents)hole(x*16+8-ox,y*16-20-oy,46);m.gems.forEach(([x,y],k)=>{if(!(d().relics[i]&1<<k))hole(x*16+8-ox,y*16+8-oy,26)});for(const q of fishes)if(q.k%6>3)hole(q.x*16+8-ox,q.y*16+8-oy,30)
     c.drawImage(e,0,0)
     // A frame closes around whatever the camera would catch.
     const p=Stroll.live?.p,near=p&&fishes.map(q=>[Math.hypot(p.x-q.x,p.y-q.y),q]).filter(([n])=>n<4.4).sort((x,y)=>x[0]-y[0])[0]

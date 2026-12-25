@@ -82,13 +82,14 @@ const Homestead=(()=>{
   h.day=day
   return h
  }
+ const job=(a,i,b)=>(typeof module==='undefined'?Calling:require('./calling.js')).power(a,i,b)
  const eaten=(h,day,k)=>h.meal[0]===day&&h.meal[1]===k
  const grade=(p,h,k,day)=>Math.min(2,(p[5]>=3?2:p[5]>=2?1:0)+Number(p[3]===3)+Number(eaten(h,day,2)))
  const best=(h,i)=>[2,1,0].find(q=>h.store[i*3+q]>0)
  function act(a,s,op,i=0,j=0){
   const day=s.day,h=structuredClone(settle(a.homestead,day)),home=structuredClone(a.home),p=h.beds[i]
   let coins=home.coins,energy=s.energy
-  const sale=n=>Math.round(n*(eaten(h,day,3)?1.2:1))
+  const sale=n=>Math.round(n*(eaten(h,day,3)?1.2:1)*(1+job(a,0,1)/100))
   switch(op){
    case 'plant':
     if(!num(i,beds-1)||p||!num(j,23))return false
@@ -111,7 +112,7 @@ const Homestead=(()=>{
    case 'harvest':{
     if(!ripe(h,i,day))return false
     h.store[p[0]*3+grade(p,h,i,day)]+=2+Number(p[0]%3===Math.floor(i%6/2))
-    h.soil[i]=Math.max(0,h.soil[i]-(h.last[i]===p[0]?24:12));h.last[i]=p[0];h.beds[i]=null;home.xp[0]+=6;break
+    h.soil[i]=Math.max(0,h.soil[i]-(h.last[i]===p[0]?24:12)+job(a,0,0));h.last[i]=p[0];h.beds[i]=null;home.xp[0]+=6;break
    }
    case 'clear':if(!p)return false;h.beds[i]=null;break
    case 'buyfeed':if(!num(i,2))return false;coins-=feeds[i][2];h.feeds[i]++;break
@@ -121,7 +122,7 @@ const Homestead=(()=>{
    case 'ship':{
     // The crate pays a tenth more, but only the next morning.
     if(!num(i,71)||!h.store[i]||h.crate[0]&&h.crate[1]!==day)return false
-    h.crate=[h.crate[0]+Math.round(worth(i)*h.store[i]*1.1),day];h.store[i]=0;break
+    h.crate=[h.crate[0]+Math.round(worth(i)*h.store[i]*(1.1+job(a,0,1)/100)),day];h.store[i]=0;break
    }
    case 'collect':if(!h.crate[0]||h.crate[1]>=day)return false;coins+=h.crate[0];h.crate=[0,0];break
    case 'cook':case 'serve':{
@@ -131,11 +132,12 @@ const Homestead=(()=>{
     if(q.includes(undefined))return false
     r.need.forEach((n,k)=>h.store[n*3+q[k]]--)
     if(!h.meals.includes(i)){h.meals.push(i);home.xp[3]+=8}
-    if(op==='serve')coins+=sale(dishWorth(r,Math.min(...q)))
+    if(op==='serve')coins+=Math.round(sale(dishWorth(r,Math.min(...q)))*(1+job(a,3,0)/100))
     else{
      if(h.meal[0]===day)return false
      h.meal=[day,r.effect]
      if(!r.effect){if(energy>=6)return false;energy++}
+     energy=Math.max(energy,Math.min(6,energy+job(a,3,1)))
     }
     break
    }
@@ -162,7 +164,7 @@ const Homestead=(()=>{
    case 'groom':{
     const r=h.herd[i]
     if(!r||r[7]===day)return false
-    coins-=2;r[7]=day;r[5]=Math.min(10,r[5]+(eaten(h,day,5)?2:1));h.feeds[0]++;coins+=3+r[3];home.xp[7]+=3;break
+    coins-=2;r[7]=day;r[5]=Math.min(10,r[5]+(eaten(h,day,5)?2:1)+job(a,7,1));h.feeds[0]++;coins+=3+r[3]+job(a,7,0);home.xp[7]+=3;break
    }
    case 'breed':{
     const x=h.herd[i],y=h.herd[j]

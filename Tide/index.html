@@ -520,7 +520,8 @@ dialog[open]:not(#ocean,#isle,#roam,#stroll,.expedition){animation:rise .2s ease
 /* Large screens share one paper sheet */
 dialog.sheet{width:min(96vw,1040px);max-width:none;max-height:min(92dvh,860px);padding:0 22px 22px;border:1px solid var(--brass);border-radius:20px;background:linear-gradient(#fffdf7,#f7ebd0);color:#3f3340;box-shadow:0 24px 70px #0b263280,inset 0 0 0 5px #fffaf0,inset 0 0 0 6px var(--rule);overflow:auto;font:16px/1.6 "Microsoft JhengHei",system-ui,sans-serif}
 dialog.sheet::backdrop{background:#0b2632a8;backdrop-filter:blur(3px)}
-.sheet header{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:14px;margin:0 -22px;padding:16px 26px 10px;background:linear-gradient(#fffdf7 82%,#fffdf700)}
+.sheet progress{width:100%;height:9px;accent-color:#2c6d78}.sheet .side button{white-space:normal}
+.sheet header{flex-direction:row;position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:14px;margin:0 -22px;padding:16px 26px 10px;background:linear-gradient(#fffdf7 82%,#fffdf700)}
 .sheet h2{margin:0;font:700 27px/1.3 var(--serif);color:#7c3524;letter-spacing:.04em}
 .sheet header span{margin-left:auto;font-weight:700;color:#5a4a50;white-space:nowrap}
 .sheet h3{margin:20px 0 8px;font:700 18px/1.4 var(--serif);color:#7c3524;border-bottom:1px solid var(--rule);padding-bottom:4px}
@@ -545,6 +546,7 @@ dialog.sheet::backdrop{background:#0b2632a8;backdrop-filter:blur(3px)}
 .sheet .card .row{margin:auto 0 0}
 .sheet .card>button{margin-top:auto}
 .sheet .card button{flex:1;padding:6px 8px}
+.sheet .pair{display:grid;gap:5px}.sheet .card .pair button{font-size:13px;line-height:1.4;text-align:left;padding:6px 9px;min-height:38px}.sheet .card .pair button{white-space:normal}.sheet .card .pair button[aria-pressed=true]{opacity:1;color:#fffdf5;background:linear-gradient(#2c6d78,#1d4c58);border-color:#1d4c58}.sheet .card .pair button.half{border-style:dashed}
 .sheet .card.gold{border-color:#d99a35;box-shadow:inset 0 0 0 2px #ffe08a}
 .sheet .card.dim canvas{filter:grayscale(.8);opacity:.55}
 .sheet .list{display:grid;gap:6px}
@@ -552,6 +554,7 @@ dialog.sheet::backdrop{background:#0b2632a8;backdrop-filter:blur(3px)}
 .sheet .line b{flex:1 1 170px}
 .sheet select{min-height:44px;padding:6px 10px;border:1px solid var(--rule);border-radius:11px;background:#fffefa;font:inherit}
 .sheet .cards.wide{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}
+@media(orientation:portrait) and (max-width:900px){.sheet .hero:has(.side){flex-direction:column}.sheet .hero:has(.side) .side{flex:none}.sheet .hero:has(.side) canvas{flex:none;width:min(100%,calc(30dvh*var(--r,2)))}}
 .sheet .dot{min-width:44px;box-shadow:inset 0 0 0 3px #fffaf0}
 .sheet .dot[aria-pressed=true]{outline:3px solid #c1512f}
 .sheet .pads button{flex:1;min-height:58px;font-size:19px;touch-action:none;user-select:none}
@@ -583,5 +586,5 @@ dialog.sheet::backdrop{background:#0b2632a8;backdrop-filter:blur(3px)}
 <div id="chartView" hidden></div><div id="voyage" hidden></div><div id="fish" hidden><i></i></div><div id="choices"></div>
 </article></div>
 </main>
-<script src="rules.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="isles.js"></script><script src="happenings.js"></script><script src="wildlife.js"></script><script src="motion.js"></script><script src="wardrobe.js"></script><script src="homestead.js"></script><script src="seafaring.js"></script><script src="people.js"></script><script src="townsfolk.js"></script><script src="hundred.js"></script><script src="saga.js"></script><script src="arcade.js"></script><script src="album.js"></script><script src="stroll.js"></script><script src="deep.js"></script><script src="counter.js"></script><script src="shores.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="sound.js"></script><script src="news.js"></script><script src="sheet.js"></script><script src="satchel.js"></script><script src="harbor.js"></script><script src="game.js"></script>
+<script src="rules.js"></script><script src="calling.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="isles.js"></script><script src="happenings.js"></script><script src="wildlife.js"></script><script src="motion.js"></script><script src="wardrobe.js"></script><script src="homestead.js"></script><script src="seafaring.js"></script><script src="people.js"></script><script src="townsfolk.js"></script><script src="hundred.js"></script><script src="saga.js"></script><script src="arcade.js"></script><script src="album.js"></script><script src="stroll.js"></script><script src="deep.js"></script><script src="counter.js"></script><script src="shores.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="sound.js"></script><script src="news.js"></script><script src="sheet.js"></script><script src="satchel.js"></script><script src="harbor.js"></script><script src="game.js"></script>
 </html>

@@ -11,7 +11,8 @@ const Counter=(()=>{
  const level=n=>[3,10,20,40].filter(v=>n>=v).length+1
  const grade=n=>n>=90?3:n>=70?2:n>=45?1:0
  const words=['有點歪','不錯','漂亮','完美']
- const tip=(d,k,score)=>round(score/100*(6+2*level(d.made[k])))
+ const job=(a,i,b)=>(typeof module==='undefined'?Calling:require('./calling.js')).power(a,i,b)
+ const tip=(d,k,score,more=0)=>round(score/100*(6+2*level(d.made[k]))*(1+more/100))
  // craft goes with a customer who was served today; practice only keeps the best mark.
  function act(a,s,op,k,score){
   if(!num(k,shops-1)||!num(score,100)||!valid(a.counter,s.day))return false
@@ -19,7 +20,7 @@ const Counter=(()=>{
   if(op==='craft'){
    const list=d.today[0]===s.day?[...d.today[1]]:Array(shops).fill(0),shop=a.townsfolk.shops[k]
    if(shop[1]!==s.day||list[k]>=shop[2])return false
-   list[k]++;d.today=[s.day,list];coins=tip(d,k,score);d.made[k]=min(1e6,d.made[k]+1)
+   list[k]++;d.today=[s.day,list];coins=tip(d,k,score,job(a,10,0));d.made[k]=min(1e6,d.made[k]+1)
   }else if(op!=='practice')return false
   d.best[k]=max(d.best[k],score)
   if(a.home.coins+coins>1e12)return false

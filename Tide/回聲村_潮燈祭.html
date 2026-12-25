@@ -520,7 +520,8 @@ dialog[open]:not(#ocean,#isle,#roam,#stroll,.expedition){animation:rise .2s ease
 /* Large screens share one paper sheet */
 dialog.sheet{width:min(96vw,1040px);max-width:none;max-height:min(92dvh,860px);padding:0 22px 22px;border:1px solid var(--brass);border-radius:20px;background:linear-gradient(#fffdf7,#f7ebd0);color:#3f3340;box-shadow:0 24px 70px #0b263280,inset 0 0 0 5px #fffaf0,inset 0 0 0 6px var(--rule);overflow:auto;font:16px/1.6 "Microsoft JhengHei",system-ui,sans-serif}
 dialog.sheet::backdrop{background:#0b2632a8;backdrop-filter:blur(3px)}
-.sheet header{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:14px;margin:0 -22px;padding:16px 26px 10px;background:linear-gradient(#fffdf7 82%,#fffdf700)}
+.sheet progress{width:100%;height:9px;accent-color:#2c6d78}.sheet .side button{white-space:normal}
+.sheet header{flex-direction:row;position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:14px;margin:0 -22px;padding:16px 26px 10px;background:linear-gradient(#fffdf7 82%,#fffdf700)}
 .sheet h2{margin:0;font:700 27px/1.3 var(--serif);color:#7c3524;letter-spacing:.04em}
 .sheet header span{margin-left:auto;font-weight:700;color:#5a4a50;white-space:nowrap}
 .sheet h3{margin:20px 0 8px;font:700 18px/1.4 var(--serif);color:#7c3524;border-bottom:1px solid var(--rule);padding-bottom:4px}
@@ -545,6 +546,7 @@ dialog.sheet::backdrop{background:#0b2632a8;backdrop-filter:blur(3px)}
 .sheet .card .row{margin:auto 0 0}
 .sheet .card>button{margin-top:auto}
 .sheet .card button{flex:1;padding:6px 8px}
+.sheet .pair{display:grid;gap:5px}.sheet .card .pair button{font-size:13px;line-height:1.4;text-align:left;padding:6px 9px;min-height:38px}.sheet .card .pair button{white-space:normal}.sheet .card .pair button[aria-pressed=true]{opacity:1;color:#fffdf5;background:linear-gradient(#2c6d78,#1d4c58);border-color:#1d4c58}.sheet .card .pair button.half{border-style:dashed}
 .sheet .card.gold{border-color:#d99a35;box-shadow:inset 0 0 0 2px #ffe08a}
 .sheet .card.dim canvas{filter:grayscale(.8);opacity:.55}
 .sheet .list{display:grid;gap:6px}
@@ -552,6 +554,7 @@ dialog.sheet::backdrop{background:#0b2632a8;backdrop-filter:blur(3px)}
 .sheet .line b{flex:1 1 170px}
 .sheet select{min-height:44px;padding:6px 10px;border:1px solid var(--rule);border-radius:11px;background:#fffefa;font:inherit}
 .sheet .cards.wide{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}
+@media(orientation:portrait) and (max-width:900px){.sheet .hero:has(.side){flex-direction:column}.sheet .hero:has(.side) .side{flex:none}.sheet .hero:has(.side) canvas{flex:none;width:min(100%,calc(30dvh*var(--r,2)))}}
 .sheet .dot{min-width:44px;box-shadow:inset 0 0 0 3px #fffaf0}
 .sheet .dot[aria-pressed=true]{outline:3px solid #c1512f}
 .sheet .pads button{flex:1;min-height:58px;font-size:19px;touch-action:none;user-select:none}
@@ -677,6 +680,107 @@ const Tide=(()=>{
  return {start,read,act,heard,projects,canBuild}
 })()
 if(typeof module!=='undefined')module.exports=Tide
+
+</script><script>
+'use strict'
+// Fifteen occupations. What was already done counts as experience, each one splits into two talents, and every talent changes a real rule.
+const Calling=(()=>{
+ const steps=[30,90,180,300],num=(n,m)=>Number.isSafeInteger(n)&&n>=0&&n<=m
+ const sum=a=>a.reduce((x,y)=>x+y,0),bits=n=>n.toString(2).replaceAll('0','').length
+ // name | what the work is | talent A, its effect | talent B, its effect. {n} is filled in for each strength.
+ const jobs=[
+  ['農夫','播種、收成、除蟲','深耕','收成時土壤少掉 {n} 點肥力',[5,10],'好賣相','農作與料理賣價 +{n}%',[6,12],a=>a.home.xp[0],()=>Homestead.open(0)],
+  ['漁夫','在各島下竿、把魚拉上岸','識魚','釣到的魚賣價 +{n}%',[10,20],'耐心','每天多下 {n} 竿',[1,2],a=>a.home.xp[1],()=>Seafaring.open(1)],
+  ['木匠','在工坊親手做家具','行家價','買家具便宜 {n} 貝幣',[8,16],'巧手','做家具不耗體力，四階起再退回一份木料',[0,1],a=>a.home.xp[2],()=>Home.open()],
+  ['廚師','煮新菜、釀造、上桌','招牌菜','端給客人的菜 +{n}%',[10,20],'飽足','吃自己煮的菜多恢復 {n} 點體力',[1,2],a=>a.home.xp[3],()=>Homestead.open(1)],
+  ['領航員','派船遠航、送貨、登島','滿載','遠航回來的收入 +{n}%',[10,20],'順風','自己駕船快 {n}%',[8,16],a=>a.home.xp[4],()=>Seafaring.open(2)],
+  ['博物學者','登島探索、認識新物種','慧眼','島上採集每處多拿 {n} 份',[1,2],'命名權','第一次釣到新魚多得 {n} 貝幣',[12,24],a=>a.home.xp[5],()=>Letters.hub()],
+  ['船匠','交貨、造船、探索月鯨海','省料','船隻升級便宜 {n}%',[10,20],'深艙','貨艙多放 {n} 份',[6,12],a=>a.home.xp[6],()=>Seafaring.open(0)],
+  ['牧人','梳毛、配種、照顧動物','好毛','每次梳毛多收 {n} 貝幣',[1,2],'知心','梳毛時動物親密度多 {n}',[1,2],a=>a.home.xp[7],()=>Homestead.open(3)],
+  ['郵差','送信、交貨、探訪郵路','準時','每日交貨多收 {n} 貝幣',[6,12],'心意','送禮給居民的好感多 {n}',[1,2],a=>a.home.xp[8]+Math.min(3000,a.sent*10),()=>Letters.hub()],
+  ['潛水員','下潛、找回海底遺物','長氣','每次下潛多 {n} 秒空氣',[10,20],'貓眼','潛水燈多照 {n} 步遠',[1,2],a=>a.deep.dives*3+a.deep.shots.filter(Boolean).length*4+sum(a.deep.relics.map(bits))*10,()=>Seafaring.open(5)],
+  ['匠人','在十間小舖動手做','金手指','做得好的小費 +{n}%',[25,50],'好耳力','三樣全對時，客人好感多 {n}',[1,2],a=>sum(a.counter.made)*8,()=>Townsfolk.open(3)],
+  ['行商','在各島之間買賣特產','會開價','各島賣價 +{n}%',[4,8],'老主顧','各島進貨便宜 {n}%',[4,8],a=>a.shores.sold,()=>Seafaring.open(3)],
+  ['探險家','走遍十一座島的角落','尋寶','每個島上記號多得 {n} 貝幣',[6,12],'快腿','在島上走路快 {n}%',[8,16],a=>sum(a.shores.found.map(bits))*6,()=>Seafaring.open(3)],
+  ['藝人','在遊藝場過關、拿獎牌','安可','活動獎金 +{n}%',[20,40],'越玩越有勁','每場第一次過關恢復 {n} 點體力',[1,2],a=>sum(a.arcade.best.map(n=>n>=100?15:n>=80?10:n>=60?6:0)),()=>Arcade.open()],
+  ['調解人','完成委託、讓鄰居和好','體面','委託謝禮多 {n} 貝幣',[4,8],'好聊','聊天時好感多 {n}',[1,2],a=>sum(a.townsfolk.done)*6+sum(a.townsfolk.ties)*4,()=>Townsfolk.open(0)]
+ ].map(([name,work,an,at,av,bn,bt,bv,xp,go])=>({name,work,talents:[[an,at,av],[bn,bt,bv]],xp,go}))
+ const start=()=>({job:-1,base:[0,0],paid:0,pick:Array(jobs.length).fill(0)})
+ const valid=(d,day=1e9)=>!!d&&typeof d==='object'&&Object.keys(d).length===4&&Number.isSafeInteger(d.job)&&d.job>=-1&&d.job<jobs.length
+  &&Array.isArray(d.base)&&d.base.length===2&&num(d.base[0],day)&&num(d.base[1],1e12)&&num(d.paid,day)&&Array.isArray(d.pick)&&d.pick.length===jobs.length&&Array.from(d.pick).every(n=>num(n,2))
+ const xp=(a,i)=>jobs[i].xp(a)
+ const rank=n=>1+steps.filter(v=>n>=v).length
+ // A chosen talent works from rank two and doubles at four. A master of five also learns the first half of the other one.
+ function strength(a,i,b){
+  const p=a?.calling?.pick[i];if(!p)return 0
+  const r=rank(xp(a,i));return p===b+1?r>=4?2:r>=2?1:0:r>=5?1:0
+ }
+ const power=(a,i,b)=>{const n=strength(a,i,b);return n?jobs[i].talents[b][2][n-1]:0}
+ const wage=(a,i)=>6+4*rank(xp(a,i))
+ const worked=(a,day)=>{const d=a.calling;return d.job>=0&&d.base[0]===day&&xp(a,d.job)>d.base[1]}
+ function act(a,s,op,i=0,b=0){
+  if(s.end!==-1||!valid(a.calling,s.day))return false
+  const d=structuredClone(a.calling);let coins=0
+  if(op==='take'){if(!num(i,jobs.length-1)||d.job===i)return false;d.job=i;d.base=[s.day,xp(a,i)]}
+  else if(op==='rest'){if(d.job<0)return false;d.job=-1}
+  else if(op==='dawn'){if(d.job<0||d.base[0]===s.day)return false;d.base=[s.day,xp(a,d.job)]}
+  else if(op==='pay'){if(!worked(a,s.day)||d.paid===s.day)return false;d.paid=s.day;coins=wage(a,d.job)}
+  else if(op==='pick'){
+   // The first choice is free. Changing one's mind afterwards costs sixty.
+   if(!num(i,jobs.length-1)||!num(b,1)||d.pick[i]===b+1||rank(xp(a,i))<2)return false
+   coins=d.pick[i]?-60:0;d.pick[i]=b+1
+  }else return false
+  if(a.home.coins+coins<0||a.home.coins+coins>1e12)return false
+  a.calling=d;a.home.coins+=coins
+  return true
+ }
+ // Every morning the new day's work starts from what is already known.
+ const wake=(a,s)=>act(a,s,'dawn')
+
+ // One small tool for each occupation, drawn on a 32 by 32 card.
+ function tool(i,x=16,y=16){
+  const b=(u,v,w,h,col)=>box(x+u,y+v,w,h,col),bar=(u,v,p,q,col,n=3)=>{line(x+u,y+v,x+p,y+q,ink,n+2);line(x+u,y+v,x+p,y+q,col,n)}
+  const o=(u,v,r,q,col)=>{oval(x+u,y+v,r+1,q+1,ink);oval(x+u,y+v,r,q,col)},w='#b1703d',m='#c8d2dc'
+  if(i===0){bar(-8,10,5,-8,w);b(0,-12,12,5,ink);b(1,-11,10,3,m)}
+  if(i===1){bar(-10,10,6,-11,w,2);line(x+6,y-11,x+10,y+3,'#fffaf0');o(8,6,5,3,'#7fb8d8');for(let k=0;k<4;k++)b(1-k,6-k,1,k*2+1,'#7fb8d8');b(10,5,1,1,ink)}
+  if(i===2){bar(-7,11,2,-3,w);b(-6,-12,16,9,ink);b(-5,-11,14,7,m);b(5,-11,4,7,'#8f9aa8')}
+  if(i===3){o(0,-3,10,6,'#fffaf0');b(-7,0,15,10,ink);b(-6,0,13,9,'#fffaf0');b(-6,5,13,2,'#e2495f')}
+  if(i===4){o(0,0,11,11,w);o(0,0,7,7,'#f4e4c0');for(let k=0;k<8;k++)b(Math.round(cos(k*Math.PI/4)*12)-1,Math.round(sin(k*Math.PI/4)*12)-1,3,3,w);b(-1,-1,3,3,ink)}
+  if(i===5){o(-2,-3,7,7,'#cfeefa');b(-5,-7,3,2,'#ffffff');bar(4,4,10,11,w,3)}
+  if(i===6){b(-11,2,23,3,ink);for(let k=0;k<7;k++)b(-10+k,4+k,21-k*2,1,'#c1512f');b(-1,-12,3,15,ink);b(2,-11,9,8,'#fffaf0')}
+  if(i===7){o(0,2,9,7,'#fffaf0');o(-8,-1,4,4,'#4a3a44');for(const k of [-4,3])b(k,8,3,5,ink);b(-10,-2,2,2,'#ffffff')}
+  if(i===8){b(-11,-7,23,16,ink);b(-10,-6,21,14,'#fffaf0');line(x-10,y-6,x,y+2,'#d4513f');line(x+10,y-6,x,y+2,'#d4513f')}
+  if(i===9){b(-11,-6,23,12,ink);b(-10,-5,21,10,'#ffb04a');b(-8,-3,7,6,'#9ff0ff');b(2,-3,7,6,'#9ff0ff');b(9,-12,4,12,ink);b(10,-12,2,10,'#e2495f')}
+  if(i===10){b(-3,-12,3,24,ink);b(4,-12,3,24,ink);line(x-6,y+9,x+5,y-9,m,3);line(x+7,y+9,x-4,y-9,m,3);o(-7,9,3,3,'#e2495f');o(8,9,3,3,'#e2495f')}
+  if(i===11){b(-10,-4,21,14,ink);b(-9,-3,19,12,w);b(-9,1,19,2,ink);b(-1,0,4,5,'#ffd35d');o(0,-9,5,3,'#ffd35d')}
+  if(i===12){o(0,0,11,11,'#e8b84a');o(0,0,8,8,'#fffaf0');bar(0,0,4,-6,'#e2495f',1);bar(0,0,-4,6,'#445a9a',1)}
+  if(i===13){o(-3,5,6,6,w);o(-3,5,2,2,ink);bar(0,2,9,-11,w,2);b(8,-13,5,4,ink)}
+  if(i===14){o(-5,-4,6,5,'#fffaf0');o(5,4,6,5,'#9fdcea');for(const k of [-8,-5,-2])b(k,-5,2,2,ink);for(const k of [2,5,8])b(k,3,2,2,ink)}
+ }
+ const line2=(t,v)=>t[1].replace('{n}',v)
+ function sheet(sh){
+  const d=arch.calling
+  if(d.job>=0){
+   const j=jobs[d.job],n=xp(arch,d.job),r=rank(n),hero=sh.row('hero'),done=worked(arch,s.day),paid=d.paid===s.day
+   sh.canvas(hero,160,84,()=>{box(0,0,160,84,'#cfe8ee');for(let k=0;k<9;k++)box(k*20,0,10,84,'#ffffff30');box(0,64,160,20,'#c98a55');box(0,63,160,2,'#ffe2ae');shadow(56,72,14);c.save();c.translate(56,72);c.scale(1.7,1.7);Wardrobe.figure(0,0,Wardrobe.current(),0,performance.now()/1000,0,1,{name:done?'cheer':'wave',t:.4});c.restore();c.save();c.translate(112,38);c.scale(1.8,1.8);tool(d.job,0,0);c.restore()},j.name)
+   const side=sh.el(hero,'div','','side');sh.el(side,'strong',j.name+'　'+r+' 階');sh.el(side,'span','今天的工作：'+j.work)
+   sh.el(side,'span','經驗 '+n+(r<5?' / '+steps[r-1]:'　已經是大師'));const bar=sh.el(side,'progress');bar.max=r<5?steps[r-1]:1;bar.value=r<5?n:1
+   sh.button(side,paid?'今天的薪水領過了':done?'領今天的薪水 '+wage(arch,d.job)+' 貝幣':'做完一件就能領 '+wage(arch,d.job)+' 貝幣',()=>sh.act(()=>act(arch,s,'pay'),'辛苦了，今天的薪水入帳。'),{off:paid||!done,cls:'main'})
+   const row=sh.el(side,'div','','row');sh.button(row,'去工作',()=>{sh.close();j.go()});sh.button(row,'休假',()=>sh.act(()=>act(arch,s,'rest'),'先休息一陣子，經驗和天賦都還在。'))
+  }else sh.el(sh.body,'p','選一份工作，每天做完一件相關的事就有薪水。以前做過的都算經驗，換工作也不會少。')
+  const grid=sh.row('cards wide')
+  jobs.forEach((j,i)=>{
+   const n=xp(arch,i),r=rank(n),e=sh.card(grid,j.name+'　'+r+' 階',j.work+'\n經驗 '+n+(r<5?' / '+steps[r-1]:'　大師'),()=>{box(0,0,96,40,['#d8ecc8','#cfe6f4','#f0dcc0','#fbe0d8','#d4e4f4'][i%5]);for(let k=0;k<6;k++)box(k*16,0,8,40,'#ffffff40');box(0,34,96,6,'#00000012');tool(i,48,19)},96,40)
+   if(d.job===i)e.classList.add('gold')
+   const pair=sh.el(e,'div','','pair')
+   j.talents.forEach((t,b)=>{const on=strength(arch,i,b),mine=d.pick[i]===b+1,x=sh.button(pair,t[0]+'：'+line2(t,t[2][Math.max(0,(on||(r>=4?2:1))-1)]),()=>sh.act(()=>act(arch,s,'pick',i,b),'學會了「'+t[0]+'」。'),{on:mine,off:r<2||mine||d.pick[i]&&arch.home.coins<60});if(on&&!mine)x.classList.add('half')})
+   sh.button(e,d.job===i?'現在的工作':'就職',()=>sh.act(()=>act(arch,s,'take',i),'從今天起，你是'+j.name+'了。'),{off:d.job===i,cls:'main'})
+  })
+  sh.el(sh.body,'p','二階選一個天賦，四階效果加倍，五階再學會另一個的一半。改選天賦要 60 貝幣。')
+ }
+ return {jobs,steps,start,valid,act,xp,rank,strength,power,wage,worked,wake,tool,sheet}
+})()
+if(typeof module!=='undefined')module.exports=Calling
 
 </script><script>
 // Pixel map. Coordinates are in the 480 × 270 logical world.
@@ -3736,7 +3840,7 @@ const Journey=(()=>{
     dy=pressed('s','arrowdown')-pressed('w','arrowup')
     tx=x;ty=y
    }
-   const len=Math.hypot(dx,dy),speed=under?72:104+arch.journey.sails*24+arch.journey.log.filter(r=>!r[1]).length*3
+   const len=Math.hypot(dx,dy),speed=under?72:(1+Calling.power(arch,4,1)/100)*(104+arch.journey.sails*24+arch.journey.log.filter(r=>!r[1]).length*3)
    if(len&&(held.size||len>3)){
     angle=Math.atan2(dy,dx)
     const wind=under?0:Math.cos(angle-s.day)*14
@@ -5192,13 +5296,14 @@ const Homestead=(()=>{
   h.day=day
   return h
  }
+ const job=(a,i,b)=>(typeof module==='undefined'?Calling:require('./calling.js')).power(a,i,b)
  const eaten=(h,day,k)=>h.meal[0]===day&&h.meal[1]===k
  const grade=(p,h,k,day)=>Math.min(2,(p[5]>=3?2:p[5]>=2?1:0)+Number(p[3]===3)+Number(eaten(h,day,2)))
  const best=(h,i)=>[2,1,0].find(q=>h.store[i*3+q]>0)
  function act(a,s,op,i=0,j=0){
   const day=s.day,h=structuredClone(settle(a.homestead,day)),home=structuredClone(a.home),p=h.beds[i]
   let coins=home.coins,energy=s.energy
-  const sale=n=>Math.round(n*(eaten(h,day,3)?1.2:1))
+  const sale=n=>Math.round(n*(eaten(h,day,3)?1.2:1)*(1+job(a,0,1)/100))
   switch(op){
    case 'plant':
     if(!num(i,beds-1)||p||!num(j,23))return false
@@ -5221,7 +5326,7 @@ const Homestead=(()=>{
    case 'harvest':{
     if(!ripe(h,i,day))return false
     h.store[p[0]*3+grade(p,h,i,day)]+=2+Number(p[0]%3===Math.floor(i%6/2))
-    h.soil[i]=Math.max(0,h.soil[i]-(h.last[i]===p[0]?24:12));h.last[i]=p[0];h.beds[i]=null;home.xp[0]+=6;break
+    h.soil[i]=Math.max(0,h.soil[i]-(h.last[i]===p[0]?24:12)+job(a,0,0));h.last[i]=p[0];h.beds[i]=null;home.xp[0]+=6;break
    }
    case 'clear':if(!p)return false;h.beds[i]=null;break
    case 'buyfeed':if(!num(i,2))return false;coins-=feeds[i][2];h.feeds[i]++;break
@@ -5231,7 +5336,7 @@ const Homestead=(()=>{
    case 'ship':{
     // The crate pays a tenth more, but only the next morning.
     if(!num(i,71)||!h.store[i]||h.crate[0]&&h.crate[1]!==day)return false
-    h.crate=[h.crate[0]+Math.round(worth(i)*h.store[i]*1.1),day];h.store[i]=0;break
+    h.crate=[h.crate[0]+Math.round(worth(i)*h.store[i]*(1.1+job(a,0,1)/100)),day];h.store[i]=0;break
    }
    case 'collect':if(!h.crate[0]||h.crate[1]>=day)return false;coins+=h.crate[0];h.crate=[0,0];break
    case 'cook':case 'serve':{
@@ -5241,11 +5346,12 @@ const Homestead=(()=>{
     if(q.includes(undefined))return false
     r.need.forEach((n,k)=>h.store[n*3+q[k]]--)
     if(!h.meals.includes(i)){h.meals.push(i);home.xp[3]+=8}
-    if(op==='serve')coins+=sale(dishWorth(r,Math.min(...q)))
+    if(op==='serve')coins+=Math.round(sale(dishWorth(r,Math.min(...q)))*(1+job(a,3,0)/100))
     else{
      if(h.meal[0]===day)return false
      h.meal=[day,r.effect]
      if(!r.effect){if(energy>=6)return false;energy++}
+     energy=Math.max(energy,Math.min(6,energy+job(a,3,1)))
     }
     break
    }
@@ -5272,7 +5378,7 @@ const Homestead=(()=>{
    case 'groom':{
     const r=h.herd[i]
     if(!r||r[7]===day)return false
-    coins-=2;r[7]=day;r[5]=Math.min(10,r[5]+(eaten(h,day,5)?2:1));h.feeds[0]++;coins+=3+r[3];home.xp[7]+=3;break
+    coins-=2;r[7]=day;r[5]=Math.min(10,r[5]+(eaten(h,day,5)?2:1)+job(a,7,1));h.feeds[0]++;coins+=3+r[3]+job(a,7,0);home.xp[7]+=3;break
    }
    case 'breed':{
     const x=h.herd[i],y=h.herd[j]
@@ -5644,8 +5750,9 @@ const Seafaring=(()=>{
    &&num(d.rescue,day)&&num(d.rescues,1e6)
  }
  const has=(d,k)=>d.crew.includes(k)
- const casts=d=>6+d.hull+(has(d,9)?2:0)
- const left=(d,day)=>casts(d)-(d.cast[0]===day?d.cast[1]:0)
+ const job=(a,i,b)=>(typeof module==='undefined'?Calling:require('./calling.js')).power(a,i,b)
+ const casts=(d,more=0)=>6+d.hull+(has(d,9)?2:0)+more
+ const left=(d,day,more=0)=>casts(d,more)-(d.cast[0]===day?d.cast[1]:0)
  const kinds=(d,i)=>d.best.slice(i*6,i*6+6).filter(Boolean).length
  const reach=d=>d.hull*3+1
  function length(d,i,day){
@@ -5665,27 +5772,28 @@ const Seafaring=(()=>{
   const rare=roll<34?0:roll<58?1:roll<76?2:roll<89?3:roll<102?4:5,k=i*6+rare,[lo,hi]=sizes(k)
   return [k,lo+Math.floor((hi-lo)*((n>>>8)%100)/100)]
  }
+ const cheaper=(a,n)=>Math.round(n*(1-job(a,6,0)/100))
  function act(a,s,op,i=0,j=0){
   const day=s.day,d=structuredClone(a.seafaring),home=structuredClone(a.home)
   let coins=home.coins
   const bag=s.bag.slice()
   switch(op){
-   case 'hull':if(d.hull>=4)return false;d.hull++;coins-=hulls[d.hull][1];bag[2]-=hulls[d.hull][2];break
-   case 'rod':if(d.rod>=3)return false;d.rod++;coins-=rods[d.rod][1];break
+   case 'hull':if(d.hull>=4)return false;d.hull++;coins-=cheaper(a,hulls[d.hull][1]);bag[2]-=hulls[d.hull][2];break
+   case 'rod':if(d.rod>=3)return false;d.rod++;coins-=cheaper(a,rods[d.rod][1]);break
    case 'paint':if(!num(i,2)||!num(j,[7,5,4][i])||d.paint[i]===j)return false;d.paint[i]=j;coins-=j?15:0;break
    case 'hire':if(!crew[i]||has(d,i)||d.trip)return false;d.crew.push(i);coins-=crew[i][2];break
    case 'dismiss':if(!has(d,i)||d.trip)return false;d.crew=d.crew.filter(k=>k!==i);break
-   case 'cast':if(!num(i,11)||left(d,day)<1)return false;d.cast=[day,(d.cast[0]===day?d.cast[1]:0)+1];break
+   case 'cast':if(!num(i,11)||left(d,day,job(a,1,1))<1)return false;d.cast=[day,(d.cast[0]===day?d.cast[1]:0)+1];break
    case 'land':{
     // i is the kind and j its length. The cast was already counted.
     if(!num(i,71)||!num(j,sizes(i)[1])||j<sizes(i)[0]||d.cast[0]!==day)return false
-    d.best[i]=Math.max(d.best[i],j);d.caught++;coins+=price(a,day,i,j);if(a.townsfolk)a.townsfolk=town().sold(a.townsfolk,day,3,1);home.xp[1]=Math.min(1e9,home.xp[1]+4+i%6*2);break
+    coins+=Math.round(price(a,day,i,j)*(1+job(a,1,0)/100))+(d.best[i]?0:job(a,5,1));d.best[i]=Math.max(d.best[i],j);d.caught++;if(a.townsfolk)a.townsfolk=town().sold(a.townsfolk,day,3,1);home.xp[1]=Math.min(1e9,home.xp[1]+4+i%6*2);break
    }
    case 'send':if(!num(i,11)||d.trip||!d.crew.length||i>=reach(d)+3)return false;d.trip=[i,day,length(d,i,day)];break
    case 'return':{
     if(!d.trip||day<d.trip[1]+d.trip[2])return false
     const [to,from]=d.trip,ok=hash(from,to,d.log.length)%100<chance(d,to,from),n=hash(from,to,9)
-    const gain=Math.round((ok?40+to*14+d.hull*10:12+to*4)*(has(d,5)?1.3:1))
+    const gain=Math.round((ok?40+to*14+d.hull*10:12+to*4)*(has(d,5)?1.3:1)*(1+job(a,4,0)/100))
     coins+=gain;d.trips[to]++;d.trip=null;d.log.push([day,to,Number(!ok),gain]);if(d.log.length>20)d.log.shift()
     if(ok)bag[n%3]+=2
     home.xp[4]=Math.min(1e9,home.xp[4]+10);break
@@ -5804,11 +5912,11 @@ const Seafaring=(()=>{
   const paintView=()=>Sheet.ink(view,()=>{const t=Motion.calm()?0:performance.now()/1000;box(0,0,170,84,'#9fdcea');oval(30,18,18,4,'#ffffffb0');oval(130,26,24,4,'#ffffffb0');box(0,60,170,24,'#2f93b0');for(let j=0;j<14;j++)box((j*31+t*7)%170,63+j*5%20,8,1,'#a9f5ee');ship(85,69+Math.round(sin(t*1.6)),d,t);c.globalAlpha=.7;box(50,69,70,3,'#5ec0d2');c.globalAlpha=1})
   paintView();sh.every(110,paintView)
   const next=hulls[d.hull+1],r=sh.row('line')
-  sh.el(r,'b',hulls[d.hull][0]+'　每天 '+casts(d)+' 竿 · 船員 '+(d.hull+1)+' 位')
-  if(next)sh.button(r,'改造成'+next[0]+' '+next[1]+' 貝 · 松木 '+next[2],()=>go(sh,()=>{Harbor.perform('hammer');return '新船下水了！'},'hull'),{cls:'main',off:arch.home.coins<next[1]||s.bag[2]<next[2]})
+  sh.el(r,'b',hulls[d.hull][0]+'　每天 '+casts(d,job(arch,1,1))+' 竿 · 船員 '+(d.hull+1)+' 位')
+  if(next)sh.button(r,'改造成'+next[0]+' '+cheaper(arch,next[1])+' 貝 · 松木 '+next[2],()=>go(sh,()=>{Harbor.perform('hammer');return '新船下水了！'},'hull'),{cls:'main',off:arch.home.coins<cheaper(arch,next[1])||s.bag[2]<next[2]})
   const rod=rods[d.rod+1],q=sh.row('line')
   sh.el(q,'b',rods[d.rod][0]+'　越好的釣竿，魚越不容易扯斷線')
-  if(rod)sh.button(q,'換成'+rod[0]+' '+rod[1],()=>go(sh,'新釣竿到手。','rod'),{off:arch.home.coins<rod[1]})
+  if(rod)sh.button(q,'換成'+rod[0]+' '+cheaper(arch,rod[1]),()=>go(sh,'新釣竿到手。','rod'),{off:arch.home.coins<cheaper(arch,rod[1])})
   for(const [title,n,i] of [['船身',8,0],['船帆',6,1],['旗幟',5,2]]){
    const w=sh.row();sh.el(w,'span',title)
    for(let j=0;j<n;j++){const b=sh.button(w,i?[,sails,flags][i][j]:'',()=>go(sh,'換好了。','paint',i,j),{on:d.paint[i]===j});if(!i){b.style.background=paints[j];b.setAttribute('aria-label','船身顏色 '+(j+1));b.classList.add('dot')}}
@@ -5823,7 +5931,7 @@ const Seafaring=(()=>{
  function angle(sh){
   const d=arch.seafaring,open=places.map((_,i)=>i).filter(seen)
   if(!open.includes(spot))spot=0
-  const n=left(d,s.day),view=sh.canvas(sh.row('hero'),160,96,()=>{},'釣魚畫面')
+  const n=left(d,s.day,job(arch,1,1)),view=sh.canvas(sh.row('hero'),160,96,()=>{},'釣魚畫面')
   let fight=null,hold=false,last=0,catchOf=null
   const idle=()=>Sheet.ink(view,()=>{const t=Motion.calm()?0:performance.now()/1000;water(t);if(catchOf){box(38,24,84,44,'#fffaf0');box(38,24,84,2,'#d99a35');box(38,66,84,2,'#d99a35');swim(80,44,catchOf[0],1.3,t)}})
   function water(t){
@@ -6161,14 +6269,15 @@ const Townsfolk=(()=>{
  }
  const rank=r=>Math.min(5,Math.floor(r[0]/20))
 
+ const job=(a,i,b)=>(typeof module==='undefined'?Calling:require('./calling.js')).power(a,i,b)
  function act(a,s,op,i=0,j=0){
   const day=s.day,d=structuredClone(a.townsfolk),home=structuredClone(a.home),bag=s.bag.slice(),spare={}
   let coins=home.coins,bread=s.bread
   const warm=(k,n)=>{d.heart[k]=Math.min(full,d.heart[k]+n)}
   const store=k=>spare[k]??=structuredClone(a[k])
   switch(op){
-   case 'talk':if(!num(i,count-1)||d.seen[i]===day)return false;d.seen[i]=day;warm(i,1);break
-   case 'gift':if(!num(i,count-1)||!num(j,3)||d.gift[i]===day)return false;d.gift[i]=day;warm(i,hash(i,3)%4===j?3:1);if(j<3)bag[j]--;else bread--;break
+   case 'talk':if(!num(i,count-1)||d.seen[i]===day)return false;d.seen[i]=day;warm(i,1+job(a,14,1));break
+   case 'gift':if(!num(i,count-1)||!num(j,3)||d.gift[i]===day)return false;d.gift[i]=day;warm(i,(hash(i,3)%4===j?3:1)+job(a,8,1));if(j<3)bag[j]--;else bread--;break
    case 'mend':if(!num(i,count-1)||d.mend===day||bond(d,i,day)>3||d.ties[i]>3)return false;d.mend=day;d.ties[i]++;warm(i,2);warm(next(i),2);break
    case 'favour':{
     if(!num(i,count-1)||!ready(a,s,i))return false
@@ -6182,7 +6291,7 @@ const Townsfolk=(()=>{
       store(key)[field][id]-=n;left-=n;if(!left)break
      }
     }else if(t.kind==='@'){const p=partner(i,t);d.ties[i]=Math.min(4,d.ties[i]+1);warm(p,1)}
-    coins+=reward(t,d.done[i]);warm(i,4);d.done[i]++;break
+    coins+=reward(t,d.done[i])+(t.kind==='$'?0:job(a,14,0));warm(i,4);d.done[i]++;break
    }
    case 'serve':{
     if(!num(i,shops.length-1)||!arr(j,3,x=>num(x,3)))return false
@@ -6191,7 +6300,7 @@ const Townsfolk=(()=>{
     const right=j.filter((x,k)=>x===c2.wish[k]).length
     coins+=Math.round([2,6,12,24][right]*(1+rank(r)*.15))
     d.shops[i]=[r[0]+right,day,(r[1]===day?r[2]:0)+1,r[3]+Number(right===3)]
-    if(right===3)warm(c2.who,2)
+    if(right===3)warm(c2.who,2+job(a,10,1))
     break
    }
    default:return false
@@ -6392,7 +6501,7 @@ const Townsfolk=(()=>{
   }})
  }
  let district=0
- function open(tab=0){return Sheet.open({id:'town',title:'回聲鎮',tabs:['委託公告欄','居民名冊','今日行情','小舖街'],tab,paint:sh=>[notices,roll,market,street][sh.tab](sh)})}
+ function open(tab=0){return Sheet.open({id:'town',title:'回聲鎮',tabs:['委託公告欄','居民名冊','今日行情','小舖街','職業'],tab,paint:sh=>[notices,roll,market,street,Calling.sheet][sh.tab](sh)})}
  function notices(sh){
   const d=arch.townsfolk,done=d.done.reduce((x,y)=>x+y,0)
   sh.el(sh.body,'p','完成 '+done+' / 300 件委託，認識 '+d.seen.filter(Boolean).length+' / 100 位居民。')
@@ -6801,14 +6910,15 @@ const Arcade=(()=>{
  const medal=n=>n>=100?3:n>=80?2:n>=60?1:0
  // What the game would say out loud right now.
  const tell=[g=>'穿過 '+g.rings.filter(o=>o.hit>0).length+' / 12 個圓環',g=>'收集 '+g.got+' / 20 面旗，撞到 '+g.hits+' 次',g=>'打中 '+g.notes.filter(n=>n.hit>0).length+' / '+g.notes.length+' 個音符',g=>'接到 '+g.at+' / 10 樣，接錯 '+g.wrong+' 樣',g=>'第 '+min(3,g.tries+1)+' 顆石子，最多跳了 '+max(g.best,g.skips)+' 下',g=>g.mode==='show'?'看好順序':'換你了，'+g.at+' / '+(g.round+3),g=>(g.note>0?g.good?'投進了！':'差一點。':'')+'投進 '+g.got+' 封，還有 '+(10-g.shots)+' 封',g=>'找到 '+g.pops.filter(n=>n.hit&&!n.friend).length+' 隻'+(g.bad>=1?'，小心別點到朋友':'')]
+ const job=(a,i,b)=>(node?require('./calling.js'):Calling).power(a,i,b)
  const open1=(d,day,id)=>floor(id/kinds)===season(day)&&!((d.paid[0]===day?d.paid[1]:0)&1<<id%kinds)
- const prize=(a,day,id,score)=>medal(score)&&open1(a.arcade,day,id)?[0,15,25,40][medal(score)]*(a.homestead&&lib().eaten(a.homestead,day,6)?2:1):0
+ const prize=(a,day,id,score)=>medal(score)&&open1(a.arcade,day,id)?[0,15,25,40][medal(score)]*(a.homestead&&lib().eaten(a.homestead,day,6)?2:1)*(1+job(a,13,0)/100):0
  const passed=d=>new Set(d.best.flatMap((n,i)=>n>=60?[i%kinds]:[])).size
  function act(a,s,op,id,score){
   if(op!=='score'||!num(id,count-1)||!num(score,100)||!valid(a.arcade,s.day))return false
   const d=structuredClone(a.arcade),home=structuredClone(a.home),gain=prize(a,s.day,id,score)
   d.best[id]=max(d.best[id],score);d.plays++
-  if(gain){d.paid=[s.day,(d.paid[0]===s.day?d.paid[1]:0)|1<<id%kinds];home.coins+=gain}
+  if(gain){d.paid=[s.day,(d.paid[0]===s.day?d.paid[1]:0)|1<<id%kinds];home.coins+=gain;if(s.energy<6)s.energy=min(6,s.energy+job(a,13,1))}
   if(!num(home.coins,1e12)||!valid(d,s.day))return false
   a.arcade=d;a.home=home
   return true
@@ -7363,7 +7473,7 @@ const Stroll=(()=>{
    p.fast=false
    if(!long){if(course.length)course.shift();return false}
    p.dx=Math.sign(Math.round(vx*2));p.dy=Math.sign(Math.round(vy*2));if(p.dx)p.face=p.dx
-   const quick=fast||held.has('run')||g[2],n=Math.min(course.length?long:9,dt*(course.length?(spec.pace?quick?11:7:13):quick?10:6)*(spec.pace??1))
+   const quick=fast||held.has('run')||g[2],n=Math.min(course.length?long:9,dt*(course.length?(spec.pace?quick?11:7:13):quick?10:6)*(spec.pace??1)*(1+Calling.power(arch,12,1)/100))
    p.fast=!!quick
    const u=p.x+n*vx/long,v=p.y+n*vy/long
    let hit=true
@@ -7480,6 +7590,7 @@ const Deep=(()=>{
   [['鯨骨哨','吹起來只有鯨魚聽得見。'],['隕鐵碎片','從天上掉進海裡，又等了很久才被看見。'],['深海燈泡','不插電也會亮，亮的是裡面的小蝦。'],['刻字的石板','上面寫著：再往下就是別人的家了，請小聲。'],['第一封漂流信','收件人寫著「撿到的人」。原來是寫給你的。']]]
  const airs=[45,60,80,105],lights=[62,84,108,140],costs=[[0,120,260,480],[0,90,200,380]],gears=['氣瓶','潛水燈']
  const start=()=>({shots:Array(72).fill(0),relics:[0,0,0],gear:[0,0],dives:0})
+ const job=(a,i,b)=>(typeof module==='undefined'?Calling:require('./calling.js')).power(a,i,b)
  const int=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b
  const row=(a,n,hi)=>Array.isArray(a)&&a.length===n&&Array.from(a).every(v=>int(v,0,hi))
  const valid=d=>!!d&&typeof d==='object'&&Object.keys(d).length===4&&row(d.shots,72,3)&&row(d.relics,3,31)&&row(d.gear,2,3)&&int(d.dives,0,1e9)
@@ -7611,7 +7722,7 @@ const Deep=(()=>{
  let fog=null
  function open(i,leave=()=>{}){
   if(!int(i,0,2)||!Arch.can(arch,sites[i].isle))return false
-  const m=bed(i),info=sites[i],d=()=>arch.deep,max=airs[d().gear[0]],fishes=shoal(i,s.day),jelly=Array.from({length:4},(_,n)=>{const [x,y]=m.open[hash(s.day,n,i+9)%m.open.length];return {x,y:Math.max(8,y),n,hit:0}})
+  const m=bed(i),info=sites[i],d=()=>arch.deep,max=airs[d().gear[0]]+job(arch,9,0),fishes=shoal(i,s.day),jelly=Array.from({length:4},(_,n)=>{const [x,y]=m.open[hash(s.day,n,i+9)%m.open.length];return {x,y:Math.max(8,y),n,hit:0}})
   const plants=m.open.filter(([x,y])=>y>8&&!m.free(x,y+1)&&hash(x,y,i+3)%3===0).map(([x,y])=>[x,y,hash(y,x,i)%30])
   let air=max,warned=false,flash=0
   Sheet.save(()=>act(arch,s,'dive'))
@@ -7670,7 +7781,7 @@ const Deep=(()=>{
     fog??=(()=>{const e=document.createElement('canvas');return [e,e.getContext('2d')]})();const [e,f]=fog;if(e.width!==w||e.height!==h){e.width=w;e.height=h}
     f.globalCompositeOperation='source-over';f.clearRect(0,0,w,h);const dark=[.4,.66,.74][i],v=f.createLinearGradient(0,-oy,0,m.H*16-oy);v.addColorStop(0,'rgba(4,14,36,0)');v.addColorStop(.18,'rgba(4,14,36,'+dark*.25+')');v.addColorStop(.6,'rgba(4,12,32,'+dark+')');v.addColorStop(1,'rgba(2,6,20,'+Math.min(.93,dark+.1)+')');f.fillStyle=v;f.fillRect(0,0,w,h)
     f.globalCompositeOperation='destination-out';const hole=(x,y,r)=>{const g=f.createRadialGradient(x,y,r*.2,x,y,r);g.addColorStop(0,'#000');g.addColorStop(1,'#0000');f.fillStyle=g;f.fillRect(x-r,y-r,r*2,r*2)}
-    hole(a+(Stroll.live?.p.face??1)*22,b-6,lights[d().gear[1]]);for(const [x,y] of m.vents)hole(x*16+8-ox,y*16-20-oy,46);m.gems.forEach(([x,y],k)=>{if(!(d().relics[i]&1<<k))hole(x*16+8-ox,y*16+8-oy,26)});for(const q of fishes)if(q.k%6>3)hole(q.x*16+8-ox,q.y*16+8-oy,30)
+    hole(a+(Stroll.live?.p.face??1)*22,b-6,lights[d().gear[1]]+job(arch,9,1)*16);for(const [x,y] of m.vents)hole(x*16+8-ox,y*16-20-oy,46);m.gems.forEach(([x,y],k)=>{if(!(d().relics[i]&1<<k))hole(x*16+8-ox,y*16+8-oy,26)});for(const q of fishes)if(q.k%6>3)hole(q.x*16+8-ox,q.y*16+8-oy,30)
     c.drawImage(e,0,0)
     // A frame closes around whatever the camera would catch.
     const p=Stroll.live?.p,near=p&&fishes.map(q=>[Math.hypot(p.x-q.x,p.y-q.y),q]).filter(([n])=>n<4.4).sort((x,y)=>x[0]-y[0])[0]
@@ -7717,7 +7828,8 @@ const Counter=(()=>{
  const level=n=>[3,10,20,40].filter(v=>n>=v).length+1
  const grade=n=>n>=90?3:n>=70?2:n>=45?1:0
  const words=['有點歪','不錯','漂亮','完美']
- const tip=(d,k,score)=>round(score/100*(6+2*level(d.made[k])))
+ const job=(a,i,b)=>(typeof module==='undefined'?Calling:require('./calling.js')).power(a,i,b)
+ const tip=(d,k,score,more=0)=>round(score/100*(6+2*level(d.made[k]))*(1+more/100))
  // craft goes with a customer who was served today; practice only keeps the best mark.
  function act(a,s,op,k,score){
   if(!num(k,shops-1)||!num(score,100)||!valid(a.counter,s.day))return false
@@ -7725,7 +7837,7 @@ const Counter=(()=>{
   if(op==='craft'){
    const list=d.today[0]===s.day?[...d.today[1]]:Array(shops).fill(0),shop=a.townsfolk.shops[k]
    if(shop[1]!==s.day||list[k]>=shop[2])return false
-   list[k]++;d.today=[s.day,list];coins=tip(d,k,score);d.made[k]=min(1e6,d.made[k]+1)
+   list[k]++;d.today=[s.day,list];coins=tip(d,k,score,job(a,10,0));d.made[k]=min(1e6,d.made[k]+1)
   }else if(op!=='practice')return false
   d.best[k]=max(d.best[k],score)
   if(a.home.coins+coins>1e12)return false
@@ -7841,7 +7953,7 @@ const Counter=(()=>{
   (g,k)=>{table('#dcecee','#9a6a48',118);for(const [x,a] of [[20,g.art],[130,g.mine]]){box(x-4,10,92,92,ink);box(x-3,11,90,90,'#c98a55');a.forEach((v,i)=>box(x+i%6*14,14+floor(i/6)*14,13,13,inks[v]))}for(let j=0;j<5;j++)box(110+j*2,56-j,3,2+j*2,'#8a6a5a')
    for(let i=0;i<4;i++){box(130+i*21,108,19,17,g.ink===i?'#ffffff':ink);box(132+i*21,110,15,13,inks[i])}}
  ]
- const show=(k,g,hand2={x:0,y:0})=>{paint[k](g,hand2);box(6,H-9,70,6,ink);box(7,H-8,68*g.score/100,4,['#8f98a8','#7fbf5a','#5ec0d2','#ffd35d'][grade(g.score)])}
+ const show=(k,g,hand2={x:0,y:0})=>{paint[k](g,hand2);box(0,H-4,W,4,ink);box(0,H-3,W*g.score/100,3,['#8f98a8','#7fbf5a','#5ec0d2','#ffd35d'][grade(g.score)])}
  const says=[g=>'插好 '+g.at+' / 7 枝',g=>g.t<1?'準備下刀……':'偏了 '+round(mean(g.off))+' 分',g=>'第 '+min(3,g.at+1)+' 杯',g=>'要找 '+g.goals[min(2,g.at)]+' 元，手上 '+g.sum+' 元',g=>'敲了 '+g.hits.length+' / 8 下',g=>'出爐 '+g.loaves.filter(o=>o.out).length+' / 6 個',g=>'第 '+min(2,g.page+1)+' 段　排錯 '+g.wrong+' 次',g=>'顏色像 '+g.score+' 分',g=>'裝對 '+g.right+' / 14 顆',g=>'還差 '+g.art.filter((v,i)=>v!==g.mine[i]).length+' 格']
 
  // finish(score) decides what is saved; it returns a line to show.
@@ -7890,6 +8002,7 @@ const Shores=(()=>{
  const names=split('回聲港 霧笛礁 松脂島 珊瑚灣 風箏丘 沉鐘城 白鹽港 紅帆埠 琥珀林 月鯨海 極光臺 無名驛')
  const goods=split('麥香餅 霧燈油 松脂塊 貝殼鈕扣 彩紙鳶 古銅鈴 鹽花 紅帆布 琥珀 月光珠 極光玻璃 無名郵票')
  const worth=[12,18,16,22,20,34,15,28,46,52,60,40],holds=[12,20,32,48,72],stock=10
+ const job=(a,i,b)=>(typeof module==='undefined'?Calling:require('./calling.js')).power(a,i,b)
  const pays={mark:8,all:60}
  const start=()=>({found:Array(12).fill(0),hold:Array(12).fill(0),picks:[0,Array(12).fill(0)],deal:[0,Array(12).fill(0)],sold:0})
  const int=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b
@@ -7901,7 +8014,8 @@ const Shores=(()=>{
  const bits=n=>[0,1,2,3,4].filter(k=>n&1<<k).length
  const done=(d,i)=>d.found[i]===31
  const full=d=>d.hold.reduce((a,b)=>a+b,0)
- const room=(a)=>holds[a.seafaring.hull]-full(a.shores)
+ const hull=a=>holds[a.seafaring.hull]+job(a,6,1),cost=(a,i,k,day,n=1)=>Math.ceil(n*price(i,k,day)*(1-job(a,11,1)/100))
+ const room=(a)=>hull(a)-full(a.shores)
  const today=(r,day)=>r[0]===day?r[1]:Array(12).fill(0)
  // Prices drift every day and rise with distance. One good a day is wanted and pays half as much again.
  const wanted=(i,day)=>{const k=hash(day,i,5)%11;return k>=i?k+1:k}
@@ -7917,18 +8031,18 @@ const Shores=(()=>{
   let coins=0
   if(op==='mark'){
    if(!i||k>4||d.found[i]&1<<k)return false
-   d.found[i]|=1<<k;coins=pays.mark+(done(d,i)?pays.all:0)
+   d.found[i]|=1<<k;coins=pays.mark+job(a,12,0)+(done(d,i)?pays.all:0)
   }else if(op==='pick'){
    const list=[...today(d.picks,base.day)]
    if(k>2||list[i]&1<<k||room(a)<1)return false
-   list[i]|=1<<k;d.picks=[base.day,list];d.hold[i]++
+   list[i]|=1<<k;d.picks=[base.day,list];d.hold[i]+=Math.min(room(a),1+job(a,5,0))
   }else if(op==='buy'){
    const list=[...today(d.deal,base.day)]
    if(i!==k||list[i]+n>stock||room(a)<n)return false
-   list[i]+=n;d.deal=[base.day,list];d.hold[k]+=n;coins=-n*price(i,k,base.day)
+   list[i]+=n;d.deal=[base.day,list];d.hold[k]+=n;coins=-cost(a,i,k,base.day,n)
   }else if(op==='sell'){
    if(d.hold[k]<n||i===k)return false
-   d.hold[k]-=n;coins=n*offer(i,k,base.day);d.sold=Math.min(1e9,d.sold+n)
+   d.hold[k]-=n;coins=Math.floor(n*offer(i,k,base.day)*(1+job(a,11,0)/100));d.sold=Math.min(1e9,d.sold+n)
   }else return false
   if(a.home.coins+coins<0||a.home.coins+coins>1e12)return false
   a.shores=d;a.home.coins+=coins
@@ -8339,7 +8453,7 @@ const Shores=(()=>{
    const got=today(d().picks,s.day)[i]
    spare.forEach(([x,y],k)=>{if(!(got&1<<k))list.push(stop(goods[i],'採集',x,y,api=>{
     if(room(arch)<1)return api.note('貨艙滿了，先到市集賣掉一些。')
-    api.perform('reap',()=>{const wrong=Sheet.save(()=>act(arch,s,'pick',i,k));api.note(wrong||goods[i]+' +1　貨艙 '+full(d())+' / '+holds[arch.seafaring.hull])})
+    api.perform('reap',()=>{const old=d().hold[i],wrong=Sheet.save(()=>act(arch,s,'pick',i,k));api.note(wrong||goods[i]+' +'+(d().hold[i]-old)+'　貨艙 '+full(d())+' / '+hull(arch))})
    },{up:18,far:8}))})
    return list
   }
@@ -8494,7 +8608,7 @@ const Shores=(()=>{
  // ---- Market: what the island makes, what it wants today, and the hold.
  function market(i){
   Sheet.open({id:'market',title:names[i]+'市集',tabs:['買賣','各島行情'],paint:sh=>{
-   const d=arch.shores,cap=holds[arch.seafaring.hull],hot=wanted(i,s.day)
+   const d=arch.shores,cap=hull(arch),hot=wanted(i,s.day)
    if(sh.tab===1){
     sh.el(sh.body,'p','今日各島最想收的貨，賣出價是平常的一點五倍。去過的島才打聽得到。')
     const grid=sh.row('cards');names.forEach((n,k)=>{const ok=k===0||Arch.can(arch,k),w=wanted(k,s.day),e=sh.card(grid,n,ok?'想收 '+goods[w]+'\n收購價 '+offer(k,w,s.day)+' 貝\n特產 '+goods[k]+' '+price(k,k,s.day)+' 貝':'航線還沒開放',()=>{box(0,0,48,36,ok?looks[k]?.g[0]??'#9fce72':'#8fa6b2');if(ok){goodsArt(w,16,20);goodsArt(k,33,20)}});if(k===i)e.classList.add('gold')})
@@ -8502,8 +8616,8 @@ const Shores=(()=>{
    }
    sh.el(sh.body,'p','貨艙 '+full(d)+' / '+cap+'　貝幣 '+arch.home.coins+'　累計賣出 '+d.sold+' 件')
    const left=stock-today(d.deal,s.day)[i],go=(op,k,n,text)=>sh.act(()=>act(arch,s,op,i,k,n),text)
-   const top=sh.row('cards wide'),e=sh.card(top,'特產 · '+goods[i],'每件 '+price(i,i,s.day)+' 貝　今天還有 '+left+' 件\n船艙裡有 '+d.hold[i]+' 件',()=>{box(0,0,48,36,'#ffe8b0');goodsArt(i,24,20)});e.classList.add('gold')
-   for(const n of [1,5,10])sh.button(e,'買 '+n,()=>go('buy',i,n,goods[i]+' +'+n),{off:left<n||room(arch)<n||arch.home.coins<n*price(i,i,s.day),cls:n===1?'main':''})
+   const top=sh.row('cards wide'),e=sh.card(top,'特產 · '+goods[i],'每件 '+cost(arch,i,i,s.day)+' 貝　今天還有 '+left+' 件\n船艙裡有 '+d.hold[i]+' 件',()=>{box(0,0,48,36,'#ffe8b0');goodsArt(i,24,20)});e.classList.add('gold')
+   for(const n of [1,5,10])sh.button(e,'買 '+n,()=>go('buy',i,n,goods[i]+' +'+n),{off:left<n||room(arch)<n||arch.home.coins<cost(arch,i,i,s.day,n),cls:n===1?'main':''})
    sh.el(sh.body,'h3','賣出 · 今天最想收 '+goods[hot])
    const grid=sh.row('cards')
    goods.forEach((n,k)=>{if(k===i||!d.hold[k])return;const p=offer(i,k,s.day),card=sh.card(grid,n+' × '+d.hold[k],'每件 '+p+' 貝'+(k===hot?'　今天想收':''),()=>{box(0,0,48,36,k===hot?'#ffe08a':'#cfe8f0');goodsArt(k,24,20)});if(k===hot)card.classList.add('gold')
@@ -8526,9 +8640,9 @@ const Arch=(()=>{
  const frontier=typeof module==='undefined'?{village:Village,journey:Journey,estate:Estate,kin:Kin,orchard:Orchard,story:Story,fair:Fair,galley:Galley}:
   {village:require('./village.js'),journey:require('./journey.js'),estate:require('./estate.js'),kin:require('./kin.js'),orchard:require('./orchard.js'),story:require('./story.js'),fair:require('./fair.js'),galley:require('./galley.js')}
  const letters=typeof module==='undefined'?Courier:require('./courier.js')
- // Records added since format 8: courier, isles and happenings in 9, wardrobe in 10, homestead, seafaring, townsfolk, saga, arcade, album, shores, deep and counter in 11. A file without one has simply not started it.
- const later=typeof module==='undefined'?{courier:letters,isles:Isles,happenings:Happenings,wardrobe:Wardrobe,homestead:Homestead,seafaring:Seafaring,townsfolk:Townsfolk,saga:Saga,arcade:Arcade,album:Album,shores:Shores,deep:Deep,counter:Counter}:
-  {courier:letters,isles:require('./isles.js'),happenings:require('./happenings.js'),wardrobe:require('./wardrobe.js'),homestead:require('./homestead.js'),seafaring:require('./seafaring.js'),townsfolk:require('./townsfolk.js'),saga:require('./saga.js'),arcade:require('./arcade.js'),album:require('./album.js'),counter:require('./counter.js'),deep:require('./deep.js'),shores:require('./shores.js')}
+ // Records added since format 8: courier, isles and happenings in 9, wardrobe in 10, homestead, seafaring, townsfolk, saga, arcade, album, shores, deep, counter and calling in 11. A file without one has simply not started it.
+ const later=typeof module==='undefined'?{courier:letters,isles:Isles,happenings:Happenings,wardrobe:Wardrobe,homestead:Homestead,seafaring:Seafaring,townsfolk:Townsfolk,saga:Saga,arcade:Arcade,album:Album,shores:Shores,deep:Deep,counter:Counter,calling:Calling}:
+  {courier:letters,isles:require('./isles.js'),happenings:require('./happenings.js'),wardrobe:require('./wardrobe.js'),homestead:require('./homestead.js'),seafaring:require('./seafaring.js'),townsfolk:require('./townsfolk.js'),saga:require('./saga.js'),arcade:require('./arcade.js'),album:require('./album.js'),calling:require('./calling.js'),counter:require('./counter.js'),deep:require('./deep.js'),shores:require('./shores.js')}
  const islands='回聲港 霧笛礁 松脂島 珊瑚灣 風箏丘 沉鐘城 白鹽港 紅帆埠 琥珀林 月鯨海 極光臺 無名驛'.split(' ')
  // Name, discovery, promise A/B, permanent outcome A/B
  const people=[
@@ -8798,6 +8912,8 @@ const Home=(()=>{
    &&Array.isArray(owned)&&owned.length<=120&&owned.every(i=>num(i,119))&&new Set(owned).size===owned.length
    &&Array.isArray(h.layouts)&&h.layouts.length===3&&h.layouts.every(l=>validLayout(l,h.expanded,new Set(owned)))
  }
+ // Talents belong to the save as a whole, so they only count for the home that is part of it.
+ const job=(h,i,b)=>typeof Calling!=='undefined'&&typeof arch!=='undefined'&&h===arch.home?Calling.power(arch,i,b):0
  const rank=x=>1+[30,90,180,300].filter(n=>x>=n).length
  const price=(day,i)=>Math.round([6,8,5,7][i]*[1,1.3,.8,1.1][(Math.floor((day-1)/3)*(i%2+1))%4])
  const ask=i=>[10,13,8,11][i]
@@ -8828,17 +8944,18 @@ const Home=(()=>{
     const [sent,item]=h.shipment
     if(op==='deliver'){
      if(day<=sent||day>sent+3)return false
-     next.coins+=35+(h.hold?10:0)+bonus(h);next.last=day;train(4,12);train(6,8)
+     next.coins+=35+(h.hold?10:0)+bonus(h)+job(h,8,0);next.last=day;train(4,12);train(6,8)
     }else bag[item]+=2
     next.shipment=null;break
    }
    case 'craft':case 'furniture':{
     if(!num(i,119)||h.owned.includes(i))return false
     if(op==='craft'){
-     if(!items[i].cost||energy<1)return false
+     const free=typeof Calling!=='undefined'&&typeof arch!=='undefined'&&h===arch.home&&Calling.strength(arch,2,1)>0
+     if(!items[i].cost||energy<1&&!free)return false
      const [a,x,b,y]=items[i].cost
-     bag[a]-=x;bag[b]-=y;energy--;train(2,12);train(i%9,10)
-    }else next.coins-=items[i].price-discount(h)
+     bag[a]-=x;bag[b]-=y;if(free)bag[2]+=job(h,2,1);else energy--;train(2,12);train(i%9,10)
+    }else next.coins-=items[i].price-discount(h)-job(h,2,0)
     next.owned.push(i);break
    }
    case 'practice':
@@ -9052,7 +9169,7 @@ const Home=(()=>{
     if(h.shipment){
      const [sent,k]=h.shipment
      const r=line('第 '+sent+' 天出港 · '+goods[k]+' × 2　領款期限第 '+(sent+3)+' 天')
-     if(day>sent&&day<=sent+3)trade(r,'交貨 +'+((h.hold?45:35)+bonus(h)),'deliver')
+     if(day>sent&&day<=sent+3)trade(r,'交貨 +'+((h.hold?45:35)+bonus(h)+job(h,8,0)),'deliver')
      trade(r,'退運取回','cancel')
     }else if(h.last!==day)trade(line('明日起三天可交貨，逾期可退運。'),'運出 '+goods[(day-1)%4]+' × 2','ship')
     else line('今日已交貨，明日再來')
@@ -9066,7 +9183,7 @@ const Home=(()=>{
     items.slice(page*6,page*6+6).forEach(({name,cost,price},k)=>{
      const i=page*6+k,r=line(name)
      if(h.owned.includes(i))return button(r,'前往布置',()=>{id=i;tab=0;cursor=null;draw()})
-     trade(r,'購入 '+(price-discount(h)),'furniture',i)
+     trade(r,'購入 '+(price-discount(h)-job(h,2,0)),'furniture',i)
      if(cost){
       const [a,x,b,y]=cost
       trade(r,'製作 · '+goods[a]+'×'+x+' '+goods[b]+'×'+y,'craft',i)
@@ -12263,7 +12380,7 @@ function commit(action,i,v){
  if(action==='land')Arch.rescue(arch,s.day,i)
  const skill=['farm','fish','wood','bake','land'].indexOf(action)
  if(skill>=0)arch.home.xp[skill]=Math.min(1e9,arch.home.xp[skill]+5)
- if(action==='sleep'||action==='continue')settle()
+ if(action==='sleep'||action==='continue'){settle();Calling.wake(arch,s)}
  save();refresh();chime()
  if(action==='sleep'||action==='continue')Motion.day('第 '+s.day+' 天','春夏秋冬'[Letters.season()]+'季 '+((s.day-1)%28+1)+' 日 · '+Letters.weather())
  if(!persistent&&!locked)toast('無法存檔')
@@ -12379,7 +12496,7 @@ $('life').onclick=Almanac.open
 $('trail').onclick=()=>Almanac.walk(0)
 $('book').onclick=$('goal').onclick=journal
 $('sail').onclick=voyage
-$('menu').onclick=()=>panel('回聲村 ・ 群島來信 8.0 開發版',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],['群島來信',Letters.hub],['群島航記',()=>Journey.open()],['造船塢與遠洋',()=>Seafaring.open()],['居民與小鎮',()=>Townsfolk.open()],['一百封信',()=>Saga.open()],['潮風遊藝場',()=>Arcade.open()],['成就與年報',()=>Album.open()],['試衣間',Wardrobe.open],['拍照模式',()=>{Harbor.open();Harbor.photo()}],['聲音',()=>Sound.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],['這次更新',News.open],...webLinks,['重新遊玩',restart]])
+$('menu').onclick=()=>panel('回聲村 ・ 群島來信 8.0 開發版',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],['群島來信',Letters.hub],['群島航記',()=>Journey.open()],['造船塢與遠洋',()=>Seafaring.open()],['居民與小鎮',()=>Townsfolk.open()],['職業與天賦',()=>Townsfolk.open(4)],['一百封信',()=>Saga.open()],['潮風遊藝場',()=>Arcade.open()],['成就與年報',()=>Album.open()],['試衣間',Wardrobe.open],['拍照模式',()=>{Harbor.open();Harbor.photo()}],['聲音',()=>Sound.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],['這次更新',News.open],...webLinks,['重新遊玩',restart]])
 $('sound').textContent=soundOn?'♫ 開':'♫ 關'
 $('sound').onclick=Sound.mute
 c.canvas.onpointerdown=e=>{
