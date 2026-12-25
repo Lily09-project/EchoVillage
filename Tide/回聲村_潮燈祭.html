@@ -210,13 +210,13 @@ body.roaming #fish{height:18px;margin:14px 0 20px}
 #harbor .tools button{display:grid;place-items:center;width:clamp(46px,5.4vw,70px);padding:4px 2px;font-size:.86em;border-width:1px;box-shadow:none}
 #harbor .tools i{font-style:normal;font-size:1.5em;line-height:1.05;color:#ffda7c}
 #harbor .tools button:hover i{color:#8a3c28}
-#harbor .hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(106px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;background:#fff1c8;color:#413244;border:2px solid #8a4c38;border-radius:12px;padding:6px 8px 6px 14px;max-width:min(94vw,640px)}
-#harbor .hint p{margin:0;line-height:1.5}
-#harbor .hint button{color:#fff5d7;white-space:nowrap}
-#harbor .hint button:hover,#harbor .hint button:focus-visible{color:#503326}
+#harbor :is(.hint,.fresh){position:absolute;left:50%;transform:translateX(-50%);bottom:calc(106px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;background:#fff1c8;color:#413244;border:2px solid #8a4c38;border-radius:12px;padding:6px 8px 6px 14px;max-width:min(94vw,640px)}
+#harbor :is(.hint,.fresh) p{margin:0;line-height:1.5}
+#harbor :is(.hint,.fresh) button{color:#fff5d7;white-space:nowrap}
+#harbor :is(.hint,.fresh) button:hover,#harbor :is(.hint,.fresh) button:focus-visible{color:#503326}
 #harbor .back{display:none}
 #harbor section:not([hidden]){position:absolute;inset:70px 4% 96px;max-width:640px;margin:auto;height:fit-content;max-height:calc(100dvh - 170px);overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:6px;background:#133849f5;border:2px solid #ffe3a2;border-radius:16px;padding:10px;touch-action:pan-y;z-index:2}
-#harbor:has(section:not([hidden])) :is(.pad,.radar,.hint,.run){display:none}
+#harbor:has(section:not([hidden])) :is(.pad,.radar,.hint,.fresh,.run){display:none}
 #harbor.photo>:not(canvas:first-child,.use,.back){display:none}
 #harbor.photo .back{display:block;position:absolute;left:16px;bottom:18px}
 @media(orientation:portrait){
@@ -229,7 +229,7 @@ body.roaming #fish{height:18px;margin:14px 0 20px}
  #harbor output{position:absolute;right:0;top:calc(66px + clamp(84px,17vmin,156px));font-size:12px;min-height:0;padding:3px 8px;background:#143c48c4;border-width:1px}
  #harbor .pad,#harbor .use{bottom:calc(92px + env(safe-area-inset-bottom))}
  #harbor .run{bottom:calc(158px + env(safe-area-inset-bottom))}
- #harbor .hint{bottom:calc(222px + env(safe-area-inset-bottom));width:94vw}
+ #harbor :is(.hint,.fresh){bottom:calc(222px + env(safe-area-inset-bottom));width:94vw}
  #harbor .use{max-width:46vw}
  body.roaming #toast{bottom:calc(290px + env(safe-area-inset-bottom))}
 }
@@ -239,11 +239,11 @@ body.roaming #fish{height:18px;margin:14px 0 20px}
  #harbor output{font-size:.92em;padding:4px 8px}
  #harbor .radar{width:76px}
  #harbor .pad{width:92px;height:92px}
- #harbor .hint{bottom:calc(82px + env(safe-area-inset-bottom));max-width:52vw}
+ #harbor :is(.hint,.fresh){bottom:calc(82px + env(safe-area-inset-bottom));max-width:52vw}
  #harbor .quest button{padding:4px 8px}
  body.roaming #toast{bottom:90px}
 }
-.contrast #harbor :is(.card,output,.tools,.hint,section),.contrast #harbor .quest button{background:#06141f;color:#fff;border-color:#fff}
+.contrast #harbor :is(.card,output,.tools,.hint,.fresh,section),.contrast #harbor .quest button{background:#06141f;color:#fff;border-color:#fff}
 .contrast #harbor .quest b{color:#ffe57d}
 .calm *{transition:none!important;animation:none!important}
 .satchel{white-space:normal;margin-top:10px}
@@ -365,7 +365,7 @@ dialog[open]:not(#ocean,#isle,#roam,.expedition){animation:rise .2s ease-out}
 #harbor .tools button{background:#ffffff0d;border:1px solid #ffffff14;box-shadow:none;border-radius:12px;gap:2px;font-weight:600}
 #harbor .tools button:is(:hover,:focus-visible){background:var(--gold);border-color:#a8742f}
 #harbor .tools canvas{position:static;width:26px;height:26px;filter:drop-shadow(0 1px 1px #0008)}
-#harbor .hint{background:linear-gradient(#fffdf6,#f7ebcf);color:var(--ink);border:1px solid var(--brass);border-radius:14px;box-shadow:var(--sheet)}
+#harbor :is(.hint,.fresh){background:linear-gradient(#fffdf6,#f7ebcf);color:var(--ink);border:1px solid var(--brass);border-radius:14px;box-shadow:var(--sheet)}
 #harbor section:not([hidden]){background:linear-gradient(#173f4ffa,#0d2733fa);border-radius:18px;padding:16px;box-shadow:var(--sheet);animation:rise .2s ease-out}
 #harbor section button{background:#ffffff0f;box-shadow:none}
 
@@ -384,7 +384,7 @@ dialog[open]:not(#ocean,#isle,#roam,.expedition){animation:rise .2s ease-out}
 }
 @media(orientation:landscape) and (max-height:500px){#harbor .tools canvas{width:20px;height:20px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.contrast :is(button:not([data-cell],[data-plot],[aria-pressed=true],[aria-current]),#shade #choices button,#harbor button:not([aria-pressed=true]),#harbor output,#harbor .tools,#harbor section,#harbor .hint,#harbor>span,.panel){background:#06141f;color:#fff;border-color:#fff}
+.contrast :is(button:not([data-cell],[data-plot],[aria-pressed=true],[aria-current]),#shade #choices button,#harbor button:not([aria-pressed=true]),#harbor output,#harbor .tools,#harbor section,#harbor :is(.hint,.fresh),#harbor>span,.panel){background:#06141f;color:#fff;border-color:#fff}
 .contrast :is(button:not([data-cell]),#shade #choices button,#shade #choices button:last-child,#harbor button):is(:hover,:focus-visible){background:#ffe57d;color:#000}
 .contrast :is(#shade article,.estate,.tide-home,#orchard,#fair){background:#fff;color:#10152a}
 .contrast #shade article :is(p,h1,strong){color:#10152a}
@@ -394,6 +394,81 @@ dialog[open]:not(#ocean,#isle,#roam,.expedition){animation:rise .2s ease-out}
 .contrast #orchard [data-plot=wet]:not(:hover,:focus-visible){background:#0b3d44}
 .contrast #orchard [data-plot=ripe]:not(:hover,:focus-visible){color:#000;background:#ffe57d}
 .contrast #harbor .card strong,.contrast #hudCoins{color:#ffe57d}
+/* Fitting room */
+#wardrobe{width:min(96vw,980px);height:min(94dvh,640px);max-width:none;max-height:none;margin:auto;padding:0;overflow:hidden;color:var(--ink);background:linear-gradient(#fffdf6,var(--paper) 30%,#f8ecd0);border:1px solid #8b6a3a;border-radius:20px;box-shadow:var(--sheet);font:16px/1.5 "Microsoft JhengHei",sans-serif}
+#wardrobe[open]{display:grid;grid-template-columns:minmax(250px,38%) minmax(0,1fr)}
+#wardrobe::backdrop{background:radial-gradient(ellipse at center,#0a222e8c,#061721d9)}
+#wardrobe canvas{position:static;inset:auto;image-rendering:pixelated}
+#wardrobe .mirror{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:20px;background:linear-gradient(#1d5058,#12323e);color:var(--foam);text-align:center}
+#wardrobe .mirror canvas{width:100%;height:auto;aspect-ratio:68/54;border-radius:14px;box-shadow:0 0 0 1px var(--brass),0 0 0 7px #fffaf0,0 0 0 8px var(--rule),0 16px 32px #0618225c}
+#wardrobe .mirror .row{justify-content:center;flex-wrap:wrap;gap:6px;margin-top:8px}
+#wardrobe output{min-height:3em;font-size:14px;line-height:1.5;color:var(--brass-lt)}
+#wardrobe .rack{display:flex;flex-direction:column;min-width:0;min-height:0;padding:16px 18px;gap:10px}
+#wardrobe header{position:static;display:flex;justify-content:space-between;pointer-events:auto;width:auto;order:0}
+#wardrobe header strong{font:700 clamp(19px,2.2vw,25px)/1.4 var(--serif);letter-spacing:.08em;color:#7c3524}
+#wardrobe button{min-height:44px;min-width:44px;padding:7px 13px;font:bold 15px/1.35 "Microsoft JhengHei",sans-serif;border:1px solid #0e333a;border-radius:10px;background:var(--deep);color:var(--foam);box-shadow:inset 0 1px #ffffff2b,0 1px 2px #06182240}
+#wardrobe button:is(:hover,:focus-visible),#wardrobe .main,#wardrobe .mirror [aria-pressed=true]{background:var(--gold);color:#3a2a22;border-color:#a8742f}
+#wardrobe button:focus-visible{outline:3px solid var(--coral);outline-offset:1px}
+#wardrobe .tabs{display:flex;flex-wrap:wrap;gap:5px}
+#wardrobe .tabs button{background:#fffaf0;color:#6a4b2f;border-color:var(--rule);box-shadow:none;border-radius:99px;padding-inline:14px}
+#wardrobe .tabs :is([aria-pressed=true],:hover){background:var(--coral);color:#fff;border-color:#8a3420}
+#wardrobe .goods{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:4px;scrollbar-width:thin;scrollbar-color:var(--brass) transparent}
+#wardrobe .goods p{margin:10px 0 8px;font-weight:bold;color:#7c3524}
+#wardrobe .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+#wardrobe .tile{display:grid;justify-items:center;gap:2px;width:100%;padding:6px 4px 8px;background:linear-gradient(#fffefa,#f5e8c9);color:#4a3830;border:1px solid var(--rule);font-size:14px;box-shadow:0 1px 2px #8b6a3a26}
+#wardrobe .tile canvas{width:72px;height:68px}
+#wardrobe .tile[aria-pressed=true]{background:linear-gradient(#fff3cc,#f7d68c);border-color:var(--coral);box-shadow:0 0 0 2px var(--coral)}
+#wardrobe .own{display:grid;gap:4px}
+#wardrobe .own>button:last-child{background:none;color:#8a3420;border-color:var(--rule);box-shadow:none;font-size:13px}
+#wardrobe .dyes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#wardrobe .dyes button{width:44px;padding:0;border-radius:50%;border:3px solid #fffaf0;background:radial-gradient(circle at 34% 28%,#ffffff70,#fff0 45%),var(--dye);box-shadow:0 0 0 1px var(--brass)}
+#wardrobe .dyes [aria-pressed=true]{box-shadow:0 0 0 3px var(--coral)}
+#wardrobe .end{justify-content:flex-end;gap:8px}
+#wardrobe .main{padding-inline:30px}
+#wardrobe .name{align-items:center}
+#wardrobe input{min-width:0;width:9em;min-height:44px;padding:8px 12px;color:var(--ink);background:#fffdf7;border:1px solid var(--brass);border-radius:10px;font:600 16px/1.4 "Microsoft JhengHei",sans-serif}
+@media(orientation:portrait){
+ #wardrobe{width:100vw;height:100dvh;border-radius:0;border:0}
+ #wardrobe[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ #wardrobe .mirror{padding:14px 14px 8px;gap:8px}
+ #wardrobe .mirror canvas{width:min(62vw,34dvh);margin:auto}
+ #wardrobe output{min-height:1.5em;font-size:13px}
+ #wardrobe .rack{padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:8px}
+ #wardrobe .rack header{position:absolute;top:8px;right:8px}
+ #wardrobe .rack header strong{display:none}
+ #wardrobe .tabs{flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
+ #wardrobe .tabs button{white-space:nowrap;flex:none}
+ #wardrobe .grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #wardrobe{width:100vw;height:100dvh;border-radius:0}
+ #wardrobe .mirror{padding:10px;gap:6px}
+ #wardrobe .mirror canvas{width:auto;max-width:100%;height:46dvh;margin:auto}
+ #wardrobe output{min-height:0;font-size:12px}
+ #wardrobe .rack{padding:8px 12px;gap:6px}
+ #wardrobe .rack header{position:absolute;top:6px;right:8px}
+ #wardrobe .rack header strong{display:none}
+ #wardrobe .tabs{padding-right:52px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+ #wardrobe .tabs button{flex:none}
+}
+.contrast #wardrobe{background:#fff;color:#10152a}
+.contrast #wardrobe :is(.tile,.goods p,header strong){color:#10152a;background:#fff}
+.contrast #wardrobe .dyes button{background:var(--dye)}
+.contrast #wardrobe :is(.tile,.dyes button)[aria-pressed=true]{box-shadow:0 0 0 4px #10152a}
+
+/* What is new */
+#shade article:has(.news){width:min(94%,900px)}
+.news{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px;white-space:normal}
+.news section{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-content:start;padding:10px;background:linear-gradient(#fffefa,#f6e9cb);border:1px solid var(--rule);border-radius:14px}
+.news canvas{position:static;inset:auto;width:100%;height:auto;aspect-ratio:96/44;border-radius:9px;box-shadow:0 0 0 1px var(--brass)}
+.news strong{font:700 18px/1.4 var(--serif)}
+.news span{font-size:15px;line-height:1.55;color:#463f45}
+#shade article .news button{min-height:44px;margin-top:auto;background:var(--deep);color:var(--foam);border-radius:10px;font-size:15px}
+#shade article .news button:is(:hover,:focus-visible){background:var(--gold);color:#3a2a22}
+@media(orientation:portrait){.news{grid-template-columns:minmax(0,1fr)}.news section{grid-template-columns:38% minmax(0,1fr);column-gap:12px}.news canvas{grid-row:1/4}}
+/* Seven tools still leave room for the stick and the action button on small screens. */
+@media(max-width:700px){#harbor .tools{gap:1px;padding:3px 2px}#harbor .tools button{width:44px;padding:4px 0;font-size:12px}}
+@media(max-width:340px){#harbor .tools{gap:0;padding:2px 1px}}
 </style>
 <main>
 <canvas width="480" height="270" aria-label="回聲村海島"></canvas>
@@ -577,12 +652,13 @@ function terrain(season=0){
 function tree(x,y,r,type=0){
  shadow(x,y,r)
  box(x-3,y-17,7,17,ink);box(x-2,y-17,4,16,wood);box(x-2,y-9,1,7,'#cd7544')
- let palette=type===2?['#903b52','#bf5062','#f98990','#ffe0b1']:type?['#844046','#c25b39','#f58c39','#ffcc58']:['#245557','#25745b','#4f9e4e','#9ac945']
+ let palette=type===3?['#24505a','#3f7b80','#a9d3da','#ffffff']:type===2?['#903b52','#bf5062','#f98990','#ffe0b1']:type?['#844046','#c25b39','#f58c39','#ffcc58']:['#245557','#25745b','#4f9e4e','#9ac945']
  for(let [a,b,z] of [[0,0,1],[-.62,-.22,.64],[.58,-.36,.66],[0,-.8,.78]]){
   let i=x+r*a,j=y-r-7+r*b,h=Math.round(z*r)
   oval(i,j,h,h,palette[0]);oval(i-1,j-2,h-1,h-1,palette[1])
   oval(i-2,j-4,h-2,h-3,palette[2])
   for(let k=0;k<10;k++)oval(i-2+(rand()-.5)*h*1.2,j-h*.65+rand()*5-3,2,1,palette[3])
+  if(type===3)oval(i-1,j-Math.round(h*.6),Math.max(2,h-3),2,palette[3])
  }
 }
 function cottage(x,y,color){
@@ -627,6 +703,7 @@ const folk=[
  ['#6c7a3c','#a5552f','#ffcf9d','straw'],['#54607a','#e3d6bd','#f1bd8c','beard']
 ]
 function person(x,y,i,step,time=0,dx=0,dy=1){
+ if(i===3&&arch.wardrobe.wear)return Wardrobe.figure(x,y,arch.wardrobe.wear,step,time,dx,dy)
  const own=i>3?folk[(i-4)%folk.length]:null
  const style=i===3?Home.look(arch.home.colors):own?{coat:own[0],hair:own[1],skin:own[2]}:null
  const coat=i===3&&arch.journey.coat?Journey.paint[arch.journey.coat]:i===3&&arch.reef.dress>=0?Reef.palette[arch.reef.dress%10]:style?.coat??['#ec6b49','#437fa7','#99539a','#128a83'][i],hair=style?.hair??['#9f4734','#494660','#753c32','#543341'][i]
@@ -1927,14 +2004,8 @@ const Almanac=(()=>{
    if(!soundOn||!arch.journey.volume||document.hidden||ms<beat||!window.AudioContext||(!d.music&&!d.surf))return
    beat=ms+460+(i%4)*50
    const tone=parseInt(song[step%song.length],16)
-   if(d.music&&Number.isFinite(tone))chime([220*2**((tone+Letters.season()+i%3)/12)])
-   if(d.surf&&step%8===0){
-    audio??=new AudioContext()
-    const buf=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate),arr=buf.getChannelData(0)
-    for(let j=1;j<arr.length;j++)arr[j]=arr[j-1]*.96+(Math.random()-.5)*.03*arch.journey.volume*sin(Math.PI*j/arr.length)
-    const source=audio.createBufferSource()
-    source.buffer=buf;source.connect(audio.destination);source.start()
-   }
+   if(d.music&&Number.isFinite(tone))Sound.chime([220*2**((tone+Letters.season()+i%3)/12)],'music')
+   if(d.surf&&step%8===0)Sound.surf()
    step++
   }
   // North, east, west and south pedestals rotate between islands.
@@ -2483,7 +2554,7 @@ const Gallery=(()=>{
    const step=moving?Math.round(sin(t*14)*2):0
    box(x-9,y-2,19,4,'#0005')
    for(const d of [-1,1])box(x+d*4-2,y-6+d*step,5,6,ink)
-   box(x-7,y-16,15,11,Journey.paint[arch.journey.coat]);box(x-6,y-14,12,2,cream)
+   box(x-7,y-16,15,11,Wardrobe.tint());box(x-6,y-14,12,2,cream)
    box(x-7,y-25,15,11,'#ffc289')
    for(const d of [-1,1])box(x+d*4,y-21,2,3,ink)
    box(x-12,y-26,25,3,gold);box(x-8,y-32,17,6,gold);box(x-8,y-28,17,2,'#b5493f')
@@ -3240,12 +3311,25 @@ const Journey=(()=>{
  }
  function tailor(msg=''){
   const d=arch.journey
+  // The older coat and hat buttons also recolour an outfit from the fitting room.
+  const recolour=(label,key,value)=>[label,()=>{
+   const old=arch.wardrobe
+   if(old.wear){
+    const wear=old.wear.slice()
+    if(key==='coat')wear[3]=value;else{wear[0]=0;wear[1]=[4,2,1,13][value]}
+    arch.wardrobe={...old,wear}
+   }
+   const ok=transact('style',{[key]:value})
+   if(!ok){arch.wardrobe=old;refresh()}
+   tailor(ok?'':'無法保存設定')
+  }]
   const change=(label,key,value)=>[label,()=>tailor(transact('style',{[key]:value})?'':'無法保存設定')]
   panel('旅人衣櫥',msg||'名字可用 1–12 個文字或數字。生日介於第 1 至 112 天。',[
+   ['進試衣間',Wardrobe.open],
    ['保存身分',()=>tailor(transact('style',{name:name.value.trim(),birthday:Number(bday.value)})?'已保存':'請核對姓名、生日與儲存空間')],
-   change('外套 '+(d.coat+1)+'/8','coat',(d.coat+1)%8),change('帽飾 '+(d.hat+1)+'/4','hat',(d.hat+1)%4),
+   recolour('外套 '+(d.coat+1)+'/8','coat',(d.coat+1)%8),recolour('帽飾 '+(d.hat+1)+'/4','hat',(d.hat+1)%4),
    change('鏡頭 '+d.zoom+'×','zoom',d.zoom===1.5?1:d.zoom+.25),
-   change('音量 '+d.volume+'/3','volume',(d.volume+1)%4),
+   ['聲音',Sound.open],
    change('左右手互換','flip',!d.flip),change('高對比 '+(d.contrast?'開':'關'),'contrast',!d.contrast),['返回航記',open]])
   const name=document.createElement('input'),bday=document.createElement('input')
   name.value=d.name;name.maxLength=12;name.setAttribute('aria-label','旅人姓名')
@@ -3594,7 +3678,7 @@ const Journey=(()=>{
     oval(a,b+6,22,6,'#103455');oval(a,b+3,20,5,'#a95638')
     box(a-19,b-1,39,3,'#ffcf7a');box(a-1,b-30,2,29,'#6b4037')
     for(let j=0;j<21;j++)box(a+1,b-26+j,j*.82+1,1,j%7?'#fff4ca':'#ffc778')
-    box(a+1,b-31,11,5,'#fa6042');box(a-10,b-6,6,7,paint[d.coat])
+    box(a+1,b-31,11,5,'#fa6042');box(a-10,b-6,6,7,Wardrobe.tint())
    }else{
     for(let j=0;j<28;j++){
      const a=sites[at][0]+ox+((j*73)%360)-180,b=sites[at][1]+oy+(j*131)%300-105
@@ -3609,7 +3693,7 @@ const Journey=(()=>{
      oval(a+ox,b+oy,18,16,'#fff79d4d');box(a+ox-9,b+oy-6,19,13,'#ffa53e')
      box(a+ox-9,b+oy-1,19,3,'#964433');box(a+ox-2,b+oy-3,5,6,'#fff3a6')
     }
-    oval(w/2,h/2,8,6,paint[d.coat]);oval(w/2+6,h/2-3,5,5,'#ffe6ab')
+    oval(w/2,h/2,8,6,Wardrobe.tint());oval(w/2+6,h/2-3,5,5,'#ffe6ab')
     box(w/2+6,h/2-6,6,4,'#2aaabc')
     for(let j=0;j<6;j++)oval(w/2+10+Math.sin(j+t)*3,h/2-8-(t*10+j*5)%30,1,1,'#b4f9ff')
    }
@@ -4444,17 +4528,278 @@ if(typeof module!=='undefined')module.exports=Wildlife
 
 </script><script>
 'use strict'
+// The traveller's clothes. The save holds one worn outfit and up to six named sets, nothing else.
+const Wardrobe=(()=>{
+ const split=t=>t.split(' ')
+ const hats=split('郵差帽 不戴帽 草帽 貝雷帽 毛線帽 花環 船長帽 貓耳 兜帽 狐狸面具')
+ const tops=split('郵差外套 水手服 吊帶褲 連身裙 針織毛衣 斗篷 羽織 雨衣')
+ const cuts=split('短髮 長髮 馬尾 雙辮 丸子頭 捲髮')
+ const extras=split('無配件 圍巾 眼鏡 領結 花束 手提燈 海鷗 貓尾巴')
+ // The first eight are the coat colours of the earlier wardrobe, in the same order.
+ const dyes=split('#1c887f #c54242 #2c559c #4c3b5a #e19f2d #ca6382 #75a44a #885340 #f4ead0 #3d404d #8fd0e8 #f2a48b #b9a3e3 #2f5d4a #cfd3dc #7a2036')
+ const dyeNames=split('潮綠 朱紅 海藍 夜紫 琥珀 玫瑰 嫩葉 胡桃 米白 墨灰 冰藍 蜜桃 藤紫 松針 銀霧 酒紅')
+ const locks=split('#543341 #c27338 #22223a #eee2bd #8a4b2c #e6b655 #b94a48 #5b7fa6 #7fa27a #d58bb0')
+ const lockNames=split('栗棕 橘棕 墨黑 亞麻 紅棕 金黃 莓紅 霧藍 苔綠 櫻粉')
+ const skins=split('#ffcc93 #e19967 #965d45 #693d37 #ffe0c2 #c98a5e')
+ const skinNames=split('暖杏 蜜糖 可可 深栗 瓷白 麥色')
+ // Order of one outfit: hat, hat dye, top, top dye, trim dye, hair, hair dye, skin, extra, extra dye, bag dye.
+ const limits=[hats.length,16,tops.length,16,16,cuts.length,locks.length,skins.length,extras.length,16,16]
+ const slots=6
+ const whole=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<max
+ const fits=w=>Array.isArray(w)&&w.length===limits.length&&w.every((n,i)=>whole(n,limits[i]))
+ const named=t=>typeof t==='string'&&/^[\p{L}\p{N}·]{1,8}$/u.test(t)
+ const start=()=>({wear:null,sets:[]})
+ const valid=d=>!!d&&typeof d==='object'&&Object.keys(d).length===2&&(d.wear===null||fits(d.wear))&&
+  Array.isArray(d.sets)&&d.sets.length<=slots&&d.sets.every(r=>Array.isArray(r)&&r.length===2&&named(r[0])&&fits(r[1]))
+ function apply(data,op,n){
+  if(!valid(data))return null
+  const d=structuredClone(data)
+  if(op==='wear')d.wear=n
+  else if(op==='keep')d.sets.push(n)
+  else if(op==='drop'){
+   if(!whole(n,d.sets.length))return null
+   d.sets.splice(n,1)
+  }else return null
+  return valid(d)?structuredClone(d):null
+ }
+ // Ready-made looks, each complete with colours.
+ const looks=[
+  ['春日花農',[5,5,2,2,8,3,1,0,4,5,7]],['漁港水手',[6,2,1,2,8,0,2,1,6,8,1]],['雨天郵差',[8,4,7,4,3,0,0,0,5,4,7]],
+  ['雪地旅人',[4,1,4,10,8,1,5,4,1,1,2]],['祭典之夜',[9,8,6,3,4,4,2,0,5,1,1]],['秋收麥田',[2,4,0,7,4,2,4,5,1,4,13]],
+  ['讀書午後',[3,15,4,13,8,5,1,0,2,9,7]],['貓咪日和',[7,9,3,5,8,1,9,4,7,9,3]]
+ ]
+ // What the traveller already looks like, taken from the older coat, dye and hair settings.
+ function current(){
+  if(arch.wardrobe.wear)return arch.wardrobe.wear.slice()
+  const [coat,hair,skin,bag]=arch.home.colors,old=arch.journey
+  const top=old.coat||(arch.reef.dress>=0?[1,4,6,0,10,12,5,8,14,3][arch.reef.dress%10]:[0,1,3,4][coat])
+  return [0,[4,2,1,13][old.hat],0,top,8,0,hair,skin,0,1,[1,4,0,12][bag]]
+ }
+ const tint=()=>dyes[current()[3]]
+ const shade=(hex,k)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*k))).toString(16).padStart(2,'0')).join('')
+
+ // Feet at x,y. The proportions follow the other villagers, so the traveller still belongs among them.
+ function figure(x,y,w,step=0,time=0,dx=0,dy=1){
+  const [hat,hatDye,top,topDye,trimDye,cut,hairDye,skinTone,extra,extraDye,bagDye]=w
+  const cloth=dyes[topDye],dark=shade(cloth,.74),trim=dyes[trimDye],hair=locks[hairDye],shine=shade(hair,1.28)
+  const skin=skins[skinTone],cap=dyes[hatDye],capDark=shade(cap,.72),gear=dyes[extraDye],away=dy<0
+  const blink=(time+2.7)%4<.14
+  shadow(x,y,8)
+  const boots=top===7?'#d9b23c':ink
+  if(extra===7){
+   const s=Math.round(sin(time*3)*2)
+   box(x+(dx>0?-10:6),y-7,5,3,ink);box(x+(dx>0?-9:6),y-6,3,1,gear)
+   box(x+(dx>0?-12:10)+s*.5,y-13,3,8,ink);box(x+(dx>0?-11:11)+s*.5,y-12,1,6,gear)
+  }
+  for(const k of [-1,1]){
+   if(top===2)box(x+k*3-1,y-5,3,3+step*k,dark)
+   box(x+k*3-1,y-(top===2?3:5),3,(top===2?3:5)+step*k,top===2?wood:boots)
+  }
+  y-=abs(step)+Number(!step&&sin(time*2+3)>.75)
+  // Long hair falls behind the shoulders, or over them when the back is turned.
+  const mane=()=>{
+   if(cut===1){box(x-7,y-16,15,12,ink);box(x-6,y-16,13,11,hair);box(x-4,y-15,1,9,shine)}
+   if(cut===2){const a=dx>0?-11:7;box(x+a,y-17,5,11,ink);box(x+a+1,y-16,3,9,hair);box(x+a+1,y-16,3,1,trim)}
+  }
+  if(!away)mane()
+  if(top===5){box(x-8,y-11,17,10,ink);box(x-7,y-11,15,9,cloth);box(x-7,y-3,15,1,trim);box(x+(dx<0?-5:4),y-9,1,6,dark)}
+  else if(top===3){
+   box(x-6,y-11,13,7,ink);box(x-8,y-6,17,6,ink)
+   box(x-5,y-11,11,6,cloth);box(x-7,y-5,15,4,cloth);box(x-7,y-2,15,1,trim);for(const k of [-4,0,4])box(x+k,y-5,1,3,dark)
+  }else if(top===6||top===7){
+   box(x-7,y-11,15,11,ink);box(x-6,y-11,13,9,cloth);box(x+4,y-9,3,7,dark)
+   if(top===6){if(!away){box(x-1,y-11,1,9,trim);box(x+1,y-11,1,9,trim)}box(x-6,y-6,2,2,trim);box(x+4,y-6,2,2,trim)}
+   else if(!away){box(x,y-11,1,9,dark);for(const j of [-9,-6])box(x+1,y+j,1,1,trim)}
+  }else{
+   box(x-6,y-11,13,9,ink);box(x-5,y-11,11,7,cloth);box(x+4,y-9,2,5,dark)
+   if(top===0&&!away)box(x-4,y-10,2,6,trim)
+   if(top===1){box(x-5,y-11,11,2,trim);box(x-5,y-7,11,1,trim);if(!away)box(x-1,y-9,3,3,'#d9483b')}
+   if(top===2){box(x-5,y-11,11,3,trim);for(const k of [-3,3])box(x+k,y-11,1,4,cloth);if(!away)box(x-1,y-7,3,2,dark)}
+   if(top===4){box(x-5,y-11,11,1,trim);for(const j of [-8,-6])for(let k=-4;k<6;k+=3)box(x+k,y+j,1,1,trim);box(x-5,y-4,11,1,dark)}
+  }
+  // One swinging hand on each side.
+  box(x-7,y-7+step*.5,2,3,skin);box(x+6,y-7-step*.5,2,3,skin)
+  if(top!==5){box(x-6,y-10,1,1,dyes[bagDye]);box(x-(dx>0?9:-5),y-6,5,5,ink);box(x-(dx>0?8:-6),y-5,3,3,dyes[bagDye]);if(!away)for(let j=0;j<5;j++)box(x-4+j*2,y-10+j,2,1,dyes[bagDye])}
+  box(x-7,y-20,15,11,ink);box(x-5,y-17,11,8,skin)
+  if(away)box(x-6,y-18,13,9,hair)
+  else{
+   for(const k of [-3,2])box(x+k+dx*2,y-14,2,blink?1:3,ink)
+   if(!blink)for(const k of [-3,2])box(x+k+dx*2,y-14,1,1,'#ffffff')
+   for(const k of [-5,4])box(x+k+dx,y-11,2,1,'#f08d7a90')
+  }
+  // Hair on top of the head.
+  if(cut===5){
+   for(const [a,b,r] of [[-6,-18,3],[-3,-21,3],[1,-22,3],[5,-20,3],[7,-16,2],[-7,-14,2]])oval(x+a,y+b,r,r,hair)
+   box(x-2,y-23,2,1,shine)
+  }else{
+   box(x-6,y-20,13,4,hair);box(x-5,y-22,10,3,hair);box(x-6,y-18,2,6,hair)
+   if(!away)box(x-2,y-18,4,3,hair)
+   box(x+5,y-19,2,6,hair);box(x-3,y-21,4,1,shine)
+  }
+  if(away)mane()
+  if(cut===3)for(const k of [-8,6]){box(x+k,y-14,3,8,hair);box(x+k,y-7,3,1,trim);box(x+k+1,y-13,1,5,shine)}
+  if(cut===4&&(hat===1||hat===5||hat===7||hat===9)){oval(x,y-25,4,4,ink);oval(x,y-25,3,3,hair);box(x-1,y-27,2,1,shine)}
+  headwear(x,y,hat,cap,capDark,trim,dx,away)
+  if(extra===1){box(x-6,y-11,13,3,gear);box(x-6,y-9,13,1,shade(gear,.75));const s=Math.round(sin(time*4));box(x+3,y-8,3,6+s,gear);box(x+3,y-3+s,3,1,trim)}
+  if(extra===2&&!away){for(const k of [-4,1]){box(x+k+dx*2,y-15,4,1,gear);box(x+k+dx*2,y-11,4,1,gear);box(x+k-1+dx*2,y-14,1,3,gear);box(x+k+4+dx*2,y-14,1,3,gear)}}
+  if(extra===3&&!away){box(x-4,y-11,3,4,gear);box(x+2,y-11,3,4,gear);box(x-1,y-10,3,2,shade(gear,.7))}
+  if(extra===4){const a=x+(dx<0?-10:8);box(a,y-8,2,6,'#3f8a5c');for(const [u,v,k] of [[-2,-11,0],[2,-11,1],[0,-14,2]]){oval(a+u,y+v,2,2,[gear,cream,shade(gear,1.25)][k]);box(a+u,y+v,1,1,'#ffd15a')}}
+  if(extra===5){const a=x+(dx<0?-10:9),s=Math.round(sin(time*3));oval(a+s,y-2,8,8,'#ffd98a22');box(a,y-9,1,4,ink);box(a-2+s,y-6,5,7,ink);box(a-1+s,y-5,3,5,gear);box(a+s,y-4,1,3,'#fff3b8')}
+  if(extra===6){const a=x+(dx>0?-8:8),j=Math.round(sin(time*5)>.8);oval(a,y-15-j,4,3,ink);oval(a,y-15-j,3,2,'#ffffff');box(a-2,y-15-j,4,1,gear);box(a+(dx<0?-4:3),y-17-j,2,1,'#f2a13b');box(a+(dx<0?-2:1),y-18-j,1,1,ink)}
+ }
+ function headwear(x,y,hat,cap,dark,trim,dx,away){
+  if(hat===0||hat===6){
+   if(hat===0){box(x-10,y-19,21,3,ink);box(x-9,y-19,19,2,cap);box(x-6,y-24,13,5,cap);box(x-4,y-25,9,1,trim);box(x-6,y-21,13,2,dark)}
+   else{box(x-8,y-25,17,5,ink);box(x-7,y-25,15,4,'#fbf6e6');box(x-6,y-21,13,3,cap);if(!away){box(x-6,y-18,13,1,ink);box(x-1,y-23,3,3,'#f0bd4a')}}
+  }
+  if(hat===2){oval(x,y-19,12,2,ink);oval(x,y-20,11,2,'#e9bf6b');box(x-6,y-25,13,5,'#f3d08a');box(x-6,y-22,13,2,cap);for(let j=-9;j<10;j+=4)box(x+j,y-19,2,1,'#c78f41')}
+  if(hat===3){oval(x+(dx>0?-2:2),y-22,9,3,ink);oval(x+(dx>0?-2:2),y-23,8,3,cap);box(x-6,y-20,13,1,dark);box(x+(dx>0?-2:2),y-27,1,2,dark)}
+  if(hat===4){box(x-7,y-24,15,6,ink);box(x-6,y-25,13,5,cap);box(x-6,y-20,13,2,trim);for(let j=-5;j<6;j+=3)box(x+j,y-24,1,3,dark);oval(x,y-27,3,2,trim)}
+  if(hat===5){for(let j=-6;j<=6;j+=3){oval(x+j,y-20-(abs(j)<5?1:0),2,2,['#5fa56a',cap,'#ffffff',cap,'#5fa56a'][(j+6)/3]);if(j%6)box(x+j,y-21,1,1,'#ffd15a')}}
+  if(hat===7)for(const k of [-1,1]){for(let j=0;j<5;j++)box(x+k*5-(4-j)/2,y-27+j,Math.max(1,j+1),1,j?cap:ink);if(!away)box(x+k*5-1,y-24,2,2,'#f7a7a9')}
+  if(hat===8){box(x-8,y-22,3,13,ink);box(x+6,y-22,3,13,ink);box(x-7,y-24,15,5,ink);box(x-6,y-24,13,4,cap);box(x-7,y-21,2,12,cap);box(x+6,y-21,2,12,cap);if(away)box(x-6,y-21,13,12,cap);box(x-6,y-24,13,1,trim)}
+  if(hat===9){const a=x+(dx<0?-4:4);box(a-4,y-25,9,8,ink);box(a-3,y-24,7,6,'#fffaf0');box(a-3,y-26,2,2,cap);box(a+2,y-26,2,2,cap);box(a-2,y-22,2,1,ink);box(a+1,y-22,2,1,ink);box(a,y-20,1,1,ink);box(a-3,y-20,1,1,cap);box(a+3,y-20,1,1,cap)}
+ }
+ // Borrow the shared brush for one small picture.
+ function portrait(canvas,wear,{x,y,step=0,time=0,dx=0,dy=1,scene=false}){
+  const g=canvas.getContext('2d'),old=c
+  try{
+   c=g;g.clearRect(0,0,canvas.width,canvas.height)
+   if(scene)room(canvas.width,canvas.height,time)
+   figure(x,y,wear,step,time,dx,dy)
+  }finally{c=old}
+ }
+ function room(w,h,time){
+  box(0,0,w,h,'#e9d2a4');for(let j=0;j<w;j+=8)box(j,0,1,h-16,'#dcc08c')
+  box(0,h-16,w,16,'#a9683f');for(let j=0;j<w;j+=12)box(j,h-16,1,16,'#8d5433');box(0,h-17,w,2,'#6d3f2c')
+  box(5,7,17,17,'#6d3f2c');box(6,8,15,15,'#8fd3e6');box(6,17,15,6,'#3d9db3');box(8+(time*2)%8,11,4,1,'#ffffff');box(13,8,1,15,'#6d3f2c')
+  box(w-20,5,14,h-21,'#6d3f2c');box(w-18,7,10,h-25,'#d3eef0');box(w-16,9,2,h-31,'#ffffff')
+  oval(w/2,h-8,19,5,'#b4472d');oval(w/2,h-8,16,4,'#d9764f')
+ }
+
+ const tabs=[['套裝'],['帽子',0,1,hats],['上衣',2,3,tops],['髮型',5,6,cuts],['配件',8,9,extras],['膚色',7,null,skinNames],['滾邊與郵袋']]
+ let tab=0
+ function commit(op,n){
+  const old=arch.wardrobe,next=apply(old,op,n)
+  if(!next)return false
+  arch.wardrobe=next
+  if(commitVoyage())return true
+  arch.wardrobe=old;refresh();return false
+ }
+ function open(){
+  document.querySelector('#wardrobe')?.close()
+  const dlg=document.createElement('dialog'),still=matchMedia('(prefers-reduced-motion:reduce)')
+  let draft=current(),turn=0,walking=false,raf=0,naming=false
+  dlg.id='wardrobe';dlg.setAttribute('aria-label','試衣間')
+  dlg.innerHTML='<div class="mirror"><canvas width="68" height="54" role="img" aria-label="試穿預覽"></canvas><div class="row"><button data-act="turn">轉身</button><button data-act="walk" aria-pressed="false">走走看</button><button data-act="mix">隨機搭配</button></div><output role="status"></output></div>'+
+   '<div class="rack"><header><strong>試衣間</strong><button data-act="close" aria-label="離開試衣間">✕</button></header><div class="tabs" role="toolbar" aria-label="分類"></div><div class="goods"></div><div class="row end"><button data-act="keep">存成套裝</button><button data-act="undo">還原</button><button class="main" data-act="wear">穿上</button></div></div>'
+  const big=dlg.querySelector('canvas'),note=dlg.querySelector('output'),goods=dlg.querySelector('.goods'),bar=dlg.querySelector('.tabs')
+  const say=t=>note.textContent=t
+  const worn=()=>String(draft)===String(current())
+  const summary=()=>say(hats[draft[0]]+' · '+tops[draft[2]]+' · '+cuts[draft[5]]+(draft[8]?' · '+extras[draft[8]]:'')+(worn()?'':'　尚未穿上'))
+  tabs.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{tab=i;fill()};bar.append(b)})
+  function choose(i,n){draft[i]=n;fill(true);summary()}
+  function tile(label,wear,on,fn){
+   const b=document.createElement('button'),pic=document.createElement('canvas'),name=document.createElement('span')
+   pic.width=36;pic.height=34;portrait(pic,wear,{x:18,y:31});name.textContent=label
+   b.className='tile';b.setAttribute('aria-pressed',on);b.append(pic,name);b.onclick=fn
+   return b
+  }
+  function swatches(label,i,colors,labels){
+   const box=document.createElement('div'),title=document.createElement('p'),line=document.createElement('div')
+   title.textContent=label+'　'+labels[draft[i]];line.className='dyes'
+   colors.forEach((col,n)=>{
+    const b=document.createElement('button')
+    b.style.setProperty('--dye',col);b.setAttribute('aria-label',label+' '+labels[n]);b.setAttribute('aria-pressed',draft[i]===n)
+    b.onclick=()=>choose(i,n);line.append(b)
+   })
+   box.append(title,line);return box
+  }
+  // Rebuilding keeps the scroll position and the focused choice.
+  function fill(same=false){
+   const top=goods.scrollTop,at=[...goods.querySelectorAll('button')].indexOf(document.activeElement)
+   goods.replaceChildren()
+   ;[...bar.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===tab))
+   const grid=document.createElement('div');grid.className='grid'
+   if(tab===0){
+    looks.forEach(([name,wear])=>grid.append(tile(name,wear,String(wear)===String(draft),()=>{draft=wear.slice();fill(true);summary()})))
+    goods.append(grid)
+    const title=document.createElement('p');title.textContent='我的套裝　'+arch.wardrobe.sets.length+' / '+slots
+    const mine=document.createElement('div');mine.className='grid'
+    arch.wardrobe.sets.forEach(([name,wear],i)=>{
+     const cell=document.createElement('div'),drop=document.createElement('button')
+     cell.className='own';drop.textContent='刪除';drop.setAttribute('aria-label','刪除套裝 '+name)
+     drop.onclick=()=>{
+      if(drop.dataset.sure){if(commit('drop',i)){fill(true);say('已刪除「'+name+'」。')}else say('無法儲存，套裝沒有變更。');return}
+      drop.dataset.sure='1';drop.textContent='確定刪除'
+     }
+     cell.append(tile(name,wear,String(wear)===String(draft),()=>{draft=wear.slice();fill(true);summary()}),drop);mine.append(cell)
+    })
+    if(!arch.wardrobe.sets.length)mine.textContent='搭配好之後按「存成套裝」，之後一鍵就能換上。'
+    if(!arch.wardrobe.sets.length)mine.className=''
+    goods.append(title,mine)
+   }else if(tab===6)goods.append(swatches('滾邊',4,dyes,dyeNames),swatches('郵袋',10,dyes,dyeNames))
+   else{
+    const [,part,dye,names]=tabs[tab]
+    names.forEach((name,n)=>{const wear=draft.slice();wear[part]=n;grid.append(tile(name,wear,draft[part]===n,()=>choose(part,n)))})
+    if(dye!==null)goods.append(swatches('染色',dye,tab===3?locks:dyes,tab===3?lockNames:dyeNames))
+    goods.append(grid)
+   }
+   if(same){goods.scrollTop=top;if(at>=0)goods.querySelectorAll('button')[at]?.focus({preventScroll:true})}
+   else goods.scrollTop=0
+  }
+  function keep(){
+   if(arch.wardrobe.sets.length>=slots)return say('套裝欄已滿，請先刪除一套。')
+   if(naming)return
+   naming=true
+   const line=document.createElement('form'),name=document.createElement('input'),ok=document.createElement('button')
+   line.className='row name';name.maxLength=8;name.value='套裝'+(arch.wardrobe.sets.length+1);name.setAttribute('aria-label','套裝名稱');ok.textContent='儲存'
+   line.onsubmit=e=>{
+    e.preventDefault()
+    if(!named(name.value.trim()))return say('名稱請用 1 到 8 個文字或數字。')
+    if(!commit('keep',[name.value.trim(),draft.slice()]))return say('無法儲存，請檢查儲存空間。')
+    naming=false;line.remove();tab=0;fill();chime([659,880]);say('已存成「'+name.value.trim()+'」。')
+   }
+   line.append(name,ok);dlg.querySelector('.mirror').append(line);name.focus();name.select()
+  }
+  const acts={
+   turn(){turn=(turn+1)%4},
+   walk(e){walking=!walking;e.setAttribute('aria-pressed',walking)},
+   mix(){draft=limits.map(n=>Math.floor(Math.random()*n));draft[7]=current()[7];fill(true);summary()},
+   undo(){draft=current();fill(true);say('回到目前的穿著。')},
+   wear(){
+    if(!commit('wear',draft.slice()))return say('無法儲存，穿著沒有變更。')
+    chime([523,784,988]);summary();say('換好了。'+note.textContent)
+   },
+   keep,close(){dlg.close()}
+  }
+  dlg.onclick=e=>{const b=e.target.closest('[data-act]');if(b)acts[b.dataset.act](b)}
+  dlg.onclose=()=>{cancelAnimationFrame(raf);dlg.remove();refresh()}
+  function paint(ms){
+   if(!dlg.open)return
+   raf=requestAnimationFrame(paint)
+   const time=still.matches||Controls.data.calm?0:ms/1000,[dx,dy]=[[0,1],[1,0],[0,-1],[-1,0]][turn]
+   portrait(big,draft,{x:34,y:47,step:walking&&time?Math.round(sin(time*12)):0,time,dx,dy,scene:true})
+  }
+  document.body.append(dlg);dlg.showModal();fill();summary();raf=requestAnimationFrame(paint)
+ }
+ return {start,valid,apply,current,tint,figure,portrait,open,looks,limits,slots,hats,tops,cuts,extras,dyes}
+})()
+if(typeof module!=='undefined')module.exports=Wardrobe
+
+</script><script>
+'use strict'
 const Arch=(()=>{
  // Raise this whenever a save gains something the previous release would refuse, so that release stops writing.
- const format=9
+ const format=10
  const extensions=typeof module==='undefined'?{fields:Fields,tales:Tales,reef:Reef,almanac:Almanac}:
   {fields:require('./fields.js'),tales:require('./tales.js'),reef:require('./reef.js'),almanac:require('./almanac.js')}
  const frontier=typeof module==='undefined'?{village:Village,journey:Journey,estate:Estate,kin:Kin,orchard:Orchard,story:Story,fair:Fair,galley:Galley}:
   {village:require('./village.js'),journey:require('./journey.js'),estate:require('./estate.js'),kin:require('./kin.js'),orchard:require('./orchard.js'),story:require('./story.js'),fair:require('./fair.js'),galley:require('./galley.js')}
  const letters=typeof module==='undefined'?Courier:require('./courier.js')
- // Records added since format 8. A file without one has simply not started it.
- const later=typeof module==='undefined'?{courier:letters,isles:Isles,happenings:Happenings}:
-  {courier:letters,isles:require('./isles.js'),happenings:require('./happenings.js')}
+ // Records added since format 8: courier, isles and happenings in 9, wardrobe in 10. A file without one has simply not started it.
+ const later=typeof module==='undefined'?{courier:letters,isles:Isles,happenings:Happenings,wardrobe:Wardrobe}:
+  {courier:letters,isles:require('./isles.js'),happenings:require('./happenings.js'),wardrobe:require('./wardrobe.js')}
  const islands='回聲港 霧笛礁 松脂島 珊瑚灣 風箏丘 沉鐘城 白鹽港 紅帆埠 琥珀林 月鯨海 極光臺 無名驛'.split(' ')
  // Name, discovery, promise A/B, permanent outcome A/B
  const people=[
@@ -4608,7 +4953,7 @@ const Arch=(()=>{
   try{
    if(typeof raw!=='string'||raw.length>262144||new TextEncoder().encode(raw).length>262144)return null
    const data=JSON.parse(raw)
-   if(![5,6,7,8,format].includes(data.version)){
+   if(![5,6,7,8,9,format].includes(data.version)){
     const base=tide.read(raw)
     if(!base)return null
     const arch=start(home)
@@ -5026,7 +5371,18 @@ const Home=(()=>{
     preview()
     const r=line()
     ;['服裝','頭髮','膚色','郵袋','船帆'].forEach((n,i)=>button(r,n,()=>{colors[i]=(colors[i]+1)%4;preview()}))
-    button(line(),'儲存外觀',()=>{if(save(()=>{h.name=name.value.trim();h.colors=colors;return true}))draw()})
+    button(line(),'儲存外觀',()=>{
+     const old=arch.wardrobe
+     if(old.wear){
+      // Only what changed here is carried over to the outfit from the fitting room.
+      const wear=old.wear.slice(),from=h.colors
+      ;[[3,[0,1,3,4]],[6,[0,1,2,3]],[7,[0,1,2,3]],[10,[1,4,0,12]]].forEach(([k,map],i)=>{if(colors[i]!==from[i])wear[k]=map[colors[i]]})
+      arch.wardrobe={...old,wear}
+     }
+     if(save(()=>{h.name=name.value.trim();h.colors=colors;return true}))draw()
+     else{arch.wardrobe=old;refresh()}
+    })
+    button(body,'進試衣間',Wardrobe.open)
     button(body,'取消',()=>draw())
    }
   }
@@ -5589,7 +5945,7 @@ function save(){
     const archive=saveKey+'.legacy'
     const first=localStorage.getItem(archive)
     if(first===null)localStorage.setItem(archive,previous)
-    else if(first!==previous)localStorage.setItem(saveKey+(from===8?'.before9':'.before8'),previous)
+    else if(first!==previous)localStorage.setItem(saveKey+'.before'+Math.max(8,from+1),previous)
    }
    localStorage.setItem(backupKey,previous)
   }
@@ -5677,7 +6033,7 @@ function slots(data=null){
    .map(raw=>({raw,data:decode(raw)})).filter(x=>x.data).sort((a,b)=>b.data.base.day-a.data.base.day)
   if(daily.length)choices.push(['每日備份',()=>panel('每日備份','選擇一天預覽，還原到其他空槽。',daily.map(({raw,data})=>['第 '+data.base.day+' 天',()=>previewImport(raw)]))])
   if(VoyageVault.enabled)choices.push(['查看網站備份',rescueBrowser])
-  for(const [suffix,name] of [['.previous','上一代'],['.legacy','首次升級前'],['.before8','v8 升級前'],['.before9','v9 升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
+  for(const [suffix,name] of [['.previous','上一代'],['.legacy','首次升級前'],['.before8','v8 升級前'],['.before9','v9 升級前'],['.before10','v10 升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
    const raw=localStorage.getItem(saveKey+suffix)
    if(raw!==null)choices.push(['下載'+name,()=>downloadVoyage(raw)])
   }
@@ -6095,13 +6451,15 @@ const Controls=(()=>{
  const actions={up:'往北',down:'往南',left:'往西',right:'往東',run:'奔跑',use:'互動',guide:'導覽',bag:'背包',photo:'拍照'}
  const defaults={up:'w',down:'s',left:'a',right:'d',run:'shift',use:'e',guide:'h',bag:'b',photo:'p'}
  const fixed=new Set(['g','j','l','m','v','escape','enter','tab',' ','arrowup','arrowdown','arrowleft','arrowright'])
- const start=()=>({keys:{...defaults},font:1,calm:false,quest:true,zoom:1,stars:[],lesson:false})
+ const start=()=>({keys:{...defaults},font:1,calm:false,quest:true,zoom:1,stars:[],lesson:false,music:2,sfx:2,ambient:2,mute:false,news:''})
  function clean(raw){
   const d=start()
   if(!raw||typeof raw!=='object')return d
   if([1,1.15,1.3].includes(raw.font))d.font=raw.font
   if(typeof raw.zoom==='number'&&raw.zoom>=.75&&raw.zoom<=2)d.zoom=raw.zoom
-  for(const k of ['calm','quest','lesson'])if(typeof raw[k]==='boolean')d[k]=raw[k]
+  for(const k of ['music','sfx','ambient'])if(Number.isInteger(raw[k])&&raw[k]>=0&&raw[k]<=4)d[k]=raw[k]
+  if(typeof raw.news==='string'&&raw.news.length<40)d.news=raw.news
+  for(const k of ['calm','quest','lesson','mute'])if(typeof raw[k]==='boolean')d[k]=raw[k]
   if(Array.isArray(raw.stars))d.stars=[...new Set(raw.stars.filter(x=>typeof x==='string'&&/^[bfo]\d{1,3}$/.test(x)))]
   const keys=raw.keys
   if(keys&&typeof keys==='object'){
@@ -6137,7 +6495,7 @@ const Controls=(()=>{
    ['字級　'+{1:'標準',1.15:'大',1.3:'特大'}[data.font],()=>{data.font={1:1.15,1.15:1.3,1.3:1}[data.font];store();apply();open()}],
    flip('calm','減少動態'),flip('quest','顯示追蹤任務'),
    ['更改按鍵',keyboard],['重看新手引導',()=>{data.lesson=false;store();Harbor.lesson(true)}],
-   ['左右手、音量與高對比',()=>Journey.settings?Journey.settings():Journey.open()]])
+   ['聲音',()=>Sound.open()],['左右手與高對比',()=>Journey.settings?Journey.settings():Journey.open()]])
  }
  function keyboard(){
   panel('更改按鍵','選一個動作，再按下想用的鍵。',[...Object.keys(actions).map(k=>[actions[k]+'　'+data.keys[k].toUpperCase(),()=>capture(k)]),
@@ -6160,6 +6518,191 @@ const Controls=(()=>{
  return {actions,defaults,start,clean,bind,which,store,apply,open,get data(){return data}}
 })()
 if(typeof module!=='undefined')module.exports=Controls
+
+</script><script>
+'use strict'
+// All sound is synthesised here. The four seasonal tunes and the festival tune are original to this game.
+const Sound=(()=>{
+ const levels=['關','小','中','大','最大']
+ const parts={music:'音樂',sfx:'音效',ambient:'環境聲'}
+ const major=[0,2,4,5,7,9,11]
+ // Semitones above middle C for a step of the major scale. Eight steps make an octave.
+ const pitch=n=>major[((n%7)+7)%7]+12*Math.floor(n/7)
+ // Eight bars of eight steps. Hex digits are scale steps and a dot rests. Chords name their scale root.
+ const tunes={
+  spring:{beat:.3,chords:[0,5,3,4,0,2,3,4],line:'4.2.4.7.9.8.7.5.5.7.5.3.4.6.8...9.7.4.7.6.4.2.4.5.3.5.8.6.8.7...'},
+  summer:{beat:.235,chords:[0,3,0,4,5,3,4,0],line:'7..4..2.5..3..5.4..7..9.8..6..4.7.7.9.7.5.5.7.5.6.4.6.8.7...4...'},
+  autumn:{beat:.345,chords:[5,3,0,4,5,3,4,5],line:'5...7.9.8...7.5.4...7...6...4...9...7.5.5...3.5.6.4.2.4.5.......'},
+  winter:{beat:.39,chords:[3,0,5,4,3,0,4,0],line:'7...5...9...7...9.7.5...8.....6.5...7...4...7.9.8...6...7.......'},
+  festival:{beat:.205,chords:[5,5,3,4,5,5,4,5],line:'5.7.9.9.8.7.5...5.7.8.7.6.4.6...5.7.9.c.b.9.7...6.8.b.8.9...9...'}
+ }
+ const tuneOf=(season,festival)=>festival?'festival':['spring','summer','autumn','winter'][season]
+ // Every note of one step: [semitone, length in steps, voice].
+ function notes(name,step){
+  const {chords,line}=tunes[name],k=step%line.length,bar=Math.floor(k/8),beat=k%8,root=chords[bar],out=[]
+  const n=parseInt(line[k],16)
+  if(Number.isFinite(n))out.push([pitch(n)+12,name==='winter'?5:3,'lead'])
+  if(beat===0)out.push([pitch(root)-24,7,'bass'])
+  if(beat===2||beat===6)out.push([pitch(root+2)-(root>3?12:0),2,'pluck'])
+  if(beat===4)out.push([pitch(root+4)-(root>1?12:0),2,'pluck'])
+  return out
+ }
+ const floors={grass:[850,.09,.5],garden:[850,.09,.5],road:[1700,.045,.6],stairs:[1700,.045,.6],ruin:[1500,.05,.6],bridge:[330,.08,1.5],sand:[620,.12,.6],trail:[700,.08,.6],snow:[2500,.1,.7]}
+ const floorOf=(kind,season)=>season===3&&!['bridge','ruin','stairs'].includes(kind)?'snow':Object.hasOwn(floors,kind)?kind:'grass'
+
+ let context=null,buses=null,hiss=null,step=0,next=0,tune='',birds=0,waves=0,timer=0
+ const on=part=>soundOn&&arch.journey.volume>0&&Controls.data[part]>0
+ const gain=part=>arch.journey.volume/2*Controls.data[part]/2
+ function ready(){
+  if(!window.AudioContext)return null
+  if(!context){
+   context=new AudioContext()
+   buses=Object.fromEntries(Object.keys(parts).map(k=>[k,context.createGain()]))
+   for(const bus of Object.values(buses))bus.connect(context.destination)
+   hiss=context.createBuffer(1,context.sampleRate,context.sampleRate)
+   const data=hiss.getChannelData(0)
+   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+  }
+  if(context.state==='suspended')context.resume().catch(()=>{})
+  for(const k of Object.keys(parts))buses[k].gain.setTargetAtTime(on(k)?gain(k):0,context.currentTime,.05)
+  return context
+ }
+ function tone(part,hz,at,length,level,type='sine'){
+  const o=context.createOscillator(),g=context.createGain()
+  o.type=type;o.frequency.value=hz
+  g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(level,at+.02);g.gain.exponentialRampToValueAtTime(.0001,at+length)
+  o.connect(g).connect(buses[part]);o.start(at);o.stop(at+length+.05)
+ }
+ function noise(part,hz,at,length,level,rise=.005,q=.8){
+  const source=context.createBufferSource(),filter=context.createBiquadFilter(),g=context.createGain()
+  source.buffer=hiss;source.loop=true;filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=q
+  g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(level,at+rise);g.gain.exponentialRampToValueAtTime(.0001,at+length)
+  source.connect(filter).connect(g).connect(buses[part]);source.start(at,Math.random()*.5);source.stop(at+length+.05)
+ }
+ function chime(list,part='sfx'){
+  if(!on(part)||!ready())return
+  list.forEach((hz,i)=>tone(part,hz,context.currentTime+i*.1,.65,.09))
+ }
+ function surf(){
+  if(!on('ambient')||!ready())return
+  noise('ambient',420,context.currentTime,3.4,.05,1.4,.4)
+ }
+ function foot(kind,season,run){
+  if(!on('sfx')||!ready())return
+  const [hz,length,level]=floors[floorOf(kind,season)],at=context.currentTime
+  noise('sfx',hz*(.9+Math.random()*.2),at,length,level*(run?.075:.055))
+  if(floorOf(kind,season)==='bridge')tone('sfx',118,at,.08,.035)
+ }
+ const playing=()=>on('music')&&!document.hidden&&(Harbor.active||!!document.querySelector('#ocean,#isle'))&&!(document.querySelector('#roam')&&arch.almanac.music)
+ // Notes are queued slightly ahead, so a busy frame never makes the tune stumble.
+ function tick(){
+  if(!context||context.state!=='running')return
+  const now=context.currentTime
+  if(playing()){
+   ready()
+   const night=s.end<0&&s.energy<=1,name=tuneOf(Letters.season(),s.end>=0)
+   if(name!==tune){tune=name;step=0;next=0}
+   if(next<now)next=now+.1
+   while(next<now+.7){
+    const beat=tunes[name].beat*(night?1.25:1)
+    for(const [n,length,voice] of notes(name,step)){
+     if(night&&voice==='pluck')continue
+     tone('music',261.63*2**((n-(night&&voice==='lead'?12:0))/12),next,beat*length+.15,{lead:.034,bass:.036,pluck:.013}[voice],voice==='lead'?(name==='winter'||night?'sine':'triangle'):voice==='bass'?'sine':'triangle')
+    }
+    // A rest of two bars between rounds keeps the tune from wearing out.
+    step++;next+=beat
+    if(step%64===0&&step%128===0&&name!=='festival')next+=beat*16
+   }
+  }else next=0
+  if(document.hidden||!Harbor.active||!on('ambient'))return
+  ready()
+  if(now>waves){waves=now+5+Math.random()*4;if(arch.almanac.surf&&Harbor.shore())surf();if(Letters.weather()==='陣雨')noise('ambient',1900,now,8,.022,1,.3)}
+  if(now>birds){
+   birds=now+4+Math.random()*7
+   const base=2100+Math.random()*900
+   if(s.energy<=1)for(let i=0;i<5;i++)tone('ambient',4100,now+i*.07,.04,.007)
+   else if(Letters.season()!==3&&Letters.weather()!=='陣雨')for(let i=0;i<3;i++)tone('ambient',base*(1+(i%2)*.18),now+i*.13,.09,.011)
+  }
+ }
+ // Browsers only allow sound after the first press.
+ function boot(){
+  const wake=()=>{if(!soundOn)return;ready();timer||=setInterval(tick,220)}
+  addEventListener('pointerdown',wake,true);addEventListener('keydown',wake,true)
+ }
+ function mute(){
+  soundOn=!soundOn;Controls.data.mute=!soundOn;Controls.store()
+  $('sound').textContent=soundOn?'♫ 開':'♫ 關'
+  ready();chime([523,659,784])
+ }
+ function open(msg=''){
+  panel('聲音',msg||'每一種聲音都能分開調整。音樂會隨季節、夜晚和祭典更換。',[
+   ['全部聲音　'+(soundOn?'開':'關'),()=>{mute();open()}],
+   ['總音量　'+levels[arch.journey.volume],()=>{
+    const old=arch.journey.volume
+    arch.journey.volume=(old+1)%4
+    if(!commitVoyage()){arch.journey.volume=old;refresh();return open('無法儲存音量。')}
+    ready();chime([523,659]);open()
+   }],
+   ...Object.keys(parts).map(k=>[parts[k]+'　'+levels[Controls.data[k]],()=>{
+    Controls.data[k]=(Controls.data[k]+1)%5;Controls.store();ready()
+    if(k==='ambient')surf();else if(k==='sfx')chime([523,659])
+    open()
+   }]),
+   ['操作設定',Controls.open]])
+ }
+ return {tunes,notes,tuneOf,floorOf,parts,chime,surf,foot,boot,mute,open,get state(){return context?.state??'off'},get tune(){return tune}}
+})()
+if(typeof module!=='undefined')module.exports=Sound
+
+</script><script>
+'use strict'
+// Tells returning players what changed, once per release, and takes them straight to it.
+const News=(()=>{
+ const release='2026-12-wardrobe'
+ const list=()=>[
+  ['wardrobe','試衣間','9 種帽子、8 款上衣、6 種髮型和 7 種配件，全都能換色。穿好還能存成套裝。','去試衣間',()=>Wardrobe.open()],
+  ['water','水面倒影與雪地','房子、樹和你都會映在水面。冬天屋頂積雪、河上有浮冰，走過會留下腳印。','去河邊看看',()=>Harbor.wander(122,133,'河面會映出兩岸，沿著河走走看。')],
+  ['sound','四季音樂','春夏秋冬、夜晚和祭典各有曲子，踩在木橋、沙灘和雪地的腳步聲也不同。','調整聲音',()=>Sound.open()],
+  ['isle','海上小島','群島之間有 24 座可登岸的小島，每座都有一段故事和一個選擇。','開船出海',()=>Journey.sail(Math.max(0,arch.story.port))]
+ ]
+ const seen=()=>Controls.data.news===release
+ function dismiss(){Controls.data.news=release;Controls.store();Harbor.update()}
+ // A first visit has nothing to compare with, so only players with an earlier save see the notice.
+ function boot(returning){if(!returning&&!seen()){Controls.data.news=release;Controls.store()}}
+ const pictures={
+  wardrobe(c2){Wardrobe.looks.slice(0,3).forEach(([,wear],i)=>stage(c2,()=>Wardrobe.figure(18+i*30,39,wear,0,0),!i))},
+  water(c2){stage(c2,()=>{
+   box(0,0,96,24,'#a5d487');box(0,24,96,20,'#37adbf');tree(20,22,8,2);cottage(62,23,['#8f3d2f','#d0593f','#f08a5c'])
+   c.save();c.globalAlpha=.4;c.setTransform(1,0,0,-1,0,48);c.drawImage(c2,0,0,96,24,0,0,96,24);c.restore()
+   for(let j=0;j<5;j++)box(8+j*18,29+j%3*4,8,1,'#d5fbf5')
+  },true)},
+  sound(c2){stage(c2,()=>{
+   box(0,0,96,44,'#1f5c60');for(let j=0;j<5;j++)box(8,10+j*6,80,1,'#f3dca680')
+   ;[[18,28],[36,22],[54,16],[72,22]].forEach(([a,b],i)=>{oval(a,b,4,3,'#ffd98a');box(a+3,b-13,1,13,'#ffd98a');if(i%2)box(a+4,b-13,4,2,'#ffd98a')})
+  },true)},
+  isle(c2){stage(c2,()=>{box(0,0,96,44,'#237ea0');for(let j=0;j<6;j++)box(6+j*16,8+j*13%34,9,1,'#a9f5ee');Isles.draw(box,oval,48,32,2,false)},true)}
+ }
+ function stage(canvas,paint,clear){
+  const old=c,before=seed
+  try{c=canvas.getContext('2d');if(clear){c.clearRect(0,0,96,44);box(0,0,96,44,'#e9d2a4');box(0,34,96,10,'#a9683f')}paint()}finally{c=old;seed=before}
+ }
+ function open(){
+  dismiss()
+  panel('這次更新','點一項就直接帶你過去。',[])
+  const grid=document.createElement('div')
+  grid.className='news'
+  for(const [id,title,text,label,go] of list()){
+   const card=document.createElement('section'),pic=document.createElement('canvas'),head=document.createElement('strong'),body=document.createElement('span'),b=document.createElement('button')
+   pic.width=96;pic.height=44;pic.setAttribute('aria-hidden','true');pictures[id](pic)
+   head.textContent=title;body.textContent=text;b.textContent=label;b.onclick=()=>{closePanel();go()}
+   card.append(pic,head,body,b);grid.append(card)
+  }
+  $('body').append(grid)
+  grid.querySelector('button').focus({preventScroll:true})
+ }
+ return {release,list,seen,dismiss,boot,open}
+})()
+if(typeof module!=='undefined')module.exports=News
 
 </script><script>
 'use strict'
@@ -6428,6 +6971,7 @@ const Harbor=(()=>{
     box(x+(j?4:12),y+j,1,8,'#daae77')
     box(x+2,y+j+1,10,1,'#ffe1a4')
    }
+   if(season===3&&n%3){oval(x+4+n%8,y+4+n%7,3+n%5,2,'#eef6f8');if(n%2)oval(x+3+n%10,y+12,4,2,'#ffffff')}
   }else if(kind==='cliff'){
    // A lit top edge above a shaded face reads as height when the tile below is lower ground.
    const face=below!=='cliff'
@@ -6464,6 +7008,18 @@ const Harbor=(()=>{
     box(x+7,y+6,3,2,season===3?cream:n%3?'#fff6b1':'#ff7775')
    }
   }
+ }
+ // Settled snow: a thick cap with a ragged lower edge, a dusted chimney and icicles under the eaves.
+ function snowcap(x,y,i){
+  y-=4
+  for(let j=0;j<13;j++){
+   const w=18+floor(j*.57)
+   if(i===1){box(x-w,y-47+j,w-10,1,'#fbfdff');box(x+11,y-47+j,w-10,1,'#fbfdff')}
+   else box(x-w,y-47+j,2*w+1,1,j<2?'#ffffff':'#f4fafd')
+  }
+  for(let z=-24;z<24;z+=4)if(i!==1||abs(z+2)>12){const n=1+abs(z*7+i*3)%4;box(x+z,y-34,4,n,'#f4fafd');box(x+z,y-34+n,4,1,'#c3dbe6')}
+  for(let z=-29;z<30;z+=6)box(x+z,y-21,1,2+abs(z*5+i)%4,'#e6f8ff')
+  box(x+11,y-52,12,3,'#ffffff')
  }
  function house(x,y,i,time){
   const roof=roofs[i%3]
@@ -6686,7 +7242,7 @@ const Harbor=(()=>{
  }
  const bits=n=>n.toString(2).replaceAll('0','').length
  const placeKey=()=>'echo.place.'+slot
- let view,ctx,root,status,menu,use,radar,hud,quest,hint,pad,stick,tools,map,raf=0,active=false,painted=''
+ let view,ctx,root,status,menu,use,radar,hud,quest,hint,fresh,pad,stick,tools,map,raf=0,active=false,painted=''
  let x=128,y=130,dx=0,dy=1,course=[],dest=null,after=null,near=-1,last=0,nextPaint=0,moved=false,saved=''
  let horizontal=0,vertical=0,padRun=false,hidden=false,gamepad={}
  let stops=[],residents=[],signs=[],chunks=new Map(),paintKey=''
@@ -6838,6 +7394,7 @@ const Harbor=(()=>{
   const step=Controls.data.lesson||s.day>1||s.festival>=0||s.end>=0?null:!moved?['用 WASD、方向鍵、左下搖桿或點地面走動。',null]:
    !s.crop?['跟著左上的任務走到田地，再按互動播種。',()=>goTo('site0',false)]:['回海風別院睡一晚，金麥就會成熟。',()=>goTo(0,false)]
   hint.hidden=!step
+  fresh.hidden=!!step||News.seen()
   if(!step)return
   hint.firstChild.textContent=step[0]
   hint.children[1].hidden=!step[1]
@@ -6862,7 +7419,7 @@ const Harbor=(()=>{
   panel('食物袋','麵包 ×'+s.bread+'\n'+(s.bread?'每位村民每天可以收一份。':'帶兩份金麥到風車磨坊就能烤麵包。'),[...hungry,['去風車磨坊',()=>goTo(16)],['雙園食堂的料理',()=>goTo(4)]])
  }
  const toolset=[['鋤頭','hoe',()=>goTo('site0')],['水壺','can',()=>goTo(7,false)&&(after=waterAll,course.length||(after=null,waterAll()))],
-  ['釣竿','rod',()=>goTo('site1')],['斧頭','axe',()=>goTo('site2')],['食物','food',food],['背包','bag',()=>Satchel.open()]]
+  ['釣竿','rod',()=>goTo('site1')],['斧頭','axe',()=>goTo('site2')],['食物','food',food],['背包','bag',()=>Satchel.open()],['衣櫥','coat',()=>Wardrobe.open()]]
  function photo(){
   hidden=!hidden
   root.classList.toggle('photo',hidden)
@@ -6894,6 +7451,7 @@ const Harbor=(()=>{
   rod:'.........kk./........kwkc/.......kwk.c/......kwk..c/.....kwk...c/....kwk....c/...kwk....rr/..kgk.....cc/.kwk......../kwk........./kk..........',
   axe:'....kkkk..../...ksmmmkk../..ksmmmmwlk./..ksmmmwwk../...kkmwwk.../....kwwk..../....kwk...../...kwk....../..kwk......./.kwk......../.kk.........',
   food:'............/............/...kkkkkk.../..kggllggk../.kgglggglgk./.kggggggggk./.kwggggggwk./.kwwwwwwwwk./..kkkkkkkk..',
+  coat:'............/..kkk..kkk../.kbbbkkbbbk./kbbbbwwbbbbk/kbkbbwwbbkbk/kkkbbwwbbkkk/..kbbwwbbk../..kbbwwbbk../..kbbwwbbk../..kkkkkkkk..',
   bag:'....kkkk..../...kw..wk.../..kkkkkkkk../.krrrrrrrrk./.krrrrrrrrk./.kkkkggkkkk./.krrrggrrrk./.krrrrrrrrk./.krrrrrrrrk./..kkkkkkkk..'
  }
  // Tool pictures are drawn from the same pixels as the world.
@@ -6908,7 +7466,7 @@ const Harbor=(()=>{
   root.id='harbor'
   root.innerHTML='<canvas aria-label="回聲港步行地圖"></canvas><div class="hud"><button class="card" title="收合或展開任務"><strong id="hudDay"></strong><span><i id="hudPower" role="img"></i><b id="hudCoins"></b><em aria-hidden="true"></em></span></button><div class="quest"></div></div>'+
    '<nav><output></output><button class="guide">導覽</button><button class="menu">選單</button></nav><section hidden aria-label="導覽"></section>'+
-   '<div class="hint" hidden><p></p><button>帶路</button><button>略過教學</button></div><div class="tools" role="toolbar" aria-label="工具列"></div>'+
+   '<div class="hint" hidden><p></p><button>帶路</button><button>略過教學</button></div><div class="fresh" hidden><p>回聲村更新了：試衣間、水面倒影和四季音樂。</p><button>看新功能</button><button aria-label="關閉更新通知">✕</button></div><div class="tools" role="toolbar" aria-label="工具列"></div>'+
    '<button class="run" aria-pressed="false">跑</button><button class="use">附近地點</button><button class="back">結束拍照</button>'
   $('status').before(root)
   view=root.querySelector('canvas');ctx=view.getContext('2d')
@@ -6918,6 +7476,7 @@ const Harbor=(()=>{
   root.querySelector('.menu').onclick=()=>$('menu').click()
   root.querySelector('.back').onclick=photo
   hint.lastChild.onclick=()=>lesson(false)
+  fresh=root.querySelector('.fresh');fresh.children[1].onclick=()=>News.open();fresh.children[2].onclick=()=>News.dismiss()
   const run=root.querySelector('.run')
   run.onclick=()=>{padRun=!padRun;run.setAttribute('aria-pressed',padRun)}
   root.querySelector('.card').onclick=()=>{Controls.data.quest=!Controls.data.quest;Controls.store();refreshHud()}
@@ -7092,7 +7651,7 @@ const Harbor=(()=>{
   }
   return true
  }
- let wasMoving=false,area=''
+ let wasMoving=false,area='',mirror=null,prints=[],stride=0
  function render(ms){
   if(!active)return
   raf=requestAnimationFrame(render)
@@ -7110,6 +7669,15 @@ const Harbor=(()=>{
   if(!idle)follow(ms)
   const moving=!idle&&!hidden&&move(Math.min(.05,(ms-last)/1000))
   last=ms
+  if(moving){
+   const u=Math.round(x),v=Math.round(y),quick=held.has('run')||held.has('padrun')||padRun
+   const under=pier(u,v)||crossing(u)&&Math.abs(y-135)<3?'bridge':kind(u,v),trace=prints.at(-1)
+   if(ms>stride){stride=ms+(quick?210:320);Sound.foot(under,Letters.season(),quick)}
+   if(['sand','snow'].includes(Sound.floorOf(under,Letters.season()))&&(!trace||Math.hypot(trace[0]-x,trace[1]-y)>.7)){
+    prints.push([x,y,ms,trace?.[3]===1?-1:1,dx,dy])
+    if(prints.length>60)prints.shift()
+   }
+  }
   if(wasMoving&&!moving)remember()
   wasMoving=moving
   // Hidden places appear on the map only when someone walks close to them.
@@ -7133,6 +7701,8 @@ const Harbor=(()=>{
    for(let a=Math.max(0,floor(ox/256));a<=Math.min(15,floor((ox+w)/256));a++){
     for(let b=Math.max(0,floor(oy/256));b<=Math.min(15,floor((oy+h)/256));b++)ctx.drawImage(chunk(a,b,season),a*256-ox,b*256-oy)
    }
+   if(!arch.almanac.low&&s.end<0&&s.energy>1)skyglass(ox,oy,w,h,time,false)
+   footprints(ox,oy,ms,season)
    for(const [u,v] of course){
     if(Math.abs(u-x)<w/32&&Math.abs(v-y)<h/32)oval(u*tile-ox,v*tile-oy,2,2,cream)
    }
@@ -7146,14 +7716,18 @@ const Harbor=(()=>{
     if(!woods[u+size*v])continue
     sprites.push([v,()=>{
      seed=1+u*43+v*79
-     ctx.globalAlpha=Math.abs(x-u)<1.5&&v>=y&&v-y<3?.35:1
-     tree(u*tile-ox,v*tile-oy,11,season===0&&u%3===0?2:season===2)
-     ctx.globalAlpha=1
+     c.globalAlpha=Math.abs(x-u)<1.5&&v>=y&&v-y<3?.35:1
+     tree(u*tile-ox,v*tile-oy,11,season===3||kind(u,v)==='snow'?3:season===0&&u%3===0?2:season===2)
+     c.globalAlpha=1
     }])
+   }
+   for(let v=Math.max(1,floor(oy/tile));v<=Math.min(size-1,floor((oy+h)/tile)+1);v++)for(let u=Math.max(0,floor(ox/tile));u<=Math.min(size-1,floor((ox+w)/tile));u++){
+    const n=(u*71+v*119+u*v)%397
+    if(n%4===0&&kind(u,v)==='river'&&kind(u,v-1)==='grass'&&wet(u,v))sprites.push([v-.6,()=>reeds(u*tile-ox,v*tile-oy+1,n,time,season)])
    }
    for(const [i,[,a,b]] of places.entries()){
     const px=a*tile-ox,py=b*tile-oy
-    if(shown(px,py,60))sprites.push([b-.4,()=>i===16?mill(px,py,time):house(px,py,i,time)])
+    if(shown(px,py,60))sprites.push([b-.4,()=>{if(i===16)return mill(px,py,time);house(px,py,i,time);if(season===3||kind(a,b)==='snow')snowcap(px,py,i)}])
    }
    const at=(a,b,fn,r)=>{const px=a*tile-ox,py=b*tile-oy;if(shown(px,py,r))sprites.push([b,()=>fn(px,py)])}
    at(147,127.6,logs)
@@ -7167,7 +7741,16 @@ const Harbor=(()=>{
    const dark=s.end>=0||s.energy<=1
    Wildlife.draw(sprites,{ox,oy,w,h},kind,(a,b)=>walk(a,b)&&!['road','bridge','stairs'].includes(kind(a,b)),season,dark,time)
    sprites.push([y+.01,()=>person(w/2,h*.58,3,moving?Math.round(sin(ms/1000*19)):0,time,dx,dy)])
-   sprites.sort((a,b)=>a[0]-b[0]).forEach(([,paint])=>paint())
+   sprites.sort((a,b)=>a[0]-b[0])
+   if(arch.almanac.low)for(const [,paint] of sprites)paint()
+   else{
+    // Everything that stands goes on one clear sheet, which serves both the reflection and the scene.
+    mirror??=document.createElement('canvas')
+    if(mirror.width!==w||mirror.height!==h){mirror.width=w;mirror.height=h}
+    c=mirror.getContext('2d');c.clearRect(0,0,w,h);c.globalAlpha=1
+    for(const [,paint] of sprites)paint()
+    c=ctx;reflect(ox,oy,w,h,time);ctx.drawImage(mirror,0,0)
+   }
    // Closest names win. A crowded name moves up a line, and hides when there is no room.
    const scale=innerHeight/h,letter=parseFloat(getComputedStyle(root).fontSize),taken=[]
    const order=stops.map((r,i)=>[Math.hypot(spotOf(r).x-x,spotOf(r).y-y)+(i<places.length?0:-1),i]).sort((a,b)=>a[0]-b[0])
@@ -7189,6 +7772,7 @@ const Harbor=(()=>{
    if(s.end>=0||s.festival>=0)lanterns(ox,oy,w,h,time)
    box(0,0,w,h,Almanac.light(s)[1])
    if(s.end>=0||s.energy<=1)box(0,0,w,h,s.energy&&s.end<0?'#2a1c4a33':'#0d1a4a5c')
+   if(!arch.almanac.low&&(s.end>=0||s.energy<=1)){skyglass(ox,oy,w,h,time,true);glints(ox,oy,w,h,time)}
    if(s.end>=0||s.energy<=2){
     const lamps=[]
     for(const side of [-1,1])for(const v of [-18,35])lamps.push([128*tile-ox+side*40,130*tile-oy+v-22,54])
@@ -7247,7 +7831,105 @@ const Harbor=(()=>{
   box(x-1,y-38,3,31,wood)
   for(let j=0;j<22;j++){box(x+3,y-35+j,1+Math.floor(j*.7),1,cream);box(x-3-Math.floor(j*.5),y-33+j,1+Math.floor(j*.5),1,'#f6b369')}
  }
+ const wet=(u,v)=>['river','sea'].includes(kind(u,v))&&!(built[0]&&footbridge(u,v))&&!(built[1]&&pier(u,v))&&!extra.has(u+size*v)
+ // Water south of a bank shows whatever stands near it, upside down, fading and rippling with depth.
+ function reflect(ox,oy,w,h,time){
+  const from=Math.max(0,floor(ox/tile)),to=Math.min(size-1,floor((ox+w)/tile))
+  ctx.imageSmoothingEnabled=false
+  for(let v=Math.max(1,floor(oy/tile));v<=Math.min(size-1,floor((oy+h)/tile));v++){
+   let run=null
+   for(let u=from;u<=to+1;u++){
+    let depth=0
+    if(u<=to&&wet(u,v)&&!wet(u,v-1)){depth=1;while(depth<3&&wet(u,v+depth))depth++}
+    if(run&&run[1]!==depth){
+     const [first,deep]=run,a=first*tile-ox,b=v*tile-oy,long=(u-first)*tile,tall=deep*tile
+     for(let j=0;j<tall;j+=2){
+      // The bank itself is skipped and heights are pressed together, so more of each roof and crown fits.
+      const row=b-4-j*1.5
+      if(row<0)break
+      ctx.globalAlpha=.7*(1-j/tall*.8)
+      ctx.drawImage(mirror,a+Math.round(sin(time*2.4+(b+j+oy)*.35)*(.4+j*.05)),row,long,3,a,b+j,long,2)
+     }
+     run=null
+    }
+    if(depth&&!run)run=[u,depth]
+   }
+  }
+  // A house a few steps from the bank still shows its whole front, as it would from this height.
+  for(const [i,[,a,b]] of places.entries()){
+   const px=a*tile-ox,py=b*tile-oy
+   if(i===16||px<-40||px>w+40||py<0||py>h+120)continue
+   for(let u=a-3;u<=a+2;u++){
+    let v=b+3
+    while(v<b+8&&!wet(u,v))v++
+    if(v===b+8||wet(u,v-1))continue
+    for(let j=0;j<48&&wet(u,v+floor(j/tile));j+=2){
+     const row=py-2-j*1.15
+     if(row<0)break
+     ctx.globalAlpha=.82*(1-j/75)
+     const at=v*tile-oy+j
+     ctx.drawImage(mirror,u*tile-ox+Math.round(sin(time*2.4+(at+oy)*.35)*(.4+j*.05)),row,tile,2.3,u*tile-ox,at,tile,2)
+    }
+   }
+  }
+  ctx.globalAlpha=1
+ }
+ function reeds(a,b,n,time,season){
+  for(let j=0;j<4;j++){
+   const u=a+2+j*4-(n+j)%2,tall=9+(n+j*5)%6,sway=Math.round(sin(time*1.6+n+j)*1.2)
+   box(u,b-tall,1,tall,season===3?'#9aa58c':'#4f8a4a');box(u+sway,b-tall-4,2,5,season===3?'#e9f2f4':'#8a5a3a')
+  }
+ }
+ function glints(ox,oy,w,h,time){
+  const spots=[]
+  for(const [i,[,a,b]] of places.entries())if(i!==16)for(const k of [-15,14])spots.push([a*tile+k,b])
+  for(const k of [-40,40])spots.push([128*tile+k,132])
+  for(const [px,b] of spots){
+   const a=px-ox,u=floor(px/tile)
+   if(a<-20||a>w+20)continue
+   let v=b+1
+   while(v<b+8&&!wet(u,v))v++
+   if(v===b+8||wet(u,v-1))continue
+   for(let j=2;j<46&&wet(u,v+floor(j/tile));j+=3){
+    const wide=3+floor(sin(time*3+j)*1.5+1.5)
+    box(a-wide/2+sin(time*2.4+j*.5)*1.5,v*tile-oy+j,wide,2,'#ffd27a'+['c8','a0','78','50'][floor(j/12)])
+   }
+  }
+ }
+ // Clouds drift across rivers by day and stars twinkle in them by night.
+ function skyglass(ox,oy,w,h,time,dark){
+  const drift=time*7
+  for(let v=Math.max(0,floor(oy/tile));v<=Math.min(size-1,floor((oy+h)/tile));v++)for(let u=Math.max(0,floor(ox/tile));u<=Math.min(size-1,floor((ox+w)/tile));u++){
+   if(kind(u,v)!=='river'||!wet(u,v))continue
+   if(dark){
+    const n=(u*71+v*119+u*v)%397
+    if(n%3===0&&sin(time*2+n)>-.4){const a=u*tile-ox+n%14,b=v*tile-oy+n%11+2;box(a,b,2,1,'#fff7cf');if(n%2)box(a-1,b,4,1,'#fff7cf55')}
+    continue
+   }
+   for(let j=0;j<16;j+=4)for(let i=0;i<16;i+=8){
+    const a=u*tile+i-drift,b=v*tile+j
+    if(sin(a*.019+sin(b*.045)*1.4)+sin(a*.043+b*.08)>.95)box(u*tile+i-ox,b-oy,8,4,'#ffffff2e')
+   }
+  }
+ }
+ function footprints(ox,oy,ms,season){
+  prints=prints.filter(r=>ms-r[2]<14000)
+  for(const [u,v,at,side,a,b] of prints){
+   ctx.globalAlpha=.8*(1-(ms-at)/14000)
+   const px=u*tile-ox+(b?side*3:0),py=v*tile-oy-1+(a&&!b?side*2:0)
+   box(px-1,py,3,3,season===3?'#5d839c':'#a87546')
+  }
+  ctx.globalAlpha=1
+ }
+ // True when the sea is close enough to hear.
+ const shore=()=>[[0,0],[12,0],[-12,0],[0,12],[0,-12],[8,8],[-8,8]].some(([a,b])=>kind(Math.round(x+a),Math.round(y+b))==='sea')
+ function wander(u,v,text){
+  if(!active)show()
+  const [a,b]=safe(u,v)
+  navigate(a,b);toast(text)
+ }
  function waterway(ox,oy,w,h,time){
+  const season=Letters.season()
   for(let u=Math.max(104,floor(ox/tile));u<=Math.min(200,(ox+w)/tile);u++){
    const a=u*tile-ox,row=135+Math.round(Math.sin((u-128)/7)),b=row*tile-oy
    if(b<-30||b>h+30||kind(u,row)==='grass'||!canal(u,row))continue
@@ -7263,7 +7945,8 @@ const Harbor=(()=>{
      box(a,b+offset,16,3,'#196e86');box(a,b+offset,14,1,'#acede0')
     }
     box(a+3+sin(time*2+u)*3,b+8+sin(time+u)*6,8,1,cream)
-    if(u%4===0){oval(a+7,b+4,5,3,'#3f9366');oval(a+6,b+2,2,2,'#ffb1ae')}
+    if(season===3){if(u%3===0){oval(a+7,b+5,7,3,'#8fc9d8');oval(a+7,b+4,7,3,'#f2fbff');box(a+3,b+3,5,1,'#cfeaf3')}}
+    else if(u%4===0){oval(a+7,b+4,5,3,'#3f9366');oval(a+6,b+2,2,2,'#ffb1ae')}
    }
   }
  }
@@ -7323,7 +8006,7 @@ const Harbor=(()=>{
  function update(){if(active){root.classList.toggle('left',arch.journey.flip);refreshHud()}}
  // Step ashore at the end of the south pier.
  function dock(){halt();[x,y]=safe(128,213);remember();if(active)refreshHud()}
- return {dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
+ return {shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
   get active(){return active},get spot(){return [x,y]}}
 })()
 if(typeof module!=='undefined')module.exports=Harbor
@@ -7339,18 +8022,9 @@ function statusMessage(text){
  $('status').hidden=!text
 }
 loadVoyage()
-let soundOn=true,audio
+let soundOn=!Controls.data.mute
 function chime(notes=[523,659,784]){
- if(!soundOn||!arch.journey.volume||!window.AudioContext)return
- audio??=new AudioContext()
- audio.resume()
- notes.forEach((hz,i)=>{
-  const o=audio.createOscillator(),g=audio.createGain(),at=audio.currentTime+i*.1
-  o.frequency.value=hz;o.type='sine'
-  g.gain.setValueAtTime(.001,at);g.gain.exponentialRampToValueAtTime(.045*arch.journey.volume,at+.02)
-  g.gain.exponentialRampToValueAtTime(.001,at+.65)
-  o.connect(g).connect(audio.destination);o.start(at);o.stop(at+.7)
- })
+ Sound.chime(notes)
 }
 const names=['小禾','阿湊','桑婆婆'],things=['金麥','銀魚','松木']
 const requests=[
@@ -7663,8 +8337,9 @@ $('life').onclick=Almanac.open
 $('trail').onclick=()=>Almanac.walk(0)
 $('book').onclick=$('goal').onclick=journal
 $('sail').onclick=voyage
-$('menu').onclick=()=>panel('回聲村 ・ 群島來信 8.0 開發版',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],['群島來信',Letters.hub],['群島航記',()=>Journey.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],...webLinks,['重新遊玩',restart]])
-$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'♫ 開':'♫ 關';chime()}
+$('menu').onclick=()=>panel('回聲村 ・ 群島來信 8.0 開發版',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],['群島來信',Letters.hub],['群島航記',()=>Journey.open()],['試衣間',Wardrobe.open],['聲音',()=>Sound.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],['這次更新',News.open],...webLinks,['重新遊玩',restart]])
+$('sound').textContent=soundOn?'♫ 開':'♫ 關'
+$('sound').onclick=Sound.mute
 c.canvas.onpointerdown=e=>{
  const r=c.canvas.getBoundingClientRect(),pos=[(e.clientX-r.left)*480/r.width,(e.clientY-r.top)*270/r.height]
  if(pos[0]>=28&&pos[0]<=56&&pos[1]>=103&&pos[1]<=128)return Letters.hub()
@@ -7743,7 +8418,9 @@ function frame(ms){
  requestAnimationFrame(frame)
 }
 Controls.apply()
+News.boot(rev>0||s.day>1)
 settle()
+Sound.boot()
 Harbor.boot()
 refresh()
 if(s.end>=0)festival()

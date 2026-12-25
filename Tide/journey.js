@@ -80,12 +80,25 @@ const Journey=(()=>{
  }
  function tailor(msg=''){
   const d=arch.journey
+  // The older coat and hat buttons also recolour an outfit from the fitting room.
+  const recolour=(label,key,value)=>[label,()=>{
+   const old=arch.wardrobe
+   if(old.wear){
+    const wear=old.wear.slice()
+    if(key==='coat')wear[3]=value;else{wear[0]=0;wear[1]=[4,2,1,13][value]}
+    arch.wardrobe={...old,wear}
+   }
+   const ok=transact('style',{[key]:value})
+   if(!ok){arch.wardrobe=old;refresh()}
+   tailor(ok?'':'無法保存設定')
+  }]
   const change=(label,key,value)=>[label,()=>tailor(transact('style',{[key]:value})?'':'無法保存設定')]
   panel('旅人衣櫥',msg||'名字可用 1–12 個文字或數字。生日介於第 1 至 112 天。',[
+   ['進試衣間',Wardrobe.open],
    ['保存身分',()=>tailor(transact('style',{name:name.value.trim(),birthday:Number(bday.value)})?'已保存':'請核對姓名、生日與儲存空間')],
-   change('外套 '+(d.coat+1)+'/8','coat',(d.coat+1)%8),change('帽飾 '+(d.hat+1)+'/4','hat',(d.hat+1)%4),
+   recolour('外套 '+(d.coat+1)+'/8','coat',(d.coat+1)%8),recolour('帽飾 '+(d.hat+1)+'/4','hat',(d.hat+1)%4),
    change('鏡頭 '+d.zoom+'×','zoom',d.zoom===1.5?1:d.zoom+.25),
-   change('音量 '+d.volume+'/3','volume',(d.volume+1)%4),
+   ['聲音',Sound.open],
    change('左右手互換','flip',!d.flip),change('高對比 '+(d.contrast?'開':'關'),'contrast',!d.contrast),['返回航記',open]])
   const name=document.createElement('input'),bday=document.createElement('input')
   name.value=d.name;name.maxLength=12;name.setAttribute('aria-label','旅人姓名')
@@ -434,7 +447,7 @@ const Journey=(()=>{
     oval(a,b+6,22,6,'#103455');oval(a,b+3,20,5,'#a95638')
     box(a-19,b-1,39,3,'#ffcf7a');box(a-1,b-30,2,29,'#6b4037')
     for(let j=0;j<21;j++)box(a+1,b-26+j,j*.82+1,1,j%7?'#fff4ca':'#ffc778')
-    box(a+1,b-31,11,5,'#fa6042');box(a-10,b-6,6,7,paint[d.coat])
+    box(a+1,b-31,11,5,'#fa6042');box(a-10,b-6,6,7,Wardrobe.tint())
    }else{
     for(let j=0;j<28;j++){
      const a=sites[at][0]+ox+((j*73)%360)-180,b=sites[at][1]+oy+(j*131)%300-105
@@ -449,7 +462,7 @@ const Journey=(()=>{
      oval(a+ox,b+oy,18,16,'#fff79d4d');box(a+ox-9,b+oy-6,19,13,'#ffa53e')
      box(a+ox-9,b+oy-1,19,3,'#964433');box(a+ox-2,b+oy-3,5,6,'#fff3a6')
     }
-    oval(w/2,h/2,8,6,paint[d.coat]);oval(w/2+6,h/2-3,5,5,'#ffe6ab')
+    oval(w/2,h/2,8,6,Wardrobe.tint());oval(w/2+6,h/2-3,5,5,'#ffe6ab')
     box(w/2+6,h/2-6,6,4,'#2aaabc')
     for(let j=0;j<6;j++)oval(w/2+10+Math.sin(j+t)*3,h/2-8-(t*10+j*5)%30,1,1,'#b4f9ff')
    }

@@ -1,0 +1,259 @@
+'use strict'
+// The traveller's clothes. The save holds one worn outfit and up to six named sets, nothing else.
+const Wardrobe=(()=>{
+ const split=t=>t.split(' ')
+ const hats=split('郵差帽 不戴帽 草帽 貝雷帽 毛線帽 花環 船長帽 貓耳 兜帽 狐狸面具')
+ const tops=split('郵差外套 水手服 吊帶褲 連身裙 針織毛衣 斗篷 羽織 雨衣')
+ const cuts=split('短髮 長髮 馬尾 雙辮 丸子頭 捲髮')
+ const extras=split('無配件 圍巾 眼鏡 領結 花束 手提燈 海鷗 貓尾巴')
+ // The first eight are the coat colours of the earlier wardrobe, in the same order.
+ const dyes=split('#1c887f #c54242 #2c559c #4c3b5a #e19f2d #ca6382 #75a44a #885340 #f4ead0 #3d404d #8fd0e8 #f2a48b #b9a3e3 #2f5d4a #cfd3dc #7a2036')
+ const dyeNames=split('潮綠 朱紅 海藍 夜紫 琥珀 玫瑰 嫩葉 胡桃 米白 墨灰 冰藍 蜜桃 藤紫 松針 銀霧 酒紅')
+ const locks=split('#543341 #c27338 #22223a #eee2bd #8a4b2c #e6b655 #b94a48 #5b7fa6 #7fa27a #d58bb0')
+ const lockNames=split('栗棕 橘棕 墨黑 亞麻 紅棕 金黃 莓紅 霧藍 苔綠 櫻粉')
+ const skins=split('#ffcc93 #e19967 #965d45 #693d37 #ffe0c2 #c98a5e')
+ const skinNames=split('暖杏 蜜糖 可可 深栗 瓷白 麥色')
+ // Order of one outfit: hat, hat dye, top, top dye, trim dye, hair, hair dye, skin, extra, extra dye, bag dye.
+ const limits=[hats.length,16,tops.length,16,16,cuts.length,locks.length,skins.length,extras.length,16,16]
+ const slots=6
+ const whole=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<max
+ const fits=w=>Array.isArray(w)&&w.length===limits.length&&w.every((n,i)=>whole(n,limits[i]))
+ const named=t=>typeof t==='string'&&/^[\p{L}\p{N}·]{1,8}$/u.test(t)
+ const start=()=>({wear:null,sets:[]})
+ const valid=d=>!!d&&typeof d==='object'&&Object.keys(d).length===2&&(d.wear===null||fits(d.wear))&&
+  Array.isArray(d.sets)&&d.sets.length<=slots&&d.sets.every(r=>Array.isArray(r)&&r.length===2&&named(r[0])&&fits(r[1]))
+ function apply(data,op,n){
+  if(!valid(data))return null
+  const d=structuredClone(data)
+  if(op==='wear')d.wear=n
+  else if(op==='keep')d.sets.push(n)
+  else if(op==='drop'){
+   if(!whole(n,d.sets.length))return null
+   d.sets.splice(n,1)
+  }else return null
+  return valid(d)?structuredClone(d):null
+ }
+ // Ready-made looks, each complete with colours.
+ const looks=[
+  ['春日花農',[5,5,2,2,8,3,1,0,4,5,7]],['漁港水手',[6,2,1,2,8,0,2,1,6,8,1]],['雨天郵差',[8,4,7,4,3,0,0,0,5,4,7]],
+  ['雪地旅人',[4,1,4,10,8,1,5,4,1,1,2]],['祭典之夜',[9,8,6,3,4,4,2,0,5,1,1]],['秋收麥田',[2,4,0,7,4,2,4,5,1,4,13]],
+  ['讀書午後',[3,15,4,13,8,5,1,0,2,9,7]],['貓咪日和',[7,9,3,5,8,1,9,4,7,9,3]]
+ ]
+ // What the traveller already looks like, taken from the older coat, dye and hair settings.
+ function current(){
+  if(arch.wardrobe.wear)return arch.wardrobe.wear.slice()
+  const [coat,hair,skin,bag]=arch.home.colors,old=arch.journey
+  const top=old.coat||(arch.reef.dress>=0?[1,4,6,0,10,12,5,8,14,3][arch.reef.dress%10]:[0,1,3,4][coat])
+  return [0,[4,2,1,13][old.hat],0,top,8,0,hair,skin,0,1,[1,4,0,12][bag]]
+ }
+ const tint=()=>dyes[current()[3]]
+ const shade=(hex,k)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*k))).toString(16).padStart(2,'0')).join('')
+
+ // Feet at x,y. The proportions follow the other villagers, so the traveller still belongs among them.
+ function figure(x,y,w,step=0,time=0,dx=0,dy=1){
+  const [hat,hatDye,top,topDye,trimDye,cut,hairDye,skinTone,extra,extraDye,bagDye]=w
+  const cloth=dyes[topDye],dark=shade(cloth,.74),trim=dyes[trimDye],hair=locks[hairDye],shine=shade(hair,1.28)
+  const skin=skins[skinTone],cap=dyes[hatDye],capDark=shade(cap,.72),gear=dyes[extraDye],away=dy<0
+  const blink=(time+2.7)%4<.14
+  shadow(x,y,8)
+  const boots=top===7?'#d9b23c':ink
+  if(extra===7){
+   const s=Math.round(sin(time*3)*2)
+   box(x+(dx>0?-10:6),y-7,5,3,ink);box(x+(dx>0?-9:6),y-6,3,1,gear)
+   box(x+(dx>0?-12:10)+s*.5,y-13,3,8,ink);box(x+(dx>0?-11:11)+s*.5,y-12,1,6,gear)
+  }
+  for(const k of [-1,1]){
+   if(top===2)box(x+k*3-1,y-5,3,3+step*k,dark)
+   box(x+k*3-1,y-(top===2?3:5),3,(top===2?3:5)+step*k,top===2?wood:boots)
+  }
+  y-=abs(step)+Number(!step&&sin(time*2+3)>.75)
+  // Long hair falls behind the shoulders, or over them when the back is turned.
+  const mane=()=>{
+   if(cut===1){box(x-7,y-16,15,12,ink);box(x-6,y-16,13,11,hair);box(x-4,y-15,1,9,shine)}
+   if(cut===2){const a=dx>0?-11:7;box(x+a,y-17,5,11,ink);box(x+a+1,y-16,3,9,hair);box(x+a+1,y-16,3,1,trim)}
+  }
+  if(!away)mane()
+  if(top===5){box(x-8,y-11,17,10,ink);box(x-7,y-11,15,9,cloth);box(x-7,y-3,15,1,trim);box(x+(dx<0?-5:4),y-9,1,6,dark)}
+  else if(top===3){
+   box(x-6,y-11,13,7,ink);box(x-8,y-6,17,6,ink)
+   box(x-5,y-11,11,6,cloth);box(x-7,y-5,15,4,cloth);box(x-7,y-2,15,1,trim);for(const k of [-4,0,4])box(x+k,y-5,1,3,dark)
+  }else if(top===6||top===7){
+   box(x-7,y-11,15,11,ink);box(x-6,y-11,13,9,cloth);box(x+4,y-9,3,7,dark)
+   if(top===6){if(!away){box(x-1,y-11,1,9,trim);box(x+1,y-11,1,9,trim)}box(x-6,y-6,2,2,trim);box(x+4,y-6,2,2,trim)}
+   else if(!away){box(x,y-11,1,9,dark);for(const j of [-9,-6])box(x+1,y+j,1,1,trim)}
+  }else{
+   box(x-6,y-11,13,9,ink);box(x-5,y-11,11,7,cloth);box(x+4,y-9,2,5,dark)
+   if(top===0&&!away)box(x-4,y-10,2,6,trim)
+   if(top===1){box(x-5,y-11,11,2,trim);box(x-5,y-7,11,1,trim);if(!away)box(x-1,y-9,3,3,'#d9483b')}
+   if(top===2){box(x-5,y-11,11,3,trim);for(const k of [-3,3])box(x+k,y-11,1,4,cloth);if(!away)box(x-1,y-7,3,2,dark)}
+   if(top===4){box(x-5,y-11,11,1,trim);for(const j of [-8,-6])for(let k=-4;k<6;k+=3)box(x+k,y+j,1,1,trim);box(x-5,y-4,11,1,dark)}
+  }
+  // One swinging hand on each side.
+  box(x-7,y-7+step*.5,2,3,skin);box(x+6,y-7-step*.5,2,3,skin)
+  if(top!==5){box(x-6,y-10,1,1,dyes[bagDye]);box(x-(dx>0?9:-5),y-6,5,5,ink);box(x-(dx>0?8:-6),y-5,3,3,dyes[bagDye]);if(!away)for(let j=0;j<5;j++)box(x-4+j*2,y-10+j,2,1,dyes[bagDye])}
+  box(x-7,y-20,15,11,ink);box(x-5,y-17,11,8,skin)
+  if(away)box(x-6,y-18,13,9,hair)
+  else{
+   for(const k of [-3,2])box(x+k+dx*2,y-14,2,blink?1:3,ink)
+   if(!blink)for(const k of [-3,2])box(x+k+dx*2,y-14,1,1,'#ffffff')
+   for(const k of [-5,4])box(x+k+dx,y-11,2,1,'#f08d7a90')
+  }
+  // Hair on top of the head.
+  if(cut===5){
+   for(const [a,b,r] of [[-6,-18,3],[-3,-21,3],[1,-22,3],[5,-20,3],[7,-16,2],[-7,-14,2]])oval(x+a,y+b,r,r,hair)
+   box(x-2,y-23,2,1,shine)
+  }else{
+   box(x-6,y-20,13,4,hair);box(x-5,y-22,10,3,hair);box(x-6,y-18,2,6,hair)
+   if(!away)box(x-2,y-18,4,3,hair)
+   box(x+5,y-19,2,6,hair);box(x-3,y-21,4,1,shine)
+  }
+  if(away)mane()
+  if(cut===3)for(const k of [-8,6]){box(x+k,y-14,3,8,hair);box(x+k,y-7,3,1,trim);box(x+k+1,y-13,1,5,shine)}
+  if(cut===4&&(hat===1||hat===5||hat===7||hat===9)){oval(x,y-25,4,4,ink);oval(x,y-25,3,3,hair);box(x-1,y-27,2,1,shine)}
+  headwear(x,y,hat,cap,capDark,trim,dx,away)
+  if(extra===1){box(x-6,y-11,13,3,gear);box(x-6,y-9,13,1,shade(gear,.75));const s=Math.round(sin(time*4));box(x+3,y-8,3,6+s,gear);box(x+3,y-3+s,3,1,trim)}
+  if(extra===2&&!away){for(const k of [-4,1]){box(x+k+dx*2,y-15,4,1,gear);box(x+k+dx*2,y-11,4,1,gear);box(x+k-1+dx*2,y-14,1,3,gear);box(x+k+4+dx*2,y-14,1,3,gear)}}
+  if(extra===3&&!away){box(x-4,y-11,3,4,gear);box(x+2,y-11,3,4,gear);box(x-1,y-10,3,2,shade(gear,.7))}
+  if(extra===4){const a=x+(dx<0?-10:8);box(a,y-8,2,6,'#3f8a5c');for(const [u,v,k] of [[-2,-11,0],[2,-11,1],[0,-14,2]]){oval(a+u,y+v,2,2,[gear,cream,shade(gear,1.25)][k]);box(a+u,y+v,1,1,'#ffd15a')}}
+  if(extra===5){const a=x+(dx<0?-10:9),s=Math.round(sin(time*3));oval(a+s,y-2,8,8,'#ffd98a22');box(a,y-9,1,4,ink);box(a-2+s,y-6,5,7,ink);box(a-1+s,y-5,3,5,gear);box(a+s,y-4,1,3,'#fff3b8')}
+  if(extra===6){const a=x+(dx>0?-8:8),j=Math.round(sin(time*5)>.8);oval(a,y-15-j,4,3,ink);oval(a,y-15-j,3,2,'#ffffff');box(a-2,y-15-j,4,1,gear);box(a+(dx<0?-4:3),y-17-j,2,1,'#f2a13b');box(a+(dx<0?-2:1),y-18-j,1,1,ink)}
+ }
+ function headwear(x,y,hat,cap,dark,trim,dx,away){
+  if(hat===0||hat===6){
+   if(hat===0){box(x-10,y-19,21,3,ink);box(x-9,y-19,19,2,cap);box(x-6,y-24,13,5,cap);box(x-4,y-25,9,1,trim);box(x-6,y-21,13,2,dark)}
+   else{box(x-8,y-25,17,5,ink);box(x-7,y-25,15,4,'#fbf6e6');box(x-6,y-21,13,3,cap);if(!away){box(x-6,y-18,13,1,ink);box(x-1,y-23,3,3,'#f0bd4a')}}
+  }
+  if(hat===2){oval(x,y-19,12,2,ink);oval(x,y-20,11,2,'#e9bf6b');box(x-6,y-25,13,5,'#f3d08a');box(x-6,y-22,13,2,cap);for(let j=-9;j<10;j+=4)box(x+j,y-19,2,1,'#c78f41')}
+  if(hat===3){oval(x+(dx>0?-2:2),y-22,9,3,ink);oval(x+(dx>0?-2:2),y-23,8,3,cap);box(x-6,y-20,13,1,dark);box(x+(dx>0?-2:2),y-27,1,2,dark)}
+  if(hat===4){box(x-7,y-24,15,6,ink);box(x-6,y-25,13,5,cap);box(x-6,y-20,13,2,trim);for(let j=-5;j<6;j+=3)box(x+j,y-24,1,3,dark);oval(x,y-27,3,2,trim)}
+  if(hat===5){for(let j=-6;j<=6;j+=3){oval(x+j,y-20-(abs(j)<5?1:0),2,2,['#5fa56a',cap,'#ffffff',cap,'#5fa56a'][(j+6)/3]);if(j%6)box(x+j,y-21,1,1,'#ffd15a')}}
+  if(hat===7)for(const k of [-1,1]){for(let j=0;j<5;j++)box(x+k*5-(4-j)/2,y-27+j,Math.max(1,j+1),1,j?cap:ink);if(!away)box(x+k*5-1,y-24,2,2,'#f7a7a9')}
+  if(hat===8){box(x-8,y-22,3,13,ink);box(x+6,y-22,3,13,ink);box(x-7,y-24,15,5,ink);box(x-6,y-24,13,4,cap);box(x-7,y-21,2,12,cap);box(x+6,y-21,2,12,cap);if(away)box(x-6,y-21,13,12,cap);box(x-6,y-24,13,1,trim)}
+  if(hat===9){const a=x+(dx<0?-4:4);box(a-4,y-25,9,8,ink);box(a-3,y-24,7,6,'#fffaf0');box(a-3,y-26,2,2,cap);box(a+2,y-26,2,2,cap);box(a-2,y-22,2,1,ink);box(a+1,y-22,2,1,ink);box(a,y-20,1,1,ink);box(a-3,y-20,1,1,cap);box(a+3,y-20,1,1,cap)}
+ }
+ // Borrow the shared brush for one small picture.
+ function portrait(canvas,wear,{x,y,step=0,time=0,dx=0,dy=1,scene=false}){
+  const g=canvas.getContext('2d'),old=c
+  try{
+   c=g;g.clearRect(0,0,canvas.width,canvas.height)
+   if(scene)room(canvas.width,canvas.height,time)
+   figure(x,y,wear,step,time,dx,dy)
+  }finally{c=old}
+ }
+ function room(w,h,time){
+  box(0,0,w,h,'#e9d2a4');for(let j=0;j<w;j+=8)box(j,0,1,h-16,'#dcc08c')
+  box(0,h-16,w,16,'#a9683f');for(let j=0;j<w;j+=12)box(j,h-16,1,16,'#8d5433');box(0,h-17,w,2,'#6d3f2c')
+  box(5,7,17,17,'#6d3f2c');box(6,8,15,15,'#8fd3e6');box(6,17,15,6,'#3d9db3');box(8+(time*2)%8,11,4,1,'#ffffff');box(13,8,1,15,'#6d3f2c')
+  box(w-20,5,14,h-21,'#6d3f2c');box(w-18,7,10,h-25,'#d3eef0');box(w-16,9,2,h-31,'#ffffff')
+  oval(w/2,h-8,19,5,'#b4472d');oval(w/2,h-8,16,4,'#d9764f')
+ }
+
+ const tabs=[['套裝'],['帽子',0,1,hats],['上衣',2,3,tops],['髮型',5,6,cuts],['配件',8,9,extras],['膚色',7,null,skinNames],['滾邊與郵袋']]
+ let tab=0
+ function commit(op,n){
+  const old=arch.wardrobe,next=apply(old,op,n)
+  if(!next)return false
+  arch.wardrobe=next
+  if(commitVoyage())return true
+  arch.wardrobe=old;refresh();return false
+ }
+ function open(){
+  document.querySelector('#wardrobe')?.close()
+  const dlg=document.createElement('dialog'),still=matchMedia('(prefers-reduced-motion:reduce)')
+  let draft=current(),turn=0,walking=false,raf=0,naming=false
+  dlg.id='wardrobe';dlg.setAttribute('aria-label','試衣間')
+  dlg.innerHTML='<div class="mirror"><canvas width="68" height="54" role="img" aria-label="試穿預覽"></canvas><div class="row"><button data-act="turn">轉身</button><button data-act="walk" aria-pressed="false">走走看</button><button data-act="mix">隨機搭配</button></div><output role="status"></output></div>'+
+   '<div class="rack"><header><strong>試衣間</strong><button data-act="close" aria-label="離開試衣間">✕</button></header><div class="tabs" role="toolbar" aria-label="分類"></div><div class="goods"></div><div class="row end"><button data-act="keep">存成套裝</button><button data-act="undo">還原</button><button class="main" data-act="wear">穿上</button></div></div>'
+  const big=dlg.querySelector('canvas'),note=dlg.querySelector('output'),goods=dlg.querySelector('.goods'),bar=dlg.querySelector('.tabs')
+  const say=t=>note.textContent=t
+  const worn=()=>String(draft)===String(current())
+  const summary=()=>say(hats[draft[0]]+' · '+tops[draft[2]]+' · '+cuts[draft[5]]+(draft[8]?' · '+extras[draft[8]]:'')+(worn()?'':'　尚未穿上'))
+  tabs.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{tab=i;fill()};bar.append(b)})
+  function choose(i,n){draft[i]=n;fill(true);summary()}
+  function tile(label,wear,on,fn){
+   const b=document.createElement('button'),pic=document.createElement('canvas'),name=document.createElement('span')
+   pic.width=36;pic.height=34;portrait(pic,wear,{x:18,y:31});name.textContent=label
+   b.className='tile';b.setAttribute('aria-pressed',on);b.append(pic,name);b.onclick=fn
+   return b
+  }
+  function swatches(label,i,colors,labels){
+   const box=document.createElement('div'),title=document.createElement('p'),line=document.createElement('div')
+   title.textContent=label+'　'+labels[draft[i]];line.className='dyes'
+   colors.forEach((col,n)=>{
+    const b=document.createElement('button')
+    b.style.setProperty('--dye',col);b.setAttribute('aria-label',label+' '+labels[n]);b.setAttribute('aria-pressed',draft[i]===n)
+    b.onclick=()=>choose(i,n);line.append(b)
+   })
+   box.append(title,line);return box
+  }
+  // Rebuilding keeps the scroll position and the focused choice.
+  function fill(same=false){
+   const top=goods.scrollTop,at=[...goods.querySelectorAll('button')].indexOf(document.activeElement)
+   goods.replaceChildren()
+   ;[...bar.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===tab))
+   const grid=document.createElement('div');grid.className='grid'
+   if(tab===0){
+    looks.forEach(([name,wear])=>grid.append(tile(name,wear,String(wear)===String(draft),()=>{draft=wear.slice();fill(true);summary()})))
+    goods.append(grid)
+    const title=document.createElement('p');title.textContent='我的套裝　'+arch.wardrobe.sets.length+' / '+slots
+    const mine=document.createElement('div');mine.className='grid'
+    arch.wardrobe.sets.forEach(([name,wear],i)=>{
+     const cell=document.createElement('div'),drop=document.createElement('button')
+     cell.className='own';drop.textContent='刪除';drop.setAttribute('aria-label','刪除套裝 '+name)
+     drop.onclick=()=>{
+      if(drop.dataset.sure){if(commit('drop',i)){fill(true);say('已刪除「'+name+'」。')}else say('無法儲存，套裝沒有變更。');return}
+      drop.dataset.sure='1';drop.textContent='確定刪除'
+     }
+     cell.append(tile(name,wear,String(wear)===String(draft),()=>{draft=wear.slice();fill(true);summary()}),drop);mine.append(cell)
+    })
+    if(!arch.wardrobe.sets.length)mine.textContent='搭配好之後按「存成套裝」，之後一鍵就能換上。'
+    if(!arch.wardrobe.sets.length)mine.className=''
+    goods.append(title,mine)
+   }else if(tab===6)goods.append(swatches('滾邊',4,dyes,dyeNames),swatches('郵袋',10,dyes,dyeNames))
+   else{
+    const [,part,dye,names]=tabs[tab]
+    names.forEach((name,n)=>{const wear=draft.slice();wear[part]=n;grid.append(tile(name,wear,draft[part]===n,()=>choose(part,n)))})
+    if(dye!==null)goods.append(swatches('染色',dye,tab===3?locks:dyes,tab===3?lockNames:dyeNames))
+    goods.append(grid)
+   }
+   if(same){goods.scrollTop=top;if(at>=0)goods.querySelectorAll('button')[at]?.focus({preventScroll:true})}
+   else goods.scrollTop=0
+  }
+  function keep(){
+   if(arch.wardrobe.sets.length>=slots)return say('套裝欄已滿，請先刪除一套。')
+   if(naming)return
+   naming=true
+   const line=document.createElement('form'),name=document.createElement('input'),ok=document.createElement('button')
+   line.className='row name';name.maxLength=8;name.value='套裝'+(arch.wardrobe.sets.length+1);name.setAttribute('aria-label','套裝名稱');ok.textContent='儲存'
+   line.onsubmit=e=>{
+    e.preventDefault()
+    if(!named(name.value.trim()))return say('名稱請用 1 到 8 個文字或數字。')
+    if(!commit('keep',[name.value.trim(),draft.slice()]))return say('無法儲存，請檢查儲存空間。')
+    naming=false;line.remove();tab=0;fill();chime([659,880]);say('已存成「'+name.value.trim()+'」。')
+   }
+   line.append(name,ok);dlg.querySelector('.mirror').append(line);name.focus();name.select()
+  }
+  const acts={
+   turn(){turn=(turn+1)%4},
+   walk(e){walking=!walking;e.setAttribute('aria-pressed',walking)},
+   mix(){draft=limits.map(n=>Math.floor(Math.random()*n));draft[7]=current()[7];fill(true);summary()},
+   undo(){draft=current();fill(true);say('回到目前的穿著。')},
+   wear(){
+    if(!commit('wear',draft.slice()))return say('無法儲存，穿著沒有變更。')
+    chime([523,784,988]);summary();say('換好了。'+note.textContent)
+   },
+   keep,close(){dlg.close()}
+  }
+  dlg.onclick=e=>{const b=e.target.closest('[data-act]');if(b)acts[b.dataset.act](b)}
+  dlg.onclose=()=>{cancelAnimationFrame(raf);dlg.remove();refresh()}
+  function paint(ms){
+   if(!dlg.open)return
+   raf=requestAnimationFrame(paint)
+   const time=still.matches||Controls.data.calm?0:ms/1000,[dx,dy]=[[0,1],[1,0],[0,-1],[-1,0]][turn]
+   portrait(big,draft,{x:34,y:47,step:walking&&time?Math.round(sin(time*12)):0,time,dx,dy,scene:true})
+  }
+  document.body.append(dlg);dlg.showModal();fill();summary();raf=requestAnimationFrame(paint)
+ }
+ return {start,valid,apply,current,tint,figure,portrait,open,looks,limits,slots,hats,tops,cuts,extras,dyes}
+})()
+if(typeof module!=='undefined')module.exports=Wardrobe

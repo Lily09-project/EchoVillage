@@ -155,7 +155,7 @@ const Gallery=(()=>{
    const step=moving?Math.round(sin(t*14)*2):0
    box(x-9,y-2,19,4,'#0005')
    for(const d of [-1,1])box(x+d*4-2,y-6+d*step,5,6,ink)
-   box(x-7,y-16,15,11,Journey.paint[arch.journey.coat]);box(x-6,y-14,12,2,cream)
+   box(x-7,y-16,15,11,Wardrobe.tint());box(x-6,y-14,12,2,cream)
    box(x-7,y-25,15,11,'#ffc289')
    for(const d of [-1,1])box(x+d*4,y-21,2,3,ink)
    box(x-12,y-26,25,3,gold);box(x-8,y-32,17,6,gold);box(x-8,y-28,17,2,'#b5493f')

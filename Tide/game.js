@@ -8,18 +8,9 @@ function statusMessage(text){
  $('status').hidden=!text
 }
 loadVoyage()
-let soundOn=true,audio
+let soundOn=!Controls.data.mute
 function chime(notes=[523,659,784]){
- if(!soundOn||!arch.journey.volume||!window.AudioContext)return
- audio??=new AudioContext()
- audio.resume()
- notes.forEach((hz,i)=>{
-  const o=audio.createOscillator(),g=audio.createGain(),at=audio.currentTime+i*.1
-  o.frequency.value=hz;o.type='sine'
-  g.gain.setValueAtTime(.001,at);g.gain.exponentialRampToValueAtTime(.045*arch.journey.volume,at+.02)
-  g.gain.exponentialRampToValueAtTime(.001,at+.65)
-  o.connect(g).connect(audio.destination);o.start(at);o.stop(at+.7)
- })
+ Sound.chime(notes)
 }
 const names=['小禾','阿湊','桑婆婆'],things=['金麥','銀魚','松木']
 const requests=[
@@ -332,8 +323,9 @@ $('life').onclick=Almanac.open
 $('trail').onclick=()=>Almanac.walk(0)
 $('book').onclick=$('goal').onclick=journal
 $('sail').onclick=voyage
-$('menu').onclick=()=>panel('回聲村 ・ 群島來信 8.0 開發版',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],['群島來信',Letters.hub],['群島航記',()=>Journey.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],...webLinks,['重新遊玩',restart]])
-$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'♫ 開':'♫ 關';chime()}
+$('menu').onclick=()=>panel('回聲村 ・ 群島來信 8.0 開發版',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],['群島來信',Letters.hub],['群島航記',()=>Journey.open()],['試衣間',Wardrobe.open],['聲音',()=>Sound.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],['這次更新',News.open],...webLinks,['重新遊玩',restart]])
+$('sound').textContent=soundOn?'♫ 開':'♫ 關'
+$('sound').onclick=Sound.mute
 c.canvas.onpointerdown=e=>{
  const r=c.canvas.getBoundingClientRect(),pos=[(e.clientX-r.left)*480/r.width,(e.clientY-r.top)*270/r.height]
  if(pos[0]>=28&&pos[0]<=56&&pos[1]>=103&&pos[1]<=128)return Letters.hub()
@@ -412,7 +404,9 @@ function frame(ms){
  requestAnimationFrame(frame)
 }
 Controls.apply()
+News.boot(rev>0||s.day>1)
 settle()
+Sound.boot()
 Harbor.boot()
 refresh()
 if(s.end>=0)festival()

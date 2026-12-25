@@ -155,6 +155,7 @@ const Harbor=(()=>{
     box(x+(j?4:12),y+j,1,8,'#daae77')
     box(x+2,y+j+1,10,1,'#ffe1a4')
    }
+   if(season===3&&n%3){oval(x+4+n%8,y+4+n%7,3+n%5,2,'#eef6f8');if(n%2)oval(x+3+n%10,y+12,4,2,'#ffffff')}
   }else if(kind==='cliff'){
    // A lit top edge above a shaded face reads as height when the tile below is lower ground.
    const face=below!=='cliff'
@@ -191,6 +192,18 @@ const Harbor=(()=>{
     box(x+7,y+6,3,2,season===3?cream:n%3?'#fff6b1':'#ff7775')
    }
   }
+ }
+ // Settled snow: a thick cap with a ragged lower edge, a dusted chimney and icicles under the eaves.
+ function snowcap(x,y,i){
+  y-=4
+  for(let j=0;j<13;j++){
+   const w=18+floor(j*.57)
+   if(i===1){box(x-w,y-47+j,w-10,1,'#fbfdff');box(x+11,y-47+j,w-10,1,'#fbfdff')}
+   else box(x-w,y-47+j,2*w+1,1,j<2?'#ffffff':'#f4fafd')
+  }
+  for(let z=-24;z<24;z+=4)if(i!==1||abs(z+2)>12){const n=1+abs(z*7+i*3)%4;box(x+z,y-34,4,n,'#f4fafd');box(x+z,y-34+n,4,1,'#c3dbe6')}
+  for(let z=-29;z<30;z+=6)box(x+z,y-21,1,2+abs(z*5+i)%4,'#e6f8ff')
+  box(x+11,y-52,12,3,'#ffffff')
  }
  function house(x,y,i,time){
   const roof=roofs[i%3]
@@ -413,7 +426,7 @@ const Harbor=(()=>{
  }
  const bits=n=>n.toString(2).replaceAll('0','').length
  const placeKey=()=>'echo.place.'+slot
- let view,ctx,root,status,menu,use,radar,hud,quest,hint,pad,stick,tools,map,raf=0,active=false,painted=''
+ let view,ctx,root,status,menu,use,radar,hud,quest,hint,fresh,pad,stick,tools,map,raf=0,active=false,painted=''
  let x=128,y=130,dx=0,dy=1,course=[],dest=null,after=null,near=-1,last=0,nextPaint=0,moved=false,saved=''
  let horizontal=0,vertical=0,padRun=false,hidden=false,gamepad={}
  let stops=[],residents=[],signs=[],chunks=new Map(),paintKey=''
@@ -565,6 +578,7 @@ const Harbor=(()=>{
   const step=Controls.data.lesson||s.day>1||s.festival>=0||s.end>=0?null:!moved?['用 WASD、方向鍵、左下搖桿或點地面走動。',null]:
    !s.crop?['跟著左上的任務走到田地，再按互動播種。',()=>goTo('site0',false)]:['回海風別院睡一晚，金麥就會成熟。',()=>goTo(0,false)]
   hint.hidden=!step
+  fresh.hidden=!!step||News.seen()
   if(!step)return
   hint.firstChild.textContent=step[0]
   hint.children[1].hidden=!step[1]
@@ -589,7 +603,7 @@ const Harbor=(()=>{
   panel('食物袋','麵包 ×'+s.bread+'\n'+(s.bread?'每位村民每天可以收一份。':'帶兩份金麥到風車磨坊就能烤麵包。'),[...hungry,['去風車磨坊',()=>goTo(16)],['雙園食堂的料理',()=>goTo(4)]])
  }
  const toolset=[['鋤頭','hoe',()=>goTo('site0')],['水壺','can',()=>goTo(7,false)&&(after=waterAll,course.length||(after=null,waterAll()))],
-  ['釣竿','rod',()=>goTo('site1')],['斧頭','axe',()=>goTo('site2')],['食物','food',food],['背包','bag',()=>Satchel.open()]]
+  ['釣竿','rod',()=>goTo('site1')],['斧頭','axe',()=>goTo('site2')],['食物','food',food],['背包','bag',()=>Satchel.open()],['衣櫥','coat',()=>Wardrobe.open()]]
  function photo(){
   hidden=!hidden
   root.classList.toggle('photo',hidden)
@@ -621,6 +635,7 @@ const Harbor=(()=>{
   rod:'.........kk./........kwkc/.......kwk.c/......kwk..c/.....kwk...c/....kwk....c/...kwk....rr/..kgk.....cc/.kwk......../kwk........./kk..........',
   axe:'....kkkk..../...ksmmmkk../..ksmmmmwlk./..ksmmmwwk../...kkmwwk.../....kwwk..../....kwk...../...kwk....../..kwk......./.kwk......../.kk.........',
   food:'............/............/...kkkkkk.../..kggllggk../.kgglggglgk./.kggggggggk./.kwggggggwk./.kwwwwwwwwk./..kkkkkkkk..',
+  coat:'............/..kkk..kkk../.kbbbkkbbbk./kbbbbwwbbbbk/kbkbbwwbbkbk/kkkbbwwbbkkk/..kbbwwbbk../..kbbwwbbk../..kbbwwbbk../..kkkkkkkk..',
   bag:'....kkkk..../...kw..wk.../..kkkkkkkk../.krrrrrrrrk./.krrrrrrrrk./.kkkkggkkkk./.krrrggrrrk./.krrrrrrrrk./.krrrrrrrrk./..kkkkkkkk..'
  }
  // Tool pictures are drawn from the same pixels as the world.
@@ -635,7 +650,7 @@ const Harbor=(()=>{
   root.id='harbor'
   root.innerHTML='<canvas aria-label="回聲港步行地圖"></canvas><div class="hud"><button class="card" title="收合或展開任務"><strong id="hudDay"></strong><span><i id="hudPower" role="img"></i><b id="hudCoins"></b><em aria-hidden="true"></em></span></button><div class="quest"></div></div>'+
    '<nav><output></output><button class="guide">導覽</button><button class="menu">選單</button></nav><section hidden aria-label="導覽"></section>'+
-   '<div class="hint" hidden><p></p><button>帶路</button><button>略過教學</button></div><div class="tools" role="toolbar" aria-label="工具列"></div>'+
+   '<div class="hint" hidden><p></p><button>帶路</button><button>略過教學</button></div><div class="fresh" hidden><p>回聲村更新了：試衣間、水面倒影和四季音樂。</p><button>看新功能</button><button aria-label="關閉更新通知">✕</button></div><div class="tools" role="toolbar" aria-label="工具列"></div>'+
    '<button class="run" aria-pressed="false">跑</button><button class="use">附近地點</button><button class="back">結束拍照</button>'
   $('status').before(root)
   view=root.querySelector('canvas');ctx=view.getContext('2d')
@@ -645,6 +660,7 @@ const Harbor=(()=>{
   root.querySelector('.menu').onclick=()=>$('menu').click()
   root.querySelector('.back').onclick=photo
   hint.lastChild.onclick=()=>lesson(false)
+  fresh=root.querySelector('.fresh');fresh.children[1].onclick=()=>News.open();fresh.children[2].onclick=()=>News.dismiss()
   const run=root.querySelector('.run')
   run.onclick=()=>{padRun=!padRun;run.setAttribute('aria-pressed',padRun)}
   root.querySelector('.card').onclick=()=>{Controls.data.quest=!Controls.data.quest;Controls.store();refreshHud()}
@@ -819,7 +835,7 @@ const Harbor=(()=>{
   }
   return true
  }
- let wasMoving=false,area=''
+ let wasMoving=false,area='',mirror=null,prints=[],stride=0
  function render(ms){
   if(!active)return
   raf=requestAnimationFrame(render)
@@ -837,6 +853,15 @@ const Harbor=(()=>{
   if(!idle)follow(ms)
   const moving=!idle&&!hidden&&move(Math.min(.05,(ms-last)/1000))
   last=ms
+  if(moving){
+   const u=Math.round(x),v=Math.round(y),quick=held.has('run')||held.has('padrun')||padRun
+   const under=pier(u,v)||crossing(u)&&Math.abs(y-135)<3?'bridge':kind(u,v),trace=prints.at(-1)
+   if(ms>stride){stride=ms+(quick?210:320);Sound.foot(under,Letters.season(),quick)}
+   if(['sand','snow'].includes(Sound.floorOf(under,Letters.season()))&&(!trace||Math.hypot(trace[0]-x,trace[1]-y)>.7)){
+    prints.push([x,y,ms,trace?.[3]===1?-1:1,dx,dy])
+    if(prints.length>60)prints.shift()
+   }
+  }
   if(wasMoving&&!moving)remember()
   wasMoving=moving
   // Hidden places appear on the map only when someone walks close to them.
@@ -860,6 +885,8 @@ const Harbor=(()=>{
    for(let a=Math.max(0,floor(ox/256));a<=Math.min(15,floor((ox+w)/256));a++){
     for(let b=Math.max(0,floor(oy/256));b<=Math.min(15,floor((oy+h)/256));b++)ctx.drawImage(chunk(a,b,season),a*256-ox,b*256-oy)
    }
+   if(!arch.almanac.low&&s.end<0&&s.energy>1)skyglass(ox,oy,w,h,time,false)
+   footprints(ox,oy,ms,season)
    for(const [u,v] of course){
     if(Math.abs(u-x)<w/32&&Math.abs(v-y)<h/32)oval(u*tile-ox,v*tile-oy,2,2,cream)
    }
@@ -873,14 +900,18 @@ const Harbor=(()=>{
     if(!woods[u+size*v])continue
     sprites.push([v,()=>{
      seed=1+u*43+v*79
-     ctx.globalAlpha=Math.abs(x-u)<1.5&&v>=y&&v-y<3?.35:1
-     tree(u*tile-ox,v*tile-oy,11,season===0&&u%3===0?2:season===2)
-     ctx.globalAlpha=1
+     c.globalAlpha=Math.abs(x-u)<1.5&&v>=y&&v-y<3?.35:1
+     tree(u*tile-ox,v*tile-oy,11,season===3||kind(u,v)==='snow'?3:season===0&&u%3===0?2:season===2)
+     c.globalAlpha=1
     }])
+   }
+   for(let v=Math.max(1,floor(oy/tile));v<=Math.min(size-1,floor((oy+h)/tile)+1);v++)for(let u=Math.max(0,floor(ox/tile));u<=Math.min(size-1,floor((ox+w)/tile));u++){
+    const n=(u*71+v*119+u*v)%397
+    if(n%4===0&&kind(u,v)==='river'&&kind(u,v-1)==='grass'&&wet(u,v))sprites.push([v-.6,()=>reeds(u*tile-ox,v*tile-oy+1,n,time,season)])
    }
    for(const [i,[,a,b]] of places.entries()){
     const px=a*tile-ox,py=b*tile-oy
-    if(shown(px,py,60))sprites.push([b-.4,()=>i===16?mill(px,py,time):house(px,py,i,time)])
+    if(shown(px,py,60))sprites.push([b-.4,()=>{if(i===16)return mill(px,py,time);house(px,py,i,time);if(season===3||kind(a,b)==='snow')snowcap(px,py,i)}])
    }
    const at=(a,b,fn,r)=>{const px=a*tile-ox,py=b*tile-oy;if(shown(px,py,r))sprites.push([b,()=>fn(px,py)])}
    at(147,127.6,logs)
@@ -894,7 +925,16 @@ const Harbor=(()=>{
    const dark=s.end>=0||s.energy<=1
    Wildlife.draw(sprites,{ox,oy,w,h},kind,(a,b)=>walk(a,b)&&!['road','bridge','stairs'].includes(kind(a,b)),season,dark,time)
    sprites.push([y+.01,()=>person(w/2,h*.58,3,moving?Math.round(sin(ms/1000*19)):0,time,dx,dy)])
-   sprites.sort((a,b)=>a[0]-b[0]).forEach(([,paint])=>paint())
+   sprites.sort((a,b)=>a[0]-b[0])
+   if(arch.almanac.low)for(const [,paint] of sprites)paint()
+   else{
+    // Everything that stands goes on one clear sheet, which serves both the reflection and the scene.
+    mirror??=document.createElement('canvas')
+    if(mirror.width!==w||mirror.height!==h){mirror.width=w;mirror.height=h}
+    c=mirror.getContext('2d');c.clearRect(0,0,w,h);c.globalAlpha=1
+    for(const [,paint] of sprites)paint()
+    c=ctx;reflect(ox,oy,w,h,time);ctx.drawImage(mirror,0,0)
+   }
    // Closest names win. A crowded name moves up a line, and hides when there is no room.
    const scale=innerHeight/h,letter=parseFloat(getComputedStyle(root).fontSize),taken=[]
    const order=stops.map((r,i)=>[Math.hypot(spotOf(r).x-x,spotOf(r).y-y)+(i<places.length?0:-1),i]).sort((a,b)=>a[0]-b[0])
@@ -916,6 +956,7 @@ const Harbor=(()=>{
    if(s.end>=0||s.festival>=0)lanterns(ox,oy,w,h,time)
    box(0,0,w,h,Almanac.light(s)[1])
    if(s.end>=0||s.energy<=1)box(0,0,w,h,s.energy&&s.end<0?'#2a1c4a33':'#0d1a4a5c')
+   if(!arch.almanac.low&&(s.end>=0||s.energy<=1)){skyglass(ox,oy,w,h,time,true);glints(ox,oy,w,h,time)}
    if(s.end>=0||s.energy<=2){
     const lamps=[]
     for(const side of [-1,1])for(const v of [-18,35])lamps.push([128*tile-ox+side*40,130*tile-oy+v-22,54])
@@ -974,7 +1015,105 @@ const Harbor=(()=>{
   box(x-1,y-38,3,31,wood)
   for(let j=0;j<22;j++){box(x+3,y-35+j,1+Math.floor(j*.7),1,cream);box(x-3-Math.floor(j*.5),y-33+j,1+Math.floor(j*.5),1,'#f6b369')}
  }
+ const wet=(u,v)=>['river','sea'].includes(kind(u,v))&&!(built[0]&&footbridge(u,v))&&!(built[1]&&pier(u,v))&&!extra.has(u+size*v)
+ // Water south of a bank shows whatever stands near it, upside down, fading and rippling with depth.
+ function reflect(ox,oy,w,h,time){
+  const from=Math.max(0,floor(ox/tile)),to=Math.min(size-1,floor((ox+w)/tile))
+  ctx.imageSmoothingEnabled=false
+  for(let v=Math.max(1,floor(oy/tile));v<=Math.min(size-1,floor((oy+h)/tile));v++){
+   let run=null
+   for(let u=from;u<=to+1;u++){
+    let depth=0
+    if(u<=to&&wet(u,v)&&!wet(u,v-1)){depth=1;while(depth<3&&wet(u,v+depth))depth++}
+    if(run&&run[1]!==depth){
+     const [first,deep]=run,a=first*tile-ox,b=v*tile-oy,long=(u-first)*tile,tall=deep*tile
+     for(let j=0;j<tall;j+=2){
+      // The bank itself is skipped and heights are pressed together, so more of each roof and crown fits.
+      const row=b-4-j*1.5
+      if(row<0)break
+      ctx.globalAlpha=.7*(1-j/tall*.8)
+      ctx.drawImage(mirror,a+Math.round(sin(time*2.4+(b+j+oy)*.35)*(.4+j*.05)),row,long,3,a,b+j,long,2)
+     }
+     run=null
+    }
+    if(depth&&!run)run=[u,depth]
+   }
+  }
+  // A house a few steps from the bank still shows its whole front, as it would from this height.
+  for(const [i,[,a,b]] of places.entries()){
+   const px=a*tile-ox,py=b*tile-oy
+   if(i===16||px<-40||px>w+40||py<0||py>h+120)continue
+   for(let u=a-3;u<=a+2;u++){
+    let v=b+3
+    while(v<b+8&&!wet(u,v))v++
+    if(v===b+8||wet(u,v-1))continue
+    for(let j=0;j<48&&wet(u,v+floor(j/tile));j+=2){
+     const row=py-2-j*1.15
+     if(row<0)break
+     ctx.globalAlpha=.82*(1-j/75)
+     const at=v*tile-oy+j
+     ctx.drawImage(mirror,u*tile-ox+Math.round(sin(time*2.4+(at+oy)*.35)*(.4+j*.05)),row,tile,2.3,u*tile-ox,at,tile,2)
+    }
+   }
+  }
+  ctx.globalAlpha=1
+ }
+ function reeds(a,b,n,time,season){
+  for(let j=0;j<4;j++){
+   const u=a+2+j*4-(n+j)%2,tall=9+(n+j*5)%6,sway=Math.round(sin(time*1.6+n+j)*1.2)
+   box(u,b-tall,1,tall,season===3?'#9aa58c':'#4f8a4a');box(u+sway,b-tall-4,2,5,season===3?'#e9f2f4':'#8a5a3a')
+  }
+ }
+ function glints(ox,oy,w,h,time){
+  const spots=[]
+  for(const [i,[,a,b]] of places.entries())if(i!==16)for(const k of [-15,14])spots.push([a*tile+k,b])
+  for(const k of [-40,40])spots.push([128*tile+k,132])
+  for(const [px,b] of spots){
+   const a=px-ox,u=floor(px/tile)
+   if(a<-20||a>w+20)continue
+   let v=b+1
+   while(v<b+8&&!wet(u,v))v++
+   if(v===b+8||wet(u,v-1))continue
+   for(let j=2;j<46&&wet(u,v+floor(j/tile));j+=3){
+    const wide=3+floor(sin(time*3+j)*1.5+1.5)
+    box(a-wide/2+sin(time*2.4+j*.5)*1.5,v*tile-oy+j,wide,2,'#ffd27a'+['c8','a0','78','50'][floor(j/12)])
+   }
+  }
+ }
+ // Clouds drift across rivers by day and stars twinkle in them by night.
+ function skyglass(ox,oy,w,h,time,dark){
+  const drift=time*7
+  for(let v=Math.max(0,floor(oy/tile));v<=Math.min(size-1,floor((oy+h)/tile));v++)for(let u=Math.max(0,floor(ox/tile));u<=Math.min(size-1,floor((ox+w)/tile));u++){
+   if(kind(u,v)!=='river'||!wet(u,v))continue
+   if(dark){
+    const n=(u*71+v*119+u*v)%397
+    if(n%3===0&&sin(time*2+n)>-.4){const a=u*tile-ox+n%14,b=v*tile-oy+n%11+2;box(a,b,2,1,'#fff7cf');if(n%2)box(a-1,b,4,1,'#fff7cf55')}
+    continue
+   }
+   for(let j=0;j<16;j+=4)for(let i=0;i<16;i+=8){
+    const a=u*tile+i-drift,b=v*tile+j
+    if(sin(a*.019+sin(b*.045)*1.4)+sin(a*.043+b*.08)>.95)box(u*tile+i-ox,b-oy,8,4,'#ffffff2e')
+   }
+  }
+ }
+ function footprints(ox,oy,ms,season){
+  prints=prints.filter(r=>ms-r[2]<14000)
+  for(const [u,v,at,side,a,b] of prints){
+   ctx.globalAlpha=.8*(1-(ms-at)/14000)
+   const px=u*tile-ox+(b?side*3:0),py=v*tile-oy-1+(a&&!b?side*2:0)
+   box(px-1,py,3,3,season===3?'#5d839c':'#a87546')
+  }
+  ctx.globalAlpha=1
+ }
+ // True when the sea is close enough to hear.
+ const shore=()=>[[0,0],[12,0],[-12,0],[0,12],[0,-12],[8,8],[-8,8]].some(([a,b])=>kind(Math.round(x+a),Math.round(y+b))==='sea')
+ function wander(u,v,text){
+  if(!active)show()
+  const [a,b]=safe(u,v)
+  navigate(a,b);toast(text)
+ }
  function waterway(ox,oy,w,h,time){
+  const season=Letters.season()
   for(let u=Math.max(104,floor(ox/tile));u<=Math.min(200,(ox+w)/tile);u++){
    const a=u*tile-ox,row=135+Math.round(Math.sin((u-128)/7)),b=row*tile-oy
    if(b<-30||b>h+30||kind(u,row)==='grass'||!canal(u,row))continue
@@ -990,7 +1129,8 @@ const Harbor=(()=>{
      box(a,b+offset,16,3,'#196e86');box(a,b+offset,14,1,'#acede0')
     }
     box(a+3+sin(time*2+u)*3,b+8+sin(time+u)*6,8,1,cream)
-    if(u%4===0){oval(a+7,b+4,5,3,'#3f9366');oval(a+6,b+2,2,2,'#ffb1ae')}
+    if(season===3){if(u%3===0){oval(a+7,b+5,7,3,'#8fc9d8');oval(a+7,b+4,7,3,'#f2fbff');box(a+3,b+3,5,1,'#cfeaf3')}}
+    else if(u%4===0){oval(a+7,b+4,5,3,'#3f9366');oval(a+6,b+2,2,2,'#ffb1ae')}
    }
   }
  }
@@ -1050,7 +1190,7 @@ const Harbor=(()=>{
  function update(){if(active){root.classList.toggle('left',arch.journey.flip);refreshHud()}}
  // Step ashore at the end of the south pier.
  function dock(){halt();[x,y]=safe(128,213);remember();if(active)refreshHud()}
- return {dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
+ return {shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
   get active(){return active},get spot(){return [x,y]}}
 })()
 if(typeof module!=='undefined')module.exports=Harbor

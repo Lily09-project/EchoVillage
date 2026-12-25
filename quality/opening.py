@@ -279,6 +279,36 @@ def scenes(page):
     g.check()
 
 
+def fitting(page):
+    """Trying clothes on changes nothing until they are worn, and a failed save keeps the old outfit."""
+    g = Player(page)
+    page.goto(GAME)
+    g.check()
+    room = page.locator('#wardrobe')
+    g.tool('衣櫥')
+    room.get_by_role('button', name='漁港水手').click()
+    assert page.evaluate('arch.wardrobe.wear') is None
+    page.keyboard.press('Escape')
+    room.wait_for(state='detached')
+    g.tool('衣櫥')
+    room.get_by_role('button', name='漁港水手').click()
+    room.get_by_role('button', name='穿上', exact=True).click()
+    room.get_by_role('button', name='存成套裝').click()
+    room.get_by_label('套裝名稱').fill('出海')
+    room.get_by_role('button', name='儲存', exact=True).click()
+    page.reload()
+    g.check()
+    kept = page.evaluate('JSON.stringify(arch.wardrobe)')
+    assert page.evaluate("arch.wardrobe.sets[0][0]==='出海'&&String(arch.wardrobe.wear)===String(Wardrobe.looks[1][1])")
+    page.evaluate("()=>{Storage.prototype.setItem=()=>{throw new DOMException('full','QuotaExceededError')}}")
+    g.tool('衣櫥')
+    room.get_by_role('button', name='貓咪日和').click()
+    room.get_by_role('button', name='穿上', exact=True).click()
+    assert '無法儲存' in room.locator('output').inner_text()
+    assert page.evaluate('JSON.stringify(arch.wardrobe)') == kept
+    assert not g.errors, g.errors
+
+
 def layout(browser):
     """No control overlaps another, leaves the screen or drops below 44 px at any size."""
     boxes = """()=>[...document.querySelectorAll('#harbor .card,#harbor .quest button,#harbor nav button,#harbor output,#harbor .radar,#harbor .pad,#harbor .use,#harbor .run,#harbor .tools,#harbor .hint')]
@@ -311,7 +341,7 @@ def layout(browser):
 if __name__ == '__main__':
     part = sys.argv[2] if len(sys.argv) > 2 else 'all'
     jobs = {'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
-            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes}
+            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='msedge')
         for name, job in jobs.items():

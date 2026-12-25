@@ -210,13 +210,13 @@ body.roaming #fish{height:18px;margin:14px 0 20px}
 #harbor .tools button{display:grid;place-items:center;width:clamp(46px,5.4vw,70px);padding:4px 2px;font-size:.86em;border-width:1px;box-shadow:none}
 #harbor .tools i{font-style:normal;font-size:1.5em;line-height:1.05;color:#ffda7c}
 #harbor .tools button:hover i{color:#8a3c28}
-#harbor .hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(106px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;background:#fff1c8;color:#413244;border:2px solid #8a4c38;border-radius:12px;padding:6px 8px 6px 14px;max-width:min(94vw,640px)}
-#harbor .hint p{margin:0;line-height:1.5}
-#harbor .hint button{color:#fff5d7;white-space:nowrap}
-#harbor .hint button:hover,#harbor .hint button:focus-visible{color:#503326}
+#harbor :is(.hint,.fresh){position:absolute;left:50%;transform:translateX(-50%);bottom:calc(106px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;background:#fff1c8;color:#413244;border:2px solid #8a4c38;border-radius:12px;padding:6px 8px 6px 14px;max-width:min(94vw,640px)}
+#harbor :is(.hint,.fresh) p{margin:0;line-height:1.5}
+#harbor :is(.hint,.fresh) button{color:#fff5d7;white-space:nowrap}
+#harbor :is(.hint,.fresh) button:hover,#harbor :is(.hint,.fresh) button:focus-visible{color:#503326}
 #harbor .back{display:none}
 #harbor section:not([hidden]){position:absolute;inset:70px 4% 96px;max-width:640px;margin:auto;height:fit-content;max-height:calc(100dvh - 170px);overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:6px;background:#133849f5;border:2px solid #ffe3a2;border-radius:16px;padding:10px;touch-action:pan-y;z-index:2}
-#harbor:has(section:not([hidden])) :is(.pad,.radar,.hint,.run){display:none}
+#harbor:has(section:not([hidden])) :is(.pad,.radar,.hint,.fresh,.run){display:none}
 #harbor.photo>:not(canvas:first-child,.use,.back){display:none}
 #harbor.photo .back{display:block;position:absolute;left:16px;bottom:18px}
 @media(orientation:portrait){
@@ -229,7 +229,7 @@ body.roaming #fish{height:18px;margin:14px 0 20px}
  #harbor output{position:absolute;right:0;top:calc(66px + clamp(84px,17vmin,156px));font-size:12px;min-height:0;padding:3px 8px;background:#143c48c4;border-width:1px}
  #harbor .pad,#harbor .use{bottom:calc(92px + env(safe-area-inset-bottom))}
  #harbor .run{bottom:calc(158px + env(safe-area-inset-bottom))}
- #harbor .hint{bottom:calc(222px + env(safe-area-inset-bottom));width:94vw}
+ #harbor :is(.hint,.fresh){bottom:calc(222px + env(safe-area-inset-bottom));width:94vw}
  #harbor .use{max-width:46vw}
  body.roaming #toast{bottom:calc(290px + env(safe-area-inset-bottom))}
 }
@@ -239,11 +239,11 @@ body.roaming #fish{height:18px;margin:14px 0 20px}
  #harbor output{font-size:.92em;padding:4px 8px}
  #harbor .radar{width:76px}
  #harbor .pad{width:92px;height:92px}
- #harbor .hint{bottom:calc(82px + env(safe-area-inset-bottom));max-width:52vw}
+ #harbor :is(.hint,.fresh){bottom:calc(82px + env(safe-area-inset-bottom));max-width:52vw}
  #harbor .quest button{padding:4px 8px}
  body.roaming #toast{bottom:90px}
 }
-.contrast #harbor :is(.card,output,.tools,.hint,section),.contrast #harbor .quest button{background:#06141f;color:#fff;border-color:#fff}
+.contrast #harbor :is(.card,output,.tools,.hint,.fresh,section),.contrast #harbor .quest button{background:#06141f;color:#fff;border-color:#fff}
 .contrast #harbor .quest b{color:#ffe57d}
 .calm *{transition:none!important;animation:none!important}
 .satchel{white-space:normal;margin-top:10px}
@@ -365,7 +365,7 @@ dialog[open]:not(#ocean,#isle,#roam,.expedition){animation:rise .2s ease-out}
 #harbor .tools button{background:#ffffff0d;border:1px solid #ffffff14;box-shadow:none;border-radius:12px;gap:2px;font-weight:600}
 #harbor .tools button:is(:hover,:focus-visible){background:var(--gold);border-color:#a8742f}
 #harbor .tools canvas{position:static;width:26px;height:26px;filter:drop-shadow(0 1px 1px #0008)}
-#harbor .hint{background:linear-gradient(#fffdf6,#f7ebcf);color:var(--ink);border:1px solid var(--brass);border-radius:14px;box-shadow:var(--sheet)}
+#harbor :is(.hint,.fresh){background:linear-gradient(#fffdf6,#f7ebcf);color:var(--ink);border:1px solid var(--brass);border-radius:14px;box-shadow:var(--sheet)}
 #harbor section:not([hidden]){background:linear-gradient(#173f4ffa,#0d2733fa);border-radius:18px;padding:16px;box-shadow:var(--sheet);animation:rise .2s ease-out}
 #harbor section button{background:#ffffff0f;box-shadow:none}
 
@@ -384,7 +384,7 @@ dialog[open]:not(#ocean,#isle,#roam,.expedition){animation:rise .2s ease-out}
 }
 @media(orientation:landscape) and (max-height:500px){#harbor .tools canvas{width:20px;height:20px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.contrast :is(button:not([data-cell],[data-plot],[aria-pressed=true],[aria-current]),#shade #choices button,#harbor button:not([aria-pressed=true]),#harbor output,#harbor .tools,#harbor section,#harbor .hint,#harbor>span,.panel){background:#06141f;color:#fff;border-color:#fff}
+.contrast :is(button:not([data-cell],[data-plot],[aria-pressed=true],[aria-current]),#shade #choices button,#harbor button:not([aria-pressed=true]),#harbor output,#harbor .tools,#harbor section,#harbor :is(.hint,.fresh),#harbor>span,.panel){background:#06141f;color:#fff;border-color:#fff}
 .contrast :is(button:not([data-cell]),#shade #choices button,#shade #choices button:last-child,#harbor button):is(:hover,:focus-visible){background:#ffe57d;color:#000}
 .contrast :is(#shade article,.estate,.tide-home,#orchard,#fair){background:#fff;color:#10152a}
 .contrast #shade article :is(p,h1,strong){color:#10152a}
@@ -394,6 +394,81 @@ dialog[open]:not(#ocean,#isle,#roam,.expedition){animation:rise .2s ease-out}
 .contrast #orchard [data-plot=wet]:not(:hover,:focus-visible){background:#0b3d44}
 .contrast #orchard [data-plot=ripe]:not(:hover,:focus-visible){color:#000;background:#ffe57d}
 .contrast #harbor .card strong,.contrast #hudCoins{color:#ffe57d}
+/* Fitting room */
+#wardrobe{width:min(96vw,980px);height:min(94dvh,640px);max-width:none;max-height:none;margin:auto;padding:0;overflow:hidden;color:var(--ink);background:linear-gradient(#fffdf6,var(--paper) 30%,#f8ecd0);border:1px solid #8b6a3a;border-radius:20px;box-shadow:var(--sheet);font:16px/1.5 "Microsoft JhengHei",sans-serif}
+#wardrobe[open]{display:grid;grid-template-columns:minmax(250px,38%) minmax(0,1fr)}
+#wardrobe::backdrop{background:radial-gradient(ellipse at center,#0a222e8c,#061721d9)}
+#wardrobe canvas{position:static;inset:auto;image-rendering:pixelated}
+#wardrobe .mirror{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:20px;background:linear-gradient(#1d5058,#12323e);color:var(--foam);text-align:center}
+#wardrobe .mirror canvas{width:100%;height:auto;aspect-ratio:68/54;border-radius:14px;box-shadow:0 0 0 1px var(--brass),0 0 0 7px #fffaf0,0 0 0 8px var(--rule),0 16px 32px #0618225c}
+#wardrobe .mirror .row{justify-content:center;flex-wrap:wrap;gap:6px;margin-top:8px}
+#wardrobe output{min-height:3em;font-size:14px;line-height:1.5;color:var(--brass-lt)}
+#wardrobe .rack{display:flex;flex-direction:column;min-width:0;min-height:0;padding:16px 18px;gap:10px}
+#wardrobe header{position:static;display:flex;justify-content:space-between;pointer-events:auto;width:auto;order:0}
+#wardrobe header strong{font:700 clamp(19px,2.2vw,25px)/1.4 var(--serif);letter-spacing:.08em;color:#7c3524}
+#wardrobe button{min-height:44px;min-width:44px;padding:7px 13px;font:bold 15px/1.35 "Microsoft JhengHei",sans-serif;border:1px solid #0e333a;border-radius:10px;background:var(--deep);color:var(--foam);box-shadow:inset 0 1px #ffffff2b,0 1px 2px #06182240}
+#wardrobe button:is(:hover,:focus-visible),#wardrobe .main,#wardrobe .mirror [aria-pressed=true]{background:var(--gold);color:#3a2a22;border-color:#a8742f}
+#wardrobe button:focus-visible{outline:3px solid var(--coral);outline-offset:1px}
+#wardrobe .tabs{display:flex;flex-wrap:wrap;gap:5px}
+#wardrobe .tabs button{background:#fffaf0;color:#6a4b2f;border-color:var(--rule);box-shadow:none;border-radius:99px;padding-inline:14px}
+#wardrobe .tabs :is([aria-pressed=true],:hover){background:var(--coral);color:#fff;border-color:#8a3420}
+#wardrobe .goods{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:4px;scrollbar-width:thin;scrollbar-color:var(--brass) transparent}
+#wardrobe .goods p{margin:10px 0 8px;font-weight:bold;color:#7c3524}
+#wardrobe .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+#wardrobe .tile{display:grid;justify-items:center;gap:2px;width:100%;padding:6px 4px 8px;background:linear-gradient(#fffefa,#f5e8c9);color:#4a3830;border:1px solid var(--rule);font-size:14px;box-shadow:0 1px 2px #8b6a3a26}
+#wardrobe .tile canvas{width:72px;height:68px}
+#wardrobe .tile[aria-pressed=true]{background:linear-gradient(#fff3cc,#f7d68c);border-color:var(--coral);box-shadow:0 0 0 2px var(--coral)}
+#wardrobe .own{display:grid;gap:4px}
+#wardrobe .own>button:last-child{background:none;color:#8a3420;border-color:var(--rule);box-shadow:none;font-size:13px}
+#wardrobe .dyes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#wardrobe .dyes button{width:44px;padding:0;border-radius:50%;border:3px solid #fffaf0;background:radial-gradient(circle at 34% 28%,#ffffff70,#fff0 45%),var(--dye);box-shadow:0 0 0 1px var(--brass)}
+#wardrobe .dyes [aria-pressed=true]{box-shadow:0 0 0 3px var(--coral)}
+#wardrobe .end{justify-content:flex-end;gap:8px}
+#wardrobe .main{padding-inline:30px}
+#wardrobe .name{align-items:center}
+#wardrobe input{min-width:0;width:9em;min-height:44px;padding:8px 12px;color:var(--ink);background:#fffdf7;border:1px solid var(--brass);border-radius:10px;font:600 16px/1.4 "Microsoft JhengHei",sans-serif}
+@media(orientation:portrait){
+ #wardrobe{width:100vw;height:100dvh;border-radius:0;border:0}
+ #wardrobe[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ #wardrobe .mirror{padding:14px 14px 8px;gap:8px}
+ #wardrobe .mirror canvas{width:min(62vw,34dvh);margin:auto}
+ #wardrobe output{min-height:1.5em;font-size:13px}
+ #wardrobe .rack{padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:8px}
+ #wardrobe .rack header{position:absolute;top:8px;right:8px}
+ #wardrobe .rack header strong{display:none}
+ #wardrobe .tabs{flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
+ #wardrobe .tabs button{white-space:nowrap;flex:none}
+ #wardrobe .grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #wardrobe{width:100vw;height:100dvh;border-radius:0}
+ #wardrobe .mirror{padding:10px;gap:6px}
+ #wardrobe .mirror canvas{width:auto;max-width:100%;height:46dvh;margin:auto}
+ #wardrobe output{min-height:0;font-size:12px}
+ #wardrobe .rack{padding:8px 12px;gap:6px}
+ #wardrobe .rack header{position:absolute;top:6px;right:8px}
+ #wardrobe .rack header strong{display:none}
+ #wardrobe .tabs{padding-right:52px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+ #wardrobe .tabs button{flex:none}
+}
+.contrast #wardrobe{background:#fff;color:#10152a}
+.contrast #wardrobe :is(.tile,.goods p,header strong){color:#10152a;background:#fff}
+.contrast #wardrobe .dyes button{background:var(--dye)}
+.contrast #wardrobe :is(.tile,.dyes button)[aria-pressed=true]{box-shadow:0 0 0 4px #10152a}
+
+/* What is new */
+#shade article:has(.news){width:min(94%,900px)}
+.news{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px;white-space:normal}
+.news section{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-content:start;padding:10px;background:linear-gradient(#fffefa,#f6e9cb);border:1px solid var(--rule);border-radius:14px}
+.news canvas{position:static;inset:auto;width:100%;height:auto;aspect-ratio:96/44;border-radius:9px;box-shadow:0 0 0 1px var(--brass)}
+.news strong{font:700 18px/1.4 var(--serif)}
+.news span{font-size:15px;line-height:1.55;color:#463f45}
+#shade article .news button{min-height:44px;margin-top:auto;background:var(--deep);color:var(--foam);border-radius:10px;font-size:15px}
+#shade article .news button:is(:hover,:focus-visible){background:var(--gold);color:#3a2a22}
+@media(orientation:portrait){.news{grid-template-columns:minmax(0,1fr)}.news section{grid-template-columns:38% minmax(0,1fr);column-gap:12px}.news canvas{grid-row:1/4}}
+/* Seven tools still leave room for the stick and the action button on small screens. */
+@media(max-width:700px){#harbor .tools{gap:1px;padding:3px 2px}#harbor .tools button{width:44px;padding:4px 0;font-size:12px}}
+@media(max-width:340px){#harbor .tools{gap:0;padding:2px 1px}}
 </style>
 <main>
 <canvas width="480" height="270" aria-label="回聲村海島"></canvas>
@@ -413,5 +488,5 @@ dialog[open]:not(#ocean,#isle,#roam,.expedition){animation:rise .2s ease-out}
 <div id="chartView" hidden></div><div id="voyage" hidden></div><div id="fish" hidden><i></i></div><div id="choices"></div>
 </article></div>
 </main>
-<script src="rules.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="isles.js"></script><script src="happenings.js"></script><script src="wildlife.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="satchel.js"></script><script src="harbor.js"></script><script src="game.js"></script>
+<script src="rules.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="isles.js"></script><script src="happenings.js"></script><script src="wildlife.js"></script><script src="wardrobe.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="sound.js"></script><script src="news.js"></script><script src="satchel.js"></script><script src="harbor.js"></script><script src="game.js"></script>
 </html>

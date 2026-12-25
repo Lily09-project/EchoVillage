@@ -353,14 +353,8 @@ const Almanac=(()=>{
    if(!soundOn||!arch.journey.volume||document.hidden||ms<beat||!window.AudioContext||(!d.music&&!d.surf))return
    beat=ms+460+(i%4)*50
    const tone=parseInt(song[step%song.length],16)
-   if(d.music&&Number.isFinite(tone))chime([220*2**((tone+Letters.season()+i%3)/12)])
-   if(d.surf&&step%8===0){
-    audio??=new AudioContext()
-    const buf=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate),arr=buf.getChannelData(0)
-    for(let j=1;j<arr.length;j++)arr[j]=arr[j-1]*.96+(Math.random()-.5)*.03*arch.journey.volume*sin(Math.PI*j/arr.length)
-    const source=audio.createBufferSource()
-    source.buffer=buf;source.connect(audio.destination);source.start()
-   }
+   if(d.music&&Number.isFinite(tone))Sound.chime([220*2**((tone+Letters.season()+i%3)/12)],'music')
+   if(d.surf&&step%8===0)Sound.surf()
    step++
   }
   // North, east, west and south pedestals rotate between islands.
