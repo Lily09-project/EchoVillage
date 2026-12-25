@@ -49,6 +49,7 @@ const Townsfolk=(()=>{
  // What the town wants today, and why.
  const goods=['作物','花果','動物產品','魚獲']
  const sky=day=>['晴朗','海霧','東風','陣雨','晴朗','晴朗','西風'][(day*3+4)%7]
+ const root=name=>typeof module==='undefined'?{Heir,Ripple,Parlor}[name]:require('./'+name.toLowerCase()+'.js')
  const rumours={1:[0,20,'溪水漲了，菜運不過來'],2:[2,15,'羊走失了，奶少了'],3:[3,20,'漁船漏水，魚少了'],5:[3,15,'燈塔沒亮，漁船不敢出海'],6:[1,20,'路堵住了，水果送不到'],7:[0,25,'田埂全是泥，收成慢了'],8:[1,25,'羊吃了花圃'],9:[3,15,'貨箱漂走了'],10:[0,10,'多了一船旅人要吃飯'],11:[3,15,'夜航船迷了路'],12:[2,10,'路過的商人到處收貨'],19:[1,10,'有人演奏，大家想買花']}
  function demand(a,day,k,forecast=false){
   const d=a.townsfolk,out=[],season=Math.floor((day-1)/28)%4,w=sky(day)
@@ -58,6 +59,8 @@ const Townsfolk=(()=>{
   add([-10,-5,0,0,5,10,15][hash(day,k,41)%7],'今天的客人')
   add(annals().blessed(a,day,0)&&k<2?10:annals().blessed(a,day,1)&&k===3?5:annals().blessed(a,day,2)&&k===2?15:0,'今年的主題')
   add(Math.floor((a.annals?.folks.length??0)/3),'新村多了客人')
+  if(k<3)add(root('Heir').count(a,1)*5,'家傳的肥沃的手')
+  add(root('Ripple').gain(a,3),'大家的老朋友')
   if(!forecast&&a.happenings){
    const at=lib().Happenings.open(a.happenings,day),r=rumours[at]
    if(r?.[0]===k)add(r[1],r[2])
@@ -110,7 +113,7 @@ const Townsfolk=(()=>{
   const warm=(k,n)=>{d.heart[k]=Math.min(full,d.heart[k]+n)}
   const store=k=>spare[k]??=structuredClone(a[k])
   switch(op){
-   case 'talk':if(!num(i,count-1)||d.seen[i]===day)return false;d.seen[i]=day;warm(i,1+job(a,14,1)+Number(annals().blessed(a,day,3)));break
+   case 'talk':if(!num(i,count-1)||d.seen[i]===day)return false;d.seen[i]=day;warm(i,1+job(a,14,1)+Number(annals().blessed(a,day,3))+root('Heir').count(a,2));break
    case 'gift':if(!num(i,count-1)||!num(j,3)||d.gift[i]===day)return false;d.gift[i]=day;warm(i,(hash(i,3)%4===j?3:1)+job(a,8,1));if(j<3)bag[j]--;else bread--;break
    case 'mend':if(!num(i,count-1)||d.mend===day||bond(d,i,day)>3||d.ties[i]>3)return false;d.mend=day;d.ties[i]++;warm(i,2);warm(next(i),2);break
    case 'favour':{
@@ -225,6 +228,7 @@ const Townsfolk=(()=>{
   season:[['溪邊開花了，你看過了嗎？','春天的泥土踩起來會笑。','我打算今年種點不一樣的。'],['晚上到海邊坐坐，比什麼都涼。','蟬比鬧鐘還準時。','西瓜要拍一拍，聲音悶的才甜。'],['葉子掉得比我掃得快。','收成的日子，連影子都是金色的。','該把厚外套拿出來了。'],['雪地上的腳印，一看就知道是誰。','手放在茶杯上，心就回來了。','湖面結冰的聲音，像有人在敲玻璃。']]
  }
  function words2(i,n){
+  const fresh=n?'':Ripple.word(arch,i,s.day);if(fresh)return fresh
   const d=arch.townsfolk,p=people[i],q=people[next(i)],b=bond(d,i,s.day),out=[p.hello]
   const at=Happenings.open(arch.happenings,s.day)
   out.push(...chat[Letters.weather()],...chat.season[Letters.season()])
@@ -424,6 +428,6 @@ const Townsfolk=(()=>{
    train(row);sh.el(row,'span','今天還有 '+now.left+' 位客人　評價 '+'★'.repeat(rank(d.shops[k]))+'☆'.repeat(5-rank(d.shops[k])))
   }})
  }
- return {busy,chore,people,districts,shops,goods,start,valid,act,open,visit,shop,crowd,wander,mood,draw,stall,board,product,customer,demand,rate,sold,have,ready,known,task,partner,bond,next,tie,centres,look,hearts,reward,pool}
+ return {sky,busy,chore,people,districts,shops,goods,start,valid,act,open,visit,shop,crowd,wander,mood,draw,stall,board,product,customer,demand,rate,sold,have,ready,known,task,partner,bond,next,tie,centres,look,hearts,reward,pool}
 })()
 if(typeof module!=='undefined')module.exports=Townsfolk

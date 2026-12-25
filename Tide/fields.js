@@ -231,6 +231,7 @@ const Fields=(()=>{
   show('田園與別館','回紅屋睡覺推進農時。收成可賣給收購站，也能在廚房做成料理出售。',[
    ['六畦田園',farm],['牧場與蜂箱',barn],['收購站',market],['廚房',()=>kitchen()],['海風商街',street],['別館',()=>room()]],()=>Almanac.open())
  }
- return {tone,styles,shapes,start,valid,open,act,crops,goods,price,recipes,icons,label,save}
+ const ready=(f,day)=>f.plots.filter(p=>p&&growth(f,p,day)>=days(p[0])).length
+ return {ready,tone,styles,shapes,start,valid,open,act,crops,goods,price,recipes,icons,label,save}
 })()
 if(typeof module!=='undefined')module.exports=Fields

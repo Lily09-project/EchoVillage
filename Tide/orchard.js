@@ -210,6 +210,7 @@ const Orchard=(()=>{
   }
   document.body.append(dlg);draw();dlg.showModal()
  }
- return {start,valid,open,act,save,names,days,price}
+ const ready=(f,day)=>f.plots.filter(p=>p&&!left(f,p,day)).length
+ return {ready,start,valid,open,act,save,names,days,price}
 })()
 if(typeof module!=='undefined')module.exports=Orchard

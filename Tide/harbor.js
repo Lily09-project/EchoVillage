@@ -30,6 +30,9 @@ const Harbor=(()=>{
    under:(ox,oy,time)=>{const h=Homestead.state();Homestead.pen(71*tile-ox-8,134*tile-oy-8,h,time);Homestead.pen(71*tile-ox-8,134*tile-oy-8,h,time,true)},mid:[76,137]},
   {id:'shipyard',name:'造船塢',at:[139,212],up:94,clear:[132,204,146,214],block:[135,208,142,211],verb:'進入',open:()=>Seafaring.open(0),
    stand:(a,b,time)=>Seafaring.yard(a,b,arch.seafaring,time),mid:[139,211]},
+  {id:'gangway',name:'你的船',at:[135,212],up:34,verb:'登上',open:()=>Cabin.open(),mid:[135,211]},
+  {id:'manor',name:'東岸園地',at:[163,154],up:46,clear:[164,138,189,169],block:[163,153,163,153],verb:'打理',open:()=>Manor.open(),under:(ox,oy)=>Manor.under(ox,oy),stand:(a,b,time)=>Manor.sign(a,b,time),mid:[163,153],reach:520},
+  {id:'exhibit',name:'展示廳',at:[173,128],up:84,clear:[168,121,178,129],block:[170,124,176,127],verb:'進入',open:()=>Exhibit.open(),stand:(a,b,time)=>Exhibit.house(a,b,time),mid:[173,127]},
   {id:'board',name:'委託公告欄',at:[124,129],up:52,block:[123,128,125,128],verb:'閱讀',open:()=>Townsfolk.open(0),stand:(a,b,time)=>Townsfolk.board(a,b,time),mid:[124,128]},
   {id:'stable',name:'小馬廄',at:[108,122],up:64,clear:[103,116,113,123],block:[105,120,111,121],verb:'進入',open:()=>Hearth.stable(),stand:(a,b,time)=>Hearth.shed(a,b,riding||horse?0:arch.hearth.pony,time),mid:[108,121]},
   {id:'stone',name:'年度石碑',at:[131,133],up:50,block:[130,132,132,132],verb:'閱讀',open:()=>Annals.open(0),stand:(a,b,time)=>Annals.stone(a,b,time),mid:[131,132]},
@@ -40,7 +43,7 @@ const Harbor=(()=>{
   // Ten small shops in two rows, on their own paved street south of the square.
   ...'藤子花束 仲夏裁縫鋪 茗茗茶攤 阿歲雜貨 錨妹打鐵鋪 粉粉麵包坊 信宜代筆 香香調香室 小鹿糖果店 畫眉畫室'.split(' ').map((name,k)=>{
    const u=134+k%5*6,v=k<5?149:157
-   return {id:'shop'+k,name,at:[u,v+1],up:78,clear:k?undefined:[130,143,162,161],block:[u-1,v-1,u+1,v],verb:'進入',open:()=>Townsfolk.shop(k),
+   return {id:'shop'+k,name,at:[u,v+1],up:78,clear:k?undefined:[130,143,162,161],block:[u-1,v-1,u+1,v],verb:'走進',open:()=>Parlor.open(k),
     stand:(a,b,time)=>Townsfolk.stall(k,a,b,time),mid:[u,v],reach:k?0:420,under:k?undefined:paving}
   })
  ]
@@ -126,7 +129,7 @@ const Harbor=(()=>{
  const footbridge=(x,y)=>(y===118||y===119)&&Math.abs(x-river(y))<=3
  const table=(x,y)=>y===127&&x>=131&&x<=133
  // Today's happening may close a road or let the tide uncover new ground.
- let event=-1,scene=-1,shut=new Set(),extra=new Set()
+ let event=-1,scene=-1,shut=new Set(),extra=new Set(),lawn=new Set(),plot=''
  function happen(k,ground=k){
   event=k
   if(ground===scene)return false
@@ -142,7 +145,7 @@ const Harbor=(()=>{
  }
  function walk(x,y){
   if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>=size||y<0||y>=size)return false
-  if(shut.has(x+size*y))return false
+  if(shut.has(x+size*y)||lawn.has(x+size*y))return false
   if(extra.has(x+size*y)||built[0]&&footbridge(x,y)||built[1]&&pier(x,y))return true
   return !(built[2]&&table(x,y))&&!solid[x+size*y]
  }
@@ -547,8 +550,11 @@ const Harbor=(()=>{
   residents.forEach(({name,x:a,y:b,id,kin,job,at})=>stops.push({name:name+' · '+job,verb:'拜訪',x:a,y:b,at,id:kin?'kin'+id:'site'+(5+id),
    fn:()=>kin?Kin.resident(id):id<3?interact(5+id):Tales.resident(id),person:true}))
   grounds.forEach(g=>stops.push({name:g.name,verb:g.verb,x:g.at[0],y:g.at[1],up:g.up,id:g.id,fn:g.open}))
-  if(arch.home.cat&&arch.homestead.dug!==s.day){const [a,b]=safe(...Homestead.burrow(s.day));stops.push({name:'貓咪發現的東西',verb:'挖開',x:a,y:b,up:20,id:'dig',fn:dig})}
+  if(arch.home.cat&&!arch.errand.out&&arch.homestead.dug!==s.day){const [a,b]=safe(...Homestead.burrow(s.day));stops.push({name:'貓咪發現的東西',verb:'挖開',x:a,y:b,up:20,id:'dig',fn:dig})}
   if(event>=0){const [name,[a,b]]=Happenings.list[event];stops.push({name,verb:'處理',x:a,y:b,fn:Happenings.meet,id:'event',up:52})}
+  if(arch.errand.out){const [a,b]=Errand.where(arch);stops.push({name:'出任務的貓咪',verb:'看看',x:a,y:b,up:24,id:'cat',fn:Errand.meet})}
+  if(Heir.stage(arch.heir,s.day)>0&&shift()<2){const [a,b]=safe(...[[118,130],[111,130],[131,131],[123,131]][(s.day+shift())%4]);stops.push({name:Heir.names[arch.heir.kid[1]],verb:'叫',x:a,y:b,up:34,id:'kid',fn:()=>Heir.open(0)})}
+  stops.push(...Trail.stops(arch,s,{sky:Letters.weather(),cloak:arch.wardrobe.wear?.[2]===5,riding}))
   const now=Courier.step(arch.courier,s.day)
   if(now==='find')stops.push({name:'被風吹走的信',verb:'撿起',x:105,y:128,fn:Courier.letter,id:'letter'})
   if(now==='choose'||now==='evening')stops.push({name:'受傷的信差',verb:'關心',x:113,y:118,fn:Courier.runner,id:'runner',person:true})
@@ -571,7 +577,7 @@ const Harbor=(()=>{
   const index=[...menu.children].indexOf(document.activeElement)
   menu.replaceChildren()
   stops.forEach((stop,i)=>{
-   if(stop.crowd)return
+   if(stop.crowd||stop.near)return
    const button=document.createElement('button')
    button.textContent=stop.name;button.onclick=()=>navigate(...beside(stop),i)
    menu.append(button)
@@ -591,6 +597,8 @@ const Harbor=(()=>{
  function survey(){
   const d=arch.happenings,calm=s.end>=0
   const fresh=happen(calm?-1:Happenings.open(d,s.day),calm?-1:Happenings.scene(d,s.day))
+  // Whatever was built on the new land stands in the way like any other wall.
+  if(plot!==Manor.key(arch.manor)){plot=Manor.key(arch.manor);lawn=new Set(Manor.blocks(arch.manor).map(([a,b])=>a+size*b))}
   if(works(s.built)||fresh){chunks.clear();paintKey=''}
  }
  function refreshHud(){
@@ -621,6 +629,7 @@ const Harbor=(()=>{
   // The first morning belongs to the lesson, so the letters wait until it is over.
   if(Controls.data.lesson||s.day>1||s.festival>=0)line('第 '+Math.min(100,arch.saga.stage+1)+' 封',Saga.brief(),()=>goTo('mailbox',false))
   if(side)line('來信',side[0],()=>goTo(side[1],false))
+  if(Controls.data.lesson||s.day>1||s.festival>=0)line('今日手帳',Diary.brief(),()=>Diary.open(Diary.guiding(arch,s)&&Diary.ready(arch,s)?1:0))
   if(event>=0)line('今日',Happenings.list[event][0],()=>goTo('event',false))
   lessonStep()
  }
@@ -660,7 +669,7 @@ const Harbor=(()=>{
  const steps=[]
  let pet=null
  function heel(){
-  if(!arch.home.cat){pet=null;return}
+  if(!arch.home.cat||Errand.away(arch)){pet=null;return}
   if(!arch.following){pet=[122.4,128.6,1,0,true];return}
   const last=steps.at(-1)
   if(last&&Math.hypot(last[0]-x,last[1]-y)>4)steps.length=0
@@ -755,7 +764,7 @@ const Harbor=(()=>{
   root.id='harbor'
   root.innerHTML='<canvas aria-label="回聲港步行地圖"></canvas><div class="hud"><button class="card" title="收合或展開任務"><strong id="hudDay"></strong><span><i id="hudPower" role="img"></i><b id="hudCoins"></b><em aria-hidden="true"></em></span></button><div class="quest"></div></div>'+
    '<nav><output></output><button class="guide">導覽</button><button class="menu">選單</button></nav><section hidden aria-label="導覽"></section>'+
-   '<div class="hint" hidden><p></p><button>帶路</button><button>略過教學</button></div><div class="fresh" hidden><p>回聲村大更新：走進家裡、騎小馬、登島潛水、釣魚大賽和一百位鄰居。</p><button>看新功能</button><button aria-label="關閉更新通知">✕</button></div><div class="tools" role="toolbar" aria-label="工具列"></div>'+
+   '<div class="hint" hidden><p></p><button>帶路</button><button>略過教學</button></div><div class="fresh" hidden><p>新的一版：今日手帳、東岸園地、走進船艙和十間小舖、貓咪出任務，還有家人與傳承。</p><button>看新功能</button><button aria-label="關閉更新通知">✕</button></div><div class="tools" role="toolbar" aria-label="工具列"></div>'+
    '<button class="run" aria-pressed="false">跑</button><button class="use">附近地點</button><div class="studio" role="toolbar" aria-label="拍照設定"></div><button class="back">結束拍照</button>'
   $('status').before(root)
   view=root.querySelector('canvas');ctx=view.getContext('2d')
@@ -832,8 +841,12 @@ const Harbor=(()=>{
   window.addEventListener('blur',halt)
   document.addEventListener('visibilitychange',()=>{if(document.hidden){halt();if(active)remember()}})
   window.addEventListener('pagehide',()=>{if(active)remember()})
-  map=document.createElement('canvas');map.width=map.height=128
-  const base=map.getContext('2d')
+  // The small map fills in right after the first picture is on screen.
+  setTimeout(chart,30)
+ }
+ function chart(){
+  const paper=document.createElement('canvas');paper.width=paper.height=128
+  const base=paper.getContext('2d')
   const palette={...colors,sea:'#1f7388',river:'#4bc5d8',falls:'#d9fbff',bridge:'#d78544',road:'#ffe39c',grass:'#83ad61'}
   for(let row=0;row<128;row++)for(let col=0;col<128;col++){
    base.fillStyle=palette[kind(col*2,row*2)];base.fillRect(col,row,1,1)
@@ -842,9 +855,11 @@ const Harbor=(()=>{
    base.fillStyle='#4e3343';base.fillRect(u/2-2,v/2-2,5,5)
    base.fillStyle=cream;base.fillRect(u/2-1,v/2-1,3,3)
   }
+  map=paper
  }
  function compass(){
   const overlay=radar.getContext('2d')
+  if(!map)return
   overlay.drawImage(map,0,0)
   if(dest!==null){
    overlay.fillStyle='#ffce50'
@@ -931,7 +946,7 @@ const Harbor=(()=>{
   if(!moved){moved=true;lessonStep()}
   dx=Math.sign(Math.round(vx*2));dy=Math.sign(Math.round(vy*2))
   const fast=held.has('run')||held.has('padrun')||padRun
-  const step=Math.min(course.length?length:9,dt*(course.length?22:fast?11:6)*(Homestead.eaten(arch.homestead,s.day,1)?1.35:1)*(riding?1.5:1))
+  const step=Math.min(course.length?length:9,dt*(course.length?22:fast?11:6)*(Homestead.eaten(arch.homestead,s.day,1)?1.35:1)*(riding?1.5:1)*(1+Ripple.gain(arch,0)/100))
   const u=x+step*vx/length,v=y+step*vy/length
   if(walk(Math.round(u),Math.round(y)))x=u
   if(walk(Math.round(x),Math.round(v)))y=v
@@ -1104,6 +1119,12 @@ const Harbor=(()=>{
    for(const g of grounds)if(g.stand)at(g.mid[0],g.mid[1],(a,b)=>g.stand(a,b,time),90)
    Annals.lots.forEach(([u,v],k)=>at(u,v,(a,b)=>Annals.house(k,a,b,time),80))
    if(event>=0){const [a,b]=Happenings.list[event][1];at(a,b-.3,(u,v)=>Happenings.draw(event,u,v,time),70)}
+   for(const [a,b,fn] of Manor.things(time))at(a,b,fn,120)
+   for(const r of stops){
+    if(r.id==='cat')at(r.x,r.y,(a,b)=>Homestead.cat(a,b,arch.homestead.cat[3],Errand.back(arch.errand,s.day)?0:Math.round(sin(time*7)),sin(time*.7)>0?1:-1,Errand.back(arch.errand,s.day),time),40)
+    if(r.id==='kid')at(r.x,r.y,(a,b)=>Heir.child(a,b,arch.heir,s.day,0,time,...(Math.hypot(r.x-x,r.y-y)<3?[Math.sign(Math.round(x-r.x)),1]:[sin(time*.5)>0?1:-1,1]),Math.hypot(r.x-x,r.y-y)<3?null:{name:'cheer',t:(time%1.6)/1.6}),40)
+    if(typeof r.id==='string'&&(r.id.startsWith('trail')||r.near))at(r.x,r.y+.2,(a,b)=>Trail.mark(a,b,time,r.near),50)
+   }
    if(built[2])at(132,127.4,longTable,60)
    if(built[1])at(126.5,134,(a,b)=>boat(a,b+Math.round(sin(time*1.5))))
    const now=Courier.step(arch.courier,s.day)
@@ -1144,7 +1165,7 @@ const Harbor=(()=>{
     label.hidden=hidden||a<-20||a>w+20||b<0||b>h+40||i<places.length&&Math.hypot(x-r.x,y-r.y)<2
     // Hands at work are not to be covered by the name of the place.
     if(doing&&!r.person&&Math.abs(a-w/2)<60&&Math.abs(b-h*.58)<60)label.hidden=true
-    if(r.crowd&&Math.hypot(spotOf(r).x-x,spotOf(r).y-y)>4.5)label.hidden=true
+    if((r.crowd||r.near)&&Math.hypot(spotOf(r).x-x,spotOf(r).y-y)>4.5)label.hidden=true
     if(label.hidden)return
     label.style.left=a/w*100+'%'
     let top=(i<places.length?b+2:r.person?b-38:b-(r.up??26))*scale

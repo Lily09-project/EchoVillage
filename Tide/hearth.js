@@ -156,6 +156,9 @@ const Hearth=(()=>{
  const chores=['我一早把田都澆過了，泥土喝得很滿意。','多烤了一個麵包，放在你的袋子裡。','在海邊撿到一段好木頭，幫你扛回來了。','天沒亮就去釣魚，這條給你。']
  const say=(who,period,day)=>hours[period][hash(day,who,period)%5].replace('{job}',Kin.cast[who][2])
  const spots=[[23,6],[20,12],[53,9]]
+ // A growing child and the elders who handed over the keys find the nearest free floor to their favourite corner.
+ const near=(walk,x,y)=>{for(let r=0;r<6;r++)for(let v=-r;v<=r;v++)for(let u=-r;u<=r;u++)if(Math.max(Math.abs(u),Math.abs(v))===r&&walk(x+u,y+v)&&where(x+u,y+v)===where(x,y))return [x+u,y+v];return [x,y]}
+ const elders=['門口那雙鞋，還是你小時候那雙大一號的。','我只是坐在這裡，什麼都沒管。真的。','那年我剛下船的時候，這裡只有一塊田。','你做得比我好。別得意，好一點點而已。','晚上別太晚回來。……好吧，晚一點也沒關係。']
 
  function open(from){
   if(s.end!==-1)return panel('燈火仍明','看完祭典後再回家吧。')
@@ -178,6 +181,7 @@ const Hearth=(()=>{
    row.push(['一起散步',()=>go(api,()=>Kin.resident(w))])
    api.say(name+(married(arch)?'　結婚第 '+(s.day-arch.kin.wedding+1)+' 天':''),text,row)
   }
+  const kin=()=>{const h=arch.heir,last=h.line.at(-1),out=[];if(h.kid)out.push({id:'kid',name:Heir.names[h.kid[1]],at:near(walk,...(period===2?[49,11]:[20,14]))});if(last){out.push({id:'elder',name:last[0]<0?'第一代旅人':Heir.names[last[0]],at:near(walk,27,12)});if(last[4]>=0)out.push({id:'mate',name:Kin.cast[last[4]][0],at:near(walk,28,11)})}return out}
   const cat=t=>{const k=hash(s.day,period)%3;return [[18.6,12.6,0],[49.5,10,1],[7+Math.sin(t*.25)*3,14.2,2]][k]}
   const world={
    id:'home',name:'我的家',w:W,h:H,start:from??[16,14],tune:-1,exit:'出門',view:290,tall:400,indoor:true,
@@ -199,6 +203,7 @@ const Hearth=(()=>{
     if(d().shared>=7)list.push([4.5,(ox,oy)=>{const x=13*16+8-ox,y=5*16-oy;box(x-6,y-9,13,9,ink);box(x-5,y-8,11,7,'#c1614f');for(let j=-3;j<4;j++)line(x,y-9,x+j*3,y-20+Math.abs(j)*2+Math.round(sin(t+j)),'#4f9a5a',2);oval(x-3,y-19,2,2,'#ffb0c0')},13])
     if(d().shared>=14)list.push([13.6,(ox,oy)=>{const r=Math.round(sin(t*1.3)*2),x=19*16+8-ox,y=14*16+6-oy;box(x-9+r,y-20,19,13,ink);box(x-8+r,y-19,17,11,'#b1703d');for(let j=0;j<4;j++)box(x-6+r+j*4,y-18,2,9,'#e0a86a');box(x-10,y-8,21,5,ink);box(x-9,y-7,19,3,'#e2795a');line(x-12,y-1-r,x+12,y-1+r,ink,3)},19])
     if(arch.home.cat){const [x,y,k]=cat(t);list.push([y,(ox,oy)=>{if(!k){oval(x*16+8-ox,y*16+8-oy,13,6,ink);oval(x*16+8-ox,y*16+7-oy,12,5,'#d8a060')}Homestead.cat(x*16+8-ox,y*16+7-oy,arch.homestead.cat[3],k===2?Math.round(sin(t*8)):0,Math.cos(t*.25)>0?1:-1,k!==2,t)},x])}
+    for(const {id,at:[x,y]} of kin())list.push([y-.1,(ox,oy)=>{const p=Stroll.live?.p,by=p&&Math.hypot(p.x-x,p.y-y)<3,dx=by?Math.sign(Math.round(p.x-x)):id==='kid'?(sin(t*.4)>0?1:-1):0,a=x*16+8-ox,b=y*16+14-oy,last=arch.heir.line.at(-1);id==='kid'?Heir.child(a,b,arch.heir,s.day,0,t,dx,1):id==='elder'?Wardrobe.figure(a,b,last[1],0,t,dx,1):person(a,b,4+last[4],0,t,dx,1)},x])
     const w=who();if(w>=0){const [x,y]=spots[period];list.push([y,(ox,oy)=>person(x*16+8-ox,y*16+14-oy,4+w,0,t,...(Stroll.live&&Math.hypot(Stroll.live.p.x-x,Stroll.live.p.y-y)<4?[Math.sign(Math.round((Stroll.live.p.x-x)/2)),1]:[0,period?1:-1])),x])}
     return list
    },
@@ -225,6 +230,7 @@ const Hearth=(()=>{
      {name:'工作檯',verb:'使用',x:38,y:28,up:28,wide:2,far:7,fn:api=>go(api,()=>Home.open())},{name:'儲物箱',verb:'打開',x:46,y:29,up:36,wide:2,far:7,fn:api=>go(api,()=>Satchel.open())},
      {name:'菇床',verb:'採',x:52,y:29,up:36,wide:2.4,far:7,fn:api=>{if(d().shroom===s.day)return api.note('今天採過了，明天又會冒出來。');const was=arch.home.coins;api.perform('reap',()=>{const wrong=Sheet.save(()=>act(arch,s,'shroom'));api.redraw();api.note(wrong||'採了一籃菇，賣給食堂。貝幣 +'+(arch.home.coins-was))})}},
      {name:'往上的石階',verb:'走',x:34,y:31,up:34,wide:2,fn:api=>move(api,[27,13],'一樓')}]
+    for(const {id,name,at:[x,y]} of kin())list.push({name,verb:'和',x,y,up:id==='kid'?28:34,far:8,person:true,fn:api=>id==='kid'?api.say(name,'「'+Heir.line(arch.heir,s.day)+'」',[['一起做點事',()=>go(api,()=>Heir.open(0))]]):api.say(name,'「'+elders[hash(s.day,id==='elder'?1:2,period)%5]+'」',[['看看家譜',()=>go(api,()=>Heir.open(1))]])})
     const w=who();if(w>=0){const [x,y]=spots[period];list.push({name:Kin.cast[w][0],verb:'和',x,y,up:34,far:8,person:true,fn:talk})}
     if(arch.home.cat){const [x,y,k]=cat(performance.now()/1000);list.push({name:'貓咪',verb:'摸摸',x:Math.round(x),y:Math.round(y),up:22,person:true,fn:api=>api.perform('cheer',()=>api.note(['呼嚕呼嚕。','牠翻過來，把肚皮給你看。','牠用頭撞了你的手一下。'][k]))})}
     const here=where(Math.round(Stroll.live?.p.x??16),Math.round(Stroll.live?.p.y??14));return list.filter(q=>where(q.x,q.y)===here)

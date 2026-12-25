@@ -43,7 +43,8 @@ function walkable(x,y){
 // Search in four-pixel steps so a tap from across the island can go around buildings.
 // The walkable terrain never changes on this island. Cache grid neighbors once.
 const gridWidth=121,gridSize=gridWidth*69
-const neighbors=Array.from({length:gridSize},(_,k)=>{
+let nearby4=null
+const neighbors=()=>nearby4??=Array.from({length:gridSize},(_,k)=>{
  const x=k%gridWidth*4,y=Math.floor(k/gridWidth)*4
  const cells=[]
  if(walkable(x+4,y))cells.push(k+1)
@@ -54,6 +55,7 @@ const neighbors=Array.from({length:gridSize},(_,k)=>{
 })
 const queue=new Uint16Array(gridSize),parent=new Int16Array(gridSize)
 function route(x,y){
+ const near=neighbors()
  const start=Math.round(p.x/4)+Math.round(p.y/4)*gridWidth
  parent.fill(-1)
  queue[0]=start;parent[start]=start
@@ -63,7 +65,7 @@ function route(x,y){
   const d=Math.hypot(dx,dy)
   if(d<min){best=u;min=d}
   if(min<3)break
-  for(const n of neighbors[u]){
+  for(const n of near[u]){
    if(parent[n]!==-1)continue
    parent[n]=u;queue[size++]=n
   }
@@ -212,7 +214,7 @@ function commit(action,i,v){
  if(action==='land')Arch.rescue(arch,s.day,i)
  const skill=['farm','fish','wood','bake','land'].indexOf(action)
  if(skill>=0)arch.home.xp[skill]=Math.min(1e9,arch.home.xp[skill]+5)
- if(action==='sleep'||action==='continue'){settle();Calling.wake(arch,s);Annals.wake(arch,s)}
+ if(action==='sleep'||action==='continue'){settle();Calling.wake(arch,s);Annals.wake(arch,s);Ripple.wake(arch,s)}
  save();refresh();chime()
  if(action==='sleep'||action==='continue')Motion.day('第 '+s.day+' 天','春夏秋冬'[Letters.season()]+'季 '+((s.day-1)%28+1)+' 日 · '+Letters.weather())
  if(!persistent&&!locked)toast('無法存檔')
@@ -328,7 +330,7 @@ $('life').onclick=Almanac.open
 $('trail').onclick=()=>Almanac.walk(0)
 $('book').onclick=$('goal').onclick=journal
 $('sail').onclick=voyage
-$('menu').onclick=()=>panel('回聲村 ・ 群島來信 8.0 開發版',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],['群島來信',Letters.hub],['群島航記',()=>Journey.open()],['造船塢與遠洋',()=>Seafaring.open()],['居民與小鎮',()=>Townsfolk.open()],['職業與天賦',()=>Townsfolk.open(4)],['一百封信',()=>Saga.open()],['潮風遊藝場',()=>Arcade.open()],['成就與年報',()=>Album.open()],['回聲鎮志',()=>Annals.open()],['釣魚大賽',()=>Derby.show()],['相簿',()=>Annals.open(4)],['試衣間',Wardrobe.open],['拍照模式',()=>{Harbor.open();Harbor.photo()}],['聲音',()=>Sound.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],['這次更新',News.open],...webLinks,['重新遊玩',restart]])
+$('menu').onclick=Menu.open
 $('sound').textContent=soundOn?'♫ 開':'♫ 關'
 $('sound').onclick=Sound.mute
 c.canvas.onpointerdown=e=>{
@@ -414,6 +416,7 @@ settle()
 Sound.boot()
 Harbor.boot()
 refresh()
+$('splash').classList.add('gone');setTimeout(()=>$('splash').remove(),700)
 if(s.end>=0)festival()
 else if(!persistent)toast('瀏覽器無法儲存，關閉分頁會失去進度。')
 requestAnimationFrame(frame)

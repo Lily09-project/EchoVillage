@@ -1,8 +1,18 @@
 'use strict'
 // Tells returning players what changed, once per release, and takes them straight to it.
 const News=(()=>{
- const release='2026-12-shores'
+ const release='2026-12-days',latest=10
  const list=()=>[
+  ['diary','今日手帳','一頁看完今天能做的事，點了就帶路。還有十位鄰居，每天帶你認識一樣新東西。','翻開手帳',()=>Diary.open()],
+  ['menu','選單換成圖片','二十一個字的按鈕，改成十八張圖卡，分成今天、鎮上和我的。有事在等你，卡片會亮紅點。','看看選單',()=>Menu.open()],
+  ['manor','東岸園地','小舖街東邊六塊空地。買下來鋪路、種樹、蓋房子，三十種東西隨你擺，擺好就出現在港區。','去看地',()=>Manor.open()],
+  ['cabin','走進船艙','船越大，艙房越多。裝海圖桌、爐灶和大水族箱，把釣到的魚養起來，和船員一起吃飯。','上船',()=>Cabin.open()],
+  ['parlor','走進十間小舖','每間店都有自己的室內、老闆和客人。常去坐坐，老闆會拿出不賣給別人的紀念品。','逛小舖街',()=>Parlor.street()],
+  ['errand','貓咪出任務','十件任務，每件三種結局。派牠出門一到三天，回來會帶著紀念品和一段故事。','派貓咪出門',()=>Errand.open()],
+  ['exhibit','展示廳','博物館旁的新館。二十四座展示臺，魚、遺物、徽章和紀念品都能擺，每天有人來看。','去布置',()=>Exhibit.open()],
+  ['trail','連環心事','六段要走遍半個鎮的故事，每段兩種收尾。另外藏了十二個只在特定時候出現的祕密。','翻開心事本',()=>Trail.open()],
+  ['ripple','幫過的忙會留下來','港邊的事解決了，鄰居會變熟；放著不管，隔天就有人吵架。幫久了，全鎮會回報你。','看看人情',()=>Annals.open(5)],
+  ['heir','家人與傳承','接一個孩子回家，陪他長大，最後把鑰匙交出去。單身或有伴侶都可以，不做也沒關係。','看看家裡',()=>Heir.open()],
   ['shores','十一座島可以走了','霧裡點燈、踩浪、乘風、推鹽磚、滑冰……每座島有自己的走法、市集和特產，低買高賣賺差價。','開船去看看',()=>Journey.open()],
   ['deep','潛進海底','珊瑚礁、沉船和海溝三處海底，帶相機去拍 72 種生物，找回 15 件遺物。','看海底圖鑑',()=>Seafaring.open(5)],
   ['home','走進你的家','客廳照著你的布置擺好，還有廚房、臥室、露台和地下室。一起吃早餐，家裡會慢慢長出新東西。','回家',()=>Hearth.open()],
@@ -30,6 +40,16 @@ const News=(()=>{
  // A first visit has nothing to compare with, so only players with an earlier save see the notice.
  function boot(returning){if(!returning&&!seen()){Controls.data.news=release;Controls.store()}}
  const pictures={
+  diary(c2){stage(c2,()=>{box(0,0,96,44,'#f4dcae');box(0,36,96,8,'#a9683f');box(14,5,68,35,ink);box(15,6,33,33,'#fffaf0');box(49,6,32,33,'#fff4dc');box(47,6,3,33,'#e0c8a0');for(let j=0;j<5;j++){box(20,11+j*6,4,4,ink);box(21,12+j*6,2,2,j<3?'#5a9a6a':'#fffaf0');box(27,12+j*6,[16,12,17,10,14][j],2,j<3?'#c8b8a0':'#8a6a5a')}oval(65,17,7,7,'#ffd35d');oval(65,17,5,5,'#fff2b0');for(let j=0;j<3;j++)box(54,28+j*4,[22,17,20][j],1,'#c8a888');box(76,2,6,16,'#c1512f');box(78,18,2,3,'#c1512f')},true)},
+  menu(c2){stage(c2,()=>{box(0,0,96,44,'#2c6d78');for(let j=0;j<6;j++){const x=6+j%3*29,y=4+(j>2?20:0);box(x,y,26,17,ink);box(x+1,y+1,24,15,'#fffaf0');box(x+2,y+2,22,9,['#8fd3ee','#ffe8b0','#a8d88a','#f8d0d8','#9fdcea','#e8d8f8'][j]);box(x+5,y+13,16,1,'#8a6a5a')}oval(31,5,3,3,'#e2495f')},true)},
+  manor(c2){stage(c2,()=>{box(0,0,96,44,'#a2d684');box(0,28,96,9,'#e8c48c');for(let j=0;j<12;j++)box(j*8,28+j%2*4,7,3,'#f2d6a4');seed=9;tree(12,28,7,0);c.save();c.translate(48,30);c.scale(.62,.62);cottage(0,0,['#fff3d8','#5a86b8',ink]);c.restore();for(let j=0;j<5;j++)for(let i=0;i<2;i++)oval(72+j*5,16+i*7,2,2,['#e2495f','#ffd35d','#8a6ad0'][(i+j)%3]);for(let j=0;j<6;j++){box(66+j*5,6,2,7,'#fffaf0')}box(65,8,30,1,'#fffaf0');Wardrobe.figure(78,42,Wardrobe.current(),0,1,-1,0,{name:'hammer',t:.4})},true)},
+  cabin(c2){stage(c2,()=>{box(0,0,96,44,'#f4dcae');box(0,30,96,14,'#b1703d');for(let j=0;j<8;j++)box(j*12,30,1,14,'#8a5230');for(const x of [14,82]){oval(x,14,9,9,ink);oval(x,14,8,8,'#d9b45a');oval(x,14,6,6,'#8fd0ee');box(x-6,15,12,4,'#3a93b4')}c.save();c.translate(48,34);c.scale(.6,.6);Cabin.stuff.tank(0,0,{gear:[0,0,3],tank:[2,9,20]},1);c.restore();Wardrobe.figure(80,42,Wardrobe.current(),0,1,-1,0)},true)},
+  parlor(c2){stage(c2,()=>{box(0,0,96,44,'#fbe8c8');box(0,34,96,10,'#d99a5e');box(0,0,96,4,'#e2495f');for(let j=0;j<12;j++)oval(j*8+4,5,4,2,'#e2495f');Townsfolk.draw(91,48,34,0,1);box(22,28,52,14,ink);box(23,29,50,3,'#ffe2ae');box(23,32,50,9,'#8a4a30');for(const [k,x] of [[5,32],[2,62]]){c.save();c.translate(x,23);c.scale(.4,.4);Townsfolk.product(k,0,0,[0,1,0],1);c.restore()}Wardrobe.figure(10,42,Wardrobe.current(),0,1,1,0)},true)},
+  errand(c2){stage(c2,()=>{box(0,0,96,44,'#a8d88a');box(0,30,96,10,'#e8cf9c');c.save();c.translate(40,36);c.scale(1.5,1.5);Homestead.cat(0,0,arch.homestead.cat[3],1,1,false,1);c.restore();c.save();c.translate(64,35);c.scale(.9,.9);Errand.gift(0,0,0);c.restore();for(let j=0;j<3;j++)oval(12+j*7,37-j%2*3,1,1,'#8a6a4a')},true)},
+  exhibit(c2){stage(c2,()=>{box(0,0,96,30,'#5a4a78');for(let j=0;j<12;j++)box(j*8,0,4,30,'#625284');box(0,30,96,14,'#e4dce8');for(const [x,k] of [[18,205],[48,13],[78,500]]){c.globalAlpha=.2;for(let j=0;j<28;j++)box(x-4-j*.3,j,8+j*.6,1,'#fff6c8');c.globalAlpha=1;box(x-10,28,21,15,ink);box(x-9,29,19,13,'#f4eef8');Exhibit.thing(k,x,29,1)}},true)},
+  trail(c2){stage(c2,()=>{box(0,0,96,44,'#2a3560');for(let j=0;j<20;j++)box(j*37%96,j*13%30,1,1,'#fff7c8');box(0,34,96,10,'#3f6a5a');[[14,36],[30,31],[46,36],[62,30],[78,35]].forEach(([x,y],j,l)=>{if(j)line(l[j-1][0],l[j-1][1],x,y,'#ffe27a');oval(x,y,3,3,ink);oval(x,y,2,2,'#ffe27a')});Trail.token(3,30,26,1);Trail.token(4,78,30,1);Wardrobe.figure(54,42,Wardrobe.current(),0,1,1,0,{name:'read',t:0})},true)},
+  ripple(c2){stage(c2,()=>{box(0,0,96,44,'#cfeef4');box(0,34,96,10,'#a8d88a');Townsfolk.draw(20,28,42,0,1,1,0);Townsfolk.draw(21,68,42,0,2,-1,0);for(let j=0;j<9;j++){const w=[7,9,9,9,7,5,3,1,0][j];box(48-w,10+j,w*2+1,1,'#e2495f')}box(41,9,5,2,'#e2495f');box(51,9,5,2,'#e2495f')},true)},
+  heir(c2){stage(c2,()=>{box(0,0,96,44,'#f8e4bc');for(let j=0;j<8;j++)box(j*12,0,6,34,'#f4dcae');box(0,34,96,10,'#c98a55');box(8,5,18,14,ink);box(9,6,16,12,'#8fd0ee');box(16,6,1,12,'#fffaf0');Wardrobe.figure(44,42,Wardrobe.current(),0,1,1,0);const kid=arch.heir.kid?arch.heir:{kid:[1,3,0,0,0,0]};Heir.child(60,42,kid,arch.heir.kid?s.day:12,0,1,-1,0);if(arch.heir.line.length)Wardrobe.figure(80,42,arch.heir.line.at(-1)[1],0,1,-1,0)},true)},
   shores(c2){stage(c2,()=>{box(0,0,96,44,'#2f93b0');for(let j=0;j<14;j++)box(j*31%96,j*13%44,6,1,'#a9e8ee80');for(const [x,y,w,col] of [[20,30,17,'#f0d9a0'],[52,20,15,'#dfeef6'],[80,32,14,'#e8c48c']]){oval(x,y,w+2,10,'#8fdcea');oval(x,y,w,8,col);oval(x,y-2,w-4,5,col==='#dfeef6'?'#ffffff':'#8fc46a')}seed=5;tree(12,28,6,2);tree(28,30,6);box(48,6,3,13,ink);for(let j=0;j<8;j++)box(51,7+j,8-j,1,'#e2495f');Wardrobe.figure(80,32,Wardrobe.current(),0,1,0,1)},true)},
   deep(c2){stage(c2,()=>{for(let j=0;j<5;j++)box(0,j*9,96,9,['#4fb4cc','#3a93b4','#2a7598','#1f5a7c','#174563'][j]);for(let j=0;j<6;j++)oval(8+j*17,43,8,3+j%3*2,['#e2798f','#ffb04a','#8a6ad0'][j%3]);Seafaring.swim(70,16,9,.9,1);Seafaring.swim(24,28,20,.8,2,-1);Seafaring.swim(80,33,3,.7,0);Wardrobe.figure(48,34,Wardrobe.current(),0,1,1,0,{name:'point',t:.5});for(let j=0;j<4;j++)oval(56+j%2*3,12-j*3+4,2,2,'#c8f0f4')},true)},
   home(c2){stage(c2,()=>{box(0,0,96,26,'#f8e4bc');for(let j=0;j<96;j+=12)box(j,0,6,26,'#f4dcae');box(0,24,96,2,'#b1703d');box(0,26,96,18,'#d99a5e');for(let j=0;j<3;j++)box(0,30+j*6,96,1,'#a8693c');box(8,5,18,13,ink);box(9,6,16,11,'#a8def0');box(16,6,1,11,'#fffaf0');box(38,30,34,10,ink);box(39,31,32,6,'#e8b272');oval(55,33,8,2,'#fffaf0');oval(55,32,3,2,'#d99a4a');Wardrobe.figure(30,41,Wardrobe.current(),0,1,1,0);Homestead.cat(82,42,arch.homestead.cat[3],0,-1,true,1)},true)},
@@ -69,15 +89,17 @@ const News=(()=>{
   panel('這次更新','點一項就直接帶你過去。',[])
   const grid=document.createElement('div')
   grid.className='news'
-  for(const [id,title,text,label,go] of list()){
+  list().forEach(([id,title,text,label,go],i)=>{
+   if(i===latest){const h=document.createElement('h2');h.textContent='之前加入的';grid.append(h)}
    const card=document.createElement('section'),pic=document.createElement('canvas'),head=document.createElement('strong'),body=document.createElement('span'),b=document.createElement('button')
    pic.width=96;pic.height=44;pic.setAttribute('aria-hidden','true');pictures[id](pic)
    head.textContent=title;body.textContent=text;b.textContent=label;b.onclick=()=>{closePanel();go()}
    card.append(pic,head,body,b);grid.append(card)
-  }
+  })
   $('body').append(grid)
   grid.querySelector('button').focus({preventScroll:true})
  }
- return {release,list,seen,dismiss,boot,open}
+ const picture=(id,canvas)=>pictures[id](canvas)
+ return {picture,release,list,seen,dismiss,boot,open}
 })()
 if(typeof module!=='undefined')module.exports=News

@@ -37,7 +37,7 @@ const Sheet=(()=>{
    },
    row:(cls='row')=>sh.el(body,'div','',cls),
    canvas(parent,w,h,fn,label=''){
-    const e=sh.el(parent,'canvas');e.width=w;e.height=h;e.style.setProperty('--r',w/h)
+    const e=sh.el(parent,'canvas');e.width=w;e.height=h;e.style.setProperty('--r',w/h);e.style.aspectRatio=w+'/'+h
     if(label)e.setAttribute('aria-label',label);else e.setAttribute('aria-hidden','true')
     ink(e,fn);return e
    },

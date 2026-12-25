@@ -504,6 +504,24 @@ dialog[open]:not(#ocean,#isle,#roam,#stroll,.expedition){animation:rise .2s ease
 
 /* What is new */
 #shade article:has(.news){width:min(94%,900px)}
+@media(min-width:701px) and (max-height:800px){#shade article[data-mode=hub]{padding-block:14px}#shade article[data-mode=hub] h1{padding-bottom:6px;margin:0 0 6px}#shade article[data-mode=hub] #body{margin:4px 0}#shade .hub canvas{aspect-ratio:96/40;object-fit:cover}}
+.news h2{grid-column:1/-1;margin:14px 0 0;font:700 19px/1.4 var(--serif);color:#7c3524;border-bottom:1px solid var(--rule);padding-bottom:4px}
+/* The main menu: three groups of picture cards */
+#shade article[data-mode=hub]{width:min(95%,1120px);padding:18px 24px}
+#shade #choices:has(.hub .tiles){display:block;margin-top:8px}
+.hub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.hub h2{margin:0 0 8px;font:700 19px/1.4 var(--serif);color:#7c3524;border-bottom:2px solid var(--brass);padding-bottom:3px}
+.hub .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#shade #choices .hub button.tile,#shade #choices .hub button.tile:last-child:not(:first-child){grid-column:auto!important;position:relative;display:flex;flex-direction:column;gap:3px;padding:5px 5px 7px;min-height:0;background:linear-gradient(#fffefa,#f6e9cb);color:#4a2f2a;border:1px solid var(--rule);border-radius:13px;font-weight:700;font-size:15px;line-height:1.3;text-align:center;box-shadow:0 2px 0 #c9a06a;transition:transform .12s}
+#shade #choices .hub button.tile:is(:hover,:focus-visible){background:#fff6d8;color:#7c3524;transform:translateY(-2px)}
+.hub canvas{position:static;inset:auto;display:block;width:100%;height:auto;aspect-ratio:96/44;image-rendering:pixelated;border-radius:9px}
+.hub .due:after{content:'';position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:#e2495f;border:2px solid #fffaf0}
+#shade .chips{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0 10px;padding-top:12px;border-top:1px dashed var(--brass)}
+#shade #choices .chips button,#shade #choices .chips button:last-child:not(:first-child){grid-column:auto!important;flex:0 1 auto;min-height:40px;padding:5px 13px;font-size:14px;background:#fffaf0;color:#5a4038;border:1px solid var(--rule);box-shadow:none}
+#shade #choices .chips button:is(:hover,:focus-visible){background:#f6e3b4}
+#shade [data-mode=hub] #choices>button{width:100%}
+@media(max-width:820px){.hub{grid-template-columns:minmax(0,1fr);gap:12px}.hub .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#shade article[data-mode=hub]{padding:14px}#shade #choices .hub button.tile{font-size:13px}}
+.contrast #shade #choices .hub button.tile,.contrast #shade #choices .chips button{background:#fff;color:#10152a}
 .news{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px;white-space:normal}
 .news section{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:6px;padding:10px;background:linear-gradient(#fffefa,#f6e9cb);border:1px solid var(--rule);border-radius:14px}
 .news canvas{position:static;inset:auto;width:100%;height:auto;aspect-ratio:96/44;border-radius:9px;box-shadow:0 0 0 1px var(--brass)}
@@ -573,6 +591,17 @@ dialog.sheet::backdrop{background:#0b2632a8;backdrop-filter:blur(3px)}
 .sheet select{min-height:44px;padding:6px 10px;border:1px solid var(--rule);border-radius:11px;background:#fffefa;font:inherit}
 .sheet .cards.wide{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}
 @media(orientation:portrait) and (max-width:900px){.sheet .hero:has(.side){flex-direction:column}.sheet .hero:has(.side) .side{flex:none}.sheet .hero:has(.side) canvas{flex:none;width:min(100%,calc(30dvh*var(--r,2)))}}
+.sheet .tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:9px}
+.sheet button.task{display:grid;grid-template-columns:96px minmax(0,1fr);gap:11px;align-items:center;padding:6px;text-align:left;white-space:normal}
+.sheet .task span{display:grid;gap:2px}.sheet .task small{font-weight:400;font-size:14px;line-height:1.45;color:#5a4a50}
+.sheet .lesson{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:12px;align-items:center;margin:9px 0;padding:9px;border:1px solid #d99a35;border-radius:13px;background:linear-gradient(#fffbe8,#ffeec2)}
+.sheet .lesson.past{border-color:var(--rule);background:#fffefa}
+.sheet .lesson span{display:grid;gap:3px}.sheet .lesson small{font-size:14px;line-height:1.5;white-space:pre-line;color:#5a4a50}
+@media(max-width:560px){.sheet .tasks{grid-template-columns:minmax(0,1fr)}.sheet .lesson{grid-template-columns:70px minmax(0,1fr)}.sheet .lesson button{grid-column:1/-1}}
+.sheet .week{display:grid;grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:9px}
+.sheet .plan{align-items:start}.sheet .plan canvas{touch-action:none;cursor:pointer;max-width:560px}
+.sheet .cards.shelf{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}
+.sheet button.ware{display:grid;gap:2px;justify-items:center;padding:5px;white-space:normal}.sheet .ware canvas{border-radius:8px;background:#cfe8b8}.sheet .ware small{font-weight:400}
 .sheet .dot{min-width:44px;box-shadow:inset 0 0 0 3px #fffaf0}
 .sheet .dot[aria-pressed=true]{outline:3px solid #c1512f}
 .sheet .pads button{flex:1;min-height:58px;font-size:19px;touch-action:none;user-select:none}
@@ -585,7 +614,16 @@ dialog.sheet::backdrop{background:#0b2632a8;backdrop-filter:blur(3px)}
 .sheet .bar i{position:absolute;inset:0 auto 0 0;border-radius:9px;background:linear-gradient(90deg,#d99a35,#e8c04a)}
 @media(max-width:700px){dialog.sheet{width:100vw;max-height:100dvh;height:100dvh;border-radius:0;border:0;padding:0 12px 20px}.sheet header{margin:0 -12px;padding:10px 14px 8px;gap:0 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;justify-content:stretch}.sheet header h2{grid-area:1/1}.sheet header span{grid-area:2/1;margin:0}.sheet header .shut{grid-area:1/2/3/3}.sheet h2{font-size:22px}.sheet header span{font-size:14px}.sheet .hero{flex-direction:column}.sheet .hero canvas{flex:none}.sheet .cards,.sheet .cards.wide{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sheet .card{padding:7px}.sheet .card button{font-size:14px;padding:6px 4px}.sheet nav button{padding:6px 11px}}
 .contrast .sheet,.contrast .sheet .card{background:#fff;color:#000}
+/* The opening screen: a paper lantern on a dark sea. It moves by transform only, so it keeps swaying while the game loads. */
+#splash{position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:6px;pointer-events:none;background:radial-gradient(circle at 50% 42%,#2f7f94 0,#1d5a6b 34%,#12303f 78%);color:#fff2ba;text-align:center;animation:splash-off .5s 20s forwards}
+#splash.gone{opacity:0;transition:opacity .5s}
+#splash i{width:58px;height:72px;margin-bottom:26px;border-radius:48% 48% 44% 44%;background:linear-gradient(90deg,#e08a3a,#ffd97a 32%,#fff6d0 50%,#ffd97a 68%,#e08a3a);box-shadow:0 -7px 0 -1px #6a3a2c,0 7px 0 -1px #6a3a2c,0 0 70px 22px #ffd97a66;transform-origin:50% -40px;animation:splash-sway 2.6s ease-in-out infinite alternate}
+#splash b{font:700 clamp(38px,8vmin,64px)/1.2 var(--serif);letter-spacing:.2em;text-indent:.2em}
+#splash span{font:500 clamp(16px,3vmin,22px)/1.4 var(--serif);letter-spacing:.5em;text-indent:.5em;color:#cfe6ea}
+@keyframes splash-sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes splash-off{to{visibility:hidden}}
 </style>
+<div id="splash" aria-hidden="true"><i></i><b>回聲村</b><span>群島來信</span></div>
 <main>
 <canvas width="480" height="270" aria-label="回聲村海島"></canvas>
 <div id="tags"></div>
@@ -604,5 +642,5 @@ dialog.sheet::backdrop{background:#0b2632a8;backdrop-filter:blur(3px)}
 <div id="chartView" hidden></div><div id="voyage" hidden></div><div id="fish" hidden><i></i></div><div id="choices"></div>
 </article></div>
 </main>
-<script src="rules.js"></script><script src="calling.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="isles.js"></script><script src="happenings.js"></script><script src="wildlife.js"></script><script src="motion.js"></script><script src="wardrobe.js"></script><script src="homestead.js"></script><script src="seafaring.js"></script><script src="people.js"></script><script src="townsfolk.js"></script><script src="hundred.js"></script><script src="saga.js"></script><script src="arcade.js"></script><script src="album.js"></script><script src="stroll.js"></script><script src="deep.js"></script><script src="counter.js"></script><script src="hearth.js"></script><script src="annals.js"></script><script src="derby.js"></script><script src="snaps.js"></script><script src="shores.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="sound.js"></script><script src="news.js"></script><script src="sheet.js"></script><script src="satchel.js"></script><script src="harbor.js"></script><script src="game.js"></script>
+<script src="rules.js"></script><script src="calling.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="isles.js"></script><script src="happenings.js"></script><script src="wildlife.js"></script><script src="motion.js"></script><script src="wardrobe.js"></script><script src="homestead.js"></script><script src="seafaring.js"></script><script src="people.js"></script><script src="townsfolk.js"></script><script src="hundred.js"></script><script src="saga.js"></script><script src="arcade.js"></script><script src="album.js"></script><script src="stroll.js"></script><script src="deep.js"></script><script src="counter.js"></script><script src="hearth.js"></script><script src="annals.js"></script><script src="derby.js"></script><script src="manor.js"></script><script src="errand.js"></script><script src="cabin.js"></script><script src="parlor.js"></script><script src="exhibit.js"></script><script src="trail.js"></script><script src="ripple.js"></script><script src="heir.js"></script><script src="diary.js"></script><script src="menu.js"></script><script src="snaps.js"></script><script src="shores.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="sound.js"></script><script src="news.js"></script><script src="sheet.js"></script><script src="satchel.js"></script><script src="harbor.js"></script><script src="game.js"></script>
 </html>

@@ -158,10 +158,9 @@ function person(x,y,i,step,time=0,dx=0,dy=1,act=null,run=false){
  else if(mark==='straw'){box(x-9,y-20,19,2,'#d9a95a');box(x-5,y-24,11,5,'#efc877');box(x-5,y-21,11,1,'#8a4c38')}
  else if(mark==='beard'&&dy>=0){box(x-5,y-11,11,4,hair);box(x-3,y-8,7,2,hair)}
 }
-terrain()
+// Painted the first time the classic island is shown, so opening the harbour does not wait for it.
 const background=document.createElement('canvas')
 background.width=480;background.height=270
-background.getContext('2d').drawImage(c.canvas,0,0)
 function improvements(s,t){
  if(s.built[0]){
   // Irrigation wheel and flower border
@@ -253,7 +252,7 @@ function coast(s,t,actor){
   else if(season!==1)box(x,(j*73+t*9)%270,2,season===3?2:1,['#ffcee4',cream,'#ffac37','#ffffff'][season])
  }
 }
-let groundSeason=0
+let groundSeason=-1
 function paint(s,p,t,npcs){
  const season=Letters.season()
  if(season!==groundSeason){
