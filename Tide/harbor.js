@@ -31,10 +31,12 @@ const Harbor=(()=>{
   {id:'shipyard',name:'造船塢',at:[139,212],up:94,clear:[132,204,146,214],block:[135,208,142,211],verb:'進入',open:()=>Seafaring.open(0),
    stand:(a,b,time)=>Seafaring.yard(a,b,arch.seafaring,time),mid:[139,211]},
   {id:'board',name:'委託公告欄',at:[124,129],up:52,block:[123,128,125,128],verb:'閱讀',open:()=>Townsfolk.open(0),stand:(a,b,time)=>Townsfolk.board(a,b,time),mid:[124,128]},
+  {id:'mailbox',name:'紅色信箱',at:[113,128],up:46,clear:[110,124,117,129],block:[112,127,114,127],verb:'打開',open:()=>Saga.open(0),stand:(a,b,time)=>Saga.mailbox(a,b,time,Saga.can(arch,s)),mid:[113,127]},
+  {id:'arcade',name:'潮風遊藝場',at:[95,184],up:96,clear:[90,176,100,186],block:[93,181,97,183],verb:'進入',open:()=>Arcade.open(),stand:(a,b,time)=>Arcade.tent(a,b,time),mid:[95,183]},
   // Ten small shops in two rows, on their own paved street south of the square.
   ...'藤子花束 仲夏裁縫鋪 茗茗茶攤 阿歲雜貨 錨妹打鐵鋪 粉粉麵包坊 信宜代筆 香香調香室 小鹿糖果店 畫眉畫室'.split(' ').map((name,k)=>{
    const u=134+k%5*6,v=k<5?149:157
-   return {id:'shop'+k,name,at:[u,v+1],up:78,clear:k?undefined:[130,143,162,161],block:[u-1,v-1,u+1,v],verb:'顧店',open:()=>Townsfolk.shop(k),
+   return {id:'shop'+k,name,at:[u,v+1],up:78,clear:k?undefined:[130,143,162,161],block:[u-1,v-1,u+1,v],verb:'進入',open:()=>Townsfolk.shop(k),
     stand:(a,b,time)=>Townsfolk.stall(k,a,b,time),mid:[u,v],reach:k?0:420,under:k?undefined:paving}
   })
  ]
@@ -611,6 +613,7 @@ const Harbor=(()=>{
    const i=main.site===null?-1:siteStop(main.site)
    i<0?journal():navigate(...beside(stops[i]),i)
   })
+  line('第 '+Math.min(100,arch.saga.stage+1)+' 封',Saga.brief(),()=>goTo('mailbox',false))
   if(side)line('來信',side[0],()=>goTo(side[1],false))
   if(event>=0)line('今日',Happenings.list[event][0],()=>goTo('event',false))
   lessonStep()
@@ -960,7 +963,7 @@ const Harbor=(()=>{
  function float(ms){
   if(!owed.length||ms<nextPop)return
   const [text,kind]=owed.shift(),e=document.createElement('b')
-  nextPop=ms+320;e.className='pop '+kind;e.textContent=text
+  nextPop=ms+520;e.className='pop '+kind;e.textContent=text
   root.append(e);setTimeout(()=>e.remove(),1500)
  }
  // Neighbours look up when the traveller comes near, and show what is on their mind.

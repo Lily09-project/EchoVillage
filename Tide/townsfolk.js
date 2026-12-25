@@ -213,6 +213,7 @@ const Townsfolk=(()=>{
   out.push('今天'+best[1]+'好賣，價錢是平常的 '+Math.round(best[0]*100)+'%。')
   if(arch.seafaring.hull)out.push('港口那艘'+Seafaring.hulls[arch.seafaring.hull][0]+'是你的？真氣派。')
   if(arch.homestead.herd.length)out.push('我路過草原牧場，你家的'+Homestead.species[arch.homestead.herd[0][0]][0]+'對我叫了一聲。')
+  if(arch.album.title>=0)out.push('大家現在都叫你「'+Album.list[arch.album.title][0]+'」，你知道嗎？')
   if(arch.home.cat)out.push('你的貓昨天跟著我走了半條路。')
   return out[(hash(i,s.day)+n)%out.length]
  }

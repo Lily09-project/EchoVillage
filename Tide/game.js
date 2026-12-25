@@ -328,7 +328,7 @@ $('life').onclick=Almanac.open
 $('trail').onclick=()=>Almanac.walk(0)
 $('book').onclick=$('goal').onclick=journal
 $('sail').onclick=voyage
-$('menu').onclick=()=>panel('回聲村 ・ 群島來信 8.0 開發版',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],['群島來信',Letters.hub],['群島航記',()=>Journey.open()],['造船塢與遠洋',()=>Seafaring.open()],['居民與小鎮',()=>Townsfolk.open()],['試衣間',Wardrobe.open],['拍照模式',()=>{Harbor.open();Harbor.photo()}],['聲音',()=>Sound.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],['這次更新',News.open],...webLinks,['重新遊玩',restart]])
+$('menu').onclick=()=>panel('回聲村 ・ 群島來信 8.0 開發版',persistent?'每次行動都會自動儲存在這個瀏覽器。':'目前無法儲存進度。',[Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],['群島來信',Letters.hub],['群島航記',()=>Journey.open()],['造船塢與遠洋',()=>Seafaring.open()],['居民與小鎮',()=>Townsfolk.open()],['一百封信',()=>Saga.open()],['潮風遊藝場',()=>Arcade.open()],['成就與年報',()=>Album.open()],['試衣間',Wardrobe.open],['拍照模式',()=>{Harbor.open();Harbor.photo()}],['聲音',()=>Sound.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],['這次更新',News.open],...webLinks,['重新遊玩',restart]])
 $('sound').textContent=soundOn?'♫ 開':'♫ 關'
 $('sound').onclick=Sound.mute
 c.canvas.onpointerdown=e=>{
