@@ -99,6 +99,7 @@ const Hearth=(()=>{
   const st=15*16;box(st-1,16,34,50,ink);for(let j=0;j<7;j++){box(st,58-j*6,32,6,j%2?'#c98a55':'#d99a5e');box(st,58-j*6,32,1,'#ffe0a8')}box(st,16,32,8,'#4a3440')
   const hx=28*16+8,hy=13*16+8;box(hx-11,hy-9,23,19,ink);box(hx-10,hy-8,21,17,d.cellar?'#3a3048':'#b1703d');if(d.cellar)for(let j=0;j<4;j++)box(hx-8,hy-6+j*4,17,2,'#c98a55');else{for(let j=0;j<4;j++)box(hx-10,hy-4+j*5,21,1,'#8a5030');box(hx-2,hy+3,5,3,'#ffd35d')}
   box(15*16+4,15*16+6,40,10,'#7fa27a');box(15*16+6,15*16+8,36,6,'#9fc08f');box(15*16+4,16*16+2,40,14,'#6d3f2c');box(15*16+6,16*16+3,36,12,'#c1614f')
+  Snaps.frame(0,36,24);Snaps.frame(1,122,24);Snaps.frame(2,53*16+6,24)
   if(d.shared>=3){box(13*16+4,20,20,16,ink);box(13*16+5,21,18,14,'#ffe8b0');for(const j of [0,8]){oval(13*16+10+j,28,3,3,'#ffcc93');box(13*16+7+j,30,7,5,j?'#2c6d78':'#e2495f')}}
   if(d.shared>=56)for(let j=0;j<12;j++){box(17*16+3,30+j*8,6+j%3*2,1,'#a8693c');box(17*16+11,29+j*8,2,1,'#e2795a')}
   // Upper floor: a terrace under the sky and the bedroom.
@@ -184,7 +185,7 @@ const Hearth=(()=>{
    walk:(x,y)=>walk(x,y),foot:(x,y)=>where(x,y)===2?'stairs':'bridge',
    // The camera keeps to the floor the traveller is on, with a little room for the buttons.
    frame(){const at=Stroll.live?.p??{x:16,y:14},[a,b,u,v]=floors[Math.max(0,where(Math.round(at.x),Math.round(at.y)))].at;return [a*16-24,b*16-40,(u-a+1)*16+48,(v-b+1)*16+72]},
-   stamp:()=>[s.day,period,d().cellar,d().shared,d().shroom,arch.home.expanded,arch.home.active,JSON.stringify(arch.home.layouts[arch.home.active]),arch.deep.relics].join(),
+   stamp:()=>[s.day,period,d().cellar,d().shared,d().shroom,arch.home.expanded,arch.home.active,JSON.stringify(arch.home.layouts[arch.home.active]),arch.deep.relics,Snaps.stamp()].join(),
    floor(){furniture(arch,d(),0,period,season())},
    back(ox,oy,t,w,h){box(0,0,w,h,'#1a1626')},
    under(ox,oy,t){
@@ -214,6 +215,7 @@ const Hearth=(()=>{
    stops(){
     const list=[{name:'大門',verb:'走出',x:16,y:15,up:10,fn:api=>api.close()},{name:'上樓的樓梯',verb:'走',x:15,y:4,up:52,wide:2,fn:api=>move(api,[46,12],'二樓')},
      {name:'爐灶',verb:'用',x:23,y:5,up:50,far:7,fn:api=>go(api,()=>Homestead.open(1))},{name:'餐桌',verb:'坐到',x:24,y:11,up:44,wide:2.4,far:7,fn:eat},
+     {name:'照片牆',verb:'看看',x:8,y:4,up:40,far:6,fn:api=>go(api,()=>Annals.open(4))},
      {name:'客廳布置',verb:'調整',x:room[0][0]+3,y:4,up:44,far:6,fn:api=>go(api,()=>Home.open())},
      {name:d().cellar?'地下室':'地板的活門',verb:d().cellar?'走下':'拉開',x:28,y:13,up:20,far:7,fn:api=>d().cellar?move(api,[35,31],'地下室'):api.say('地板的活門','底下是空的，聞得到涼涼的土味。請阿湊來挖開，要 '+costs.cellar+' 貝幣。',[['挖地下室',()=>{const wrong=Sheet.save(()=>act(arch,s,'dig'));if(wrong)return api.note(arch.home.coins<costs.cellar?'貝幣還不夠。':wrong);chime([262,330,392,523]);api.redraw();api.note('敲敲打打一個下午，家裡多了一層。')}]],'先蓋上')},
      {name:'下樓的樓梯',verb:'走',x:46,y:13,up:26,wide:2,fn:api=>move(api,[15,5],'一樓')},{name:'床鋪',verb:'躺上',x:51,y:7,up:44,wide:2,far:7,fn:api=>api.say('床鋪','睡一晚補滿體力，田裡的作物也會長大。',[['睡到明天',()=>{if(!commit('sleep'))return api.note('現在還睡不著。');fresh();api.redraw();api.put(51,9);api.note('早安，第 '+s.day+' 天。')}]],'再一下')},

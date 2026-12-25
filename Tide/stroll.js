@@ -151,7 +151,7 @@ const Stroll=(()=>{
    draw(performance.now(),true)
    const e=document.createElement('canvas'),g=e.getContext('2d')
    e.width=view.width*3;e.height=view.height*3;g.imageSmoothingEnabled=false;g.drawImage(view,0,0,e.width,e.height)
-   Motion.border(g,e.width,e.height,1,3,spec.name+' · 第 '+s.day+' 天');Motion.iris();Sound.work('shutter')
+   Motion.border(g,e.width,e.height,1,3,spec.name+' · 第 '+s.day+' 天');Motion.iris();Sound.work('shutter');if(Snaps.keep(e,spec.name))api.note('照片也收進相簿了。')
    e.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=spec.name+'-第'+s.day+'天.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)})
   }
   at('.exit').textContent=spec.exit??'離開';at('.exit').onclick=exit;at('.snap').onclick=snap;act.onclick=press

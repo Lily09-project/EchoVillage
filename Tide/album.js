@@ -91,7 +91,7 @@ const Album=(()=>{
   const row=sh.row();sh.button(row,'存成圖片',()=>{const a=document.createElement('a');a.href=view.toDataURL('image/png');a.download='回聲村年報-第'+year+'年.png';a.click();sh.note('圖片只存在這台裝置上。')},{cls:'main'})
   sh.el(row,'span','數字都從目前的存檔算出來。一年是 112 天。')
  }
- const t2=i=>Townsfolk.people[i].name+'（'+Townsfolk.people[i].job+'）'
+ const t2=i=>Townsfolk.people[i].name+'（'+Annals.life(arch,i).job+'）'
  return {list,start,valid,act,got,fresh,label,shelves,badge,open}
 })()
 if(typeof module!=='undefined')module.exports=Album
