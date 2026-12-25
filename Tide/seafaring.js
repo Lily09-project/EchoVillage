@@ -17,6 +17,8 @@ const Seafaring=(()=>{
  const hues=words('#8fb4c8 #a9b4c4 #4f8a6a #f0846a #e8c04a #7a8a6a #dfe8ee #d4513f #d99a35 #6f7ac0 #8fe0d8 #c0a8d8')
  const sizes=i=>{const r=i%6;return [[8,28],[14,42],[20,60],[26,85],[34,120],[80,260]][r]}
  const value=(i,cm)=>Math.round((4+(i%6)*(i%6)*3+Math.floor(i/12)*2)*(.6+cm/sizes(i)[1]))
+ const town=()=>typeof module==='undefined'?Townsfolk:require('./townsfolk.js')
+ const price=(a,day,i,cm)=>Math.max(1,Math.round(value(i,cm)*town().rate(a,day,3)))
  const hulls=[['小漁船',0,0],['雙桅帆船',180,3],['貨運帆船',420,6],['遠洋探險船',900,10],['潮燈旗艦',1800,16]]
  const rods=[['竹釣竿',0],['松木釣竿',90],['黃銅捲線竿',240],['鯨鬚釣竿',560]]
  const paints=words('#b1503d #2c6d78 #d99a35 #445a9a #4a8a5a #a95879 #f4ead2 #3a3644')
@@ -100,7 +102,7 @@ const Seafaring=(()=>{
    case 'land':{
     // i is the kind and j its length. The cast was already counted.
     if(!num(i,71)||!num(j,sizes(i)[1])||j<sizes(i)[0]||d.cast[0]!==day)return false
-    d.best[i]=Math.max(d.best[i],j);d.caught++;coins+=value(i,j);home.xp[1]=Math.min(1e9,home.xp[1]+4+i%6*2);break
+    d.best[i]=Math.max(d.best[i],j);d.caught++;coins+=price(a,day,i,j);if(a.townsfolk)a.townsfolk=town().sold(a.townsfolk,day,3,1);home.xp[1]=Math.min(1e9,home.xp[1]+4+i%6*2);break
    }
    case 'send':if(!num(i,11)||d.trip||!d.crew.length||i>=reach(d)+3)return false;d.trip=[i,day,length(d,i,day)];break
    case 'return':{
@@ -281,9 +283,9 @@ const Seafaring=(()=>{
     if(!end)return requestAnimationFrame(step)
     hold=false;fight=null
     if(end==='landed'){
-     const fresh=!arch.seafaring.best[kind],wrong=Sheet.save(()=>act(arch,s,'land',kind,cm))
+     const fresh=!arch.seafaring.best[kind],before=arch.home.coins,wrong=Sheet.save(()=>act(arch,s,'land',kind,cm))
      catchOf=[kind];Sound.work('splash');if(!wrong)chime()
-     after(wrong||(fresh?'新發現！':'')+fish[kind]+' '+cm+' 公分，+'+value(kind,cm)+' 貝幣')
+     after(wrong||(fresh?'新發現！':'')+fish[kind]+' '+cm+' 公分，+'+(arch.home.coins-before)+' 貝幣')
     }else after(end==='snap'?'線斷了。魚掙扎的時候先放手。':'線太鬆，魚跑掉了。')
    }
    requestAnimationFrame(step)

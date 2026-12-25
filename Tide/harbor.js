@@ -29,8 +29,24 @@ const Harbor=(()=>{
   {id:'pasture',name:'草原牧場',at:[76,133],up:36,clear:[69,132,83,142],block:[71,134,81,139],verb:'進入',open:()=>Homestead.open(3),
    under:(ox,oy,time)=>{const h=Homestead.state();Homestead.pen(71*tile-ox-8,134*tile-oy-8,h,time);Homestead.pen(71*tile-ox-8,134*tile-oy-8,h,time,true)},mid:[76,137]},
   {id:'shipyard',name:'造船塢',at:[139,212],up:94,clear:[132,204,146,214],block:[135,208,142,211],verb:'進入',open:()=>Seafaring.open(0),
-   stand:(a,b,time)=>Seafaring.yard(a,b,arch.seafaring,time),mid:[139,211]}
+   stand:(a,b,time)=>Seafaring.yard(a,b,arch.seafaring,time),mid:[139,211]},
+  {id:'board',name:'委託公告欄',at:[124,129],up:52,block:[123,128,125,128],verb:'閱讀',open:()=>Townsfolk.open(0),stand:(a,b,time)=>Townsfolk.board(a,b,time),mid:[124,128]},
+  // Ten small shops in two rows, on their own paved street south of the square.
+  ...'藤子花束 仲夏裁縫鋪 茗茗茶攤 阿歲雜貨 錨妹打鐵鋪 粉粉麵包坊 信宜代筆 香香調香室 小鹿糖果店 畫眉畫室'.split(' ').map((name,k)=>{
+   const u=134+k%5*6,v=k<5?149:157
+   return {id:'shop'+k,name,at:[u,v+1],up:78,clear:k?undefined:[130,143,162,161],block:[u-1,v-1,u+1,v],verb:'顧店',open:()=>Townsfolk.shop(k),
+    stand:(a,b,time)=>Townsfolk.stall(k,a,b,time),mid:[u,v],reach:k?0:420,under:k?undefined:paving}
+  })
  ]
+ function paving(ox,oy){
+  for(const v of [151,159]){
+   const a=130*tile-ox-8,b=v*tile-oy-8
+   box(a,b,32*tile,2*tile,'#c99a5e');box(a,b+1,32*tile,2*tile-2,'#e8c48c')
+   for(let j=0;j<32;j++)for(let i=0;i<4;i++){const n=(j*7+i*13+v)%5;box(a+j*16+(i%2)*8,b+2+i*8,14,6,n<2?'#f2d6a4':'#ddb47a')}
+  }
+  const a=161*tile-ox-8,b=151*tile-oy-8
+  box(a,b,2*tile,10*tile,'#e8c48c');for(let j=0;j<20;j++)box(a+(j%2)*8,b+2+j*8,14,6,j%3?'#f2d6a4':'#ddb47a')
+ }
  const inside=([a,b,u,v],x,y)=>x>=a&&x<=u&&y>=b&&y<=v
  const secrets=[
   ['飛瀑步道',96,92],['秘密花園',65,154],['石柱遺跡',205,100],['湖畔棧橋',167,67],['望海崖',210,128]
@@ -76,7 +92,7 @@ const Harbor=(()=>{
  for(let y=0;y<size;y++)for(let x=0;x<size;x++)kinds.push(terrain(x,y))
  const kind=(x,y)=>x<0||y<0||x>=size||y>=size?'sea':kinds[x+size*y]
  function isTree(u,v){
-  if((u*11+v*13+u*v)%17!==0||!['grass','pine','snow'].includes(kind(u,v))||blocked.has(u+size*v)||grounds.some(g=>inside(g.clear,u,v)))return false
+  if((u*11+v*13+u*v)%17!==0||!['grass','pine','snow'].includes(kind(u,v))||blocked.has(u+size*v)||grounds.some(g=>g.clear&&inside(g.clear,u,v)))return false
   if([[0,1],[0,-1],[1,0],[-1,0]].some(([a,b])=>['river','stairs','bridge'].includes(kind(u+a,v+b))))return false
   return !places.some(([,a,b])=>Math.abs(u-a)<4&&Math.abs(v-b)<5)&&!near2(spots,u,v,3)&&!near2(secrets,u,v,1)
    &&!portal.some(([a,b])=>Math.abs(u-a)<=2&&Math.abs(v-b)<=2)&&!(u>103&&u<114&&v>114&&v<130)
@@ -441,7 +457,7 @@ const Harbor=(()=>{
  let view,ctx,root,status,menu,use,radar,hud,quest,hint,fresh,pad,stick,tools,map,raf=0,active=false,painted=''
  let x=128,y=130,dx=0,dy=1,course=[],dest=null,after=null,near=-1,last=0,nextPaint=0,moved=false,saved=''
  let horizontal=0,vertical=0,padRun=false,hidden=false,gamepad={}
- let stops=[],residents=[],signs=[],chunks=new Map(),paintKey=''
+ let stops=[],residents=[],crowd=[],signs=[],chunks=new Map(),paintKey=''
  const held=new Set()
  const paused=()=>!$('shade').hidden||!!document.querySelector('dialog[open]')
  function remember(){
@@ -482,8 +498,14 @@ const Harbor=(()=>{
   }
   r.at=w
  }
+ let roomy=()=>false
+ const everyone=()=>residents.concat(crowd)
  function stroll(dt){
   const visited=dest===null?null:stops[dest]?.at
+  for(const r of crowd)if(Math.abs(r.at.x-x)<34&&Math.abs(r.at.y-y)<24){
+   const d=Math.hypot(r.at.x-x,r.at.y-y)
+   Townsfolk.wander(r,dt,roomy,d<2.4||r.at===visited&&d<5)
+  }
   for(const w of walkers.values()){
    // A neighbour who sees you coming waits for you.
    if(w===visited&&Math.hypot(w.x-x,w.y-y)<3){w.dx=Math.sign(Math.round(x-w.x));w.dy=Math.sign(Math.round(y-w.y))||1;continue}
@@ -526,6 +548,11 @@ const Harbor=(()=>{
   secrets.forEach(([name,a,b],i)=>{if(arch.courier.finds&1<<i||Math.hypot(a-x,b-y)<7)stops.push({name,verb:'查看',x:a,y:b,fn:()=>secret(i),id:'secret'+i,secret:true})})
   portal.forEach(([a,b],i)=>{if(i||arch.courier.finds&2||Math.hypot(a-x,b-y)<7)stops.push({name:i?'樹籬下的地道':'瀑布旁的洞口',verb:'鑽進',x:a,y:b,id:'cave'+i,secret:true,
    fn:()=>{halt();[x,y]=portal[1-i];remember();populate();toast(i?'回到瀑布旁。':'穿過潮濕的地道，前面有花香。')}})})
+  // A hundred neighbours fill the rest of the map, clear of doors, roads and anything that can be used.
+  const busy=stops.map(r=>[spotOf(r).x,spotOf(r).y])
+  roomy=(u,v)=>walk(u,v)&&['grass','pine','snow','sand','beach'].includes(kind(u,v))&&!wet(u,v)&&!busy.some(([a,b])=>Math.hypot(a-u,b-v)<3.4)
+  crowd=Townsfolk.crowd(arch.townsfolk,s.day,shift(),roomy)
+  crowd.forEach(r=>stops.push({name:r.name+' · '+r.job,verb:'拜訪',x:r.x,y:r.y,at:r.at,id:'folk'+r.i,fn:()=>Townsfolk.visit(r.i),person:true,crowd:true}))
   for(const label of signs)label.remove()
   signs=stops.map(({name})=>{
    const label=document.createElement('span')
@@ -537,6 +564,7 @@ const Harbor=(()=>{
   const index=[...menu.children].indexOf(document.activeElement)
   menu.replaceChildren()
   stops.forEach((stop,i)=>{
+   if(stop.crowd)return
    const button=document.createElement('button')
    button.textContent=stop.name;button.onclick=()=>navigate(...beside(stop),i)
    menu.append(button)
@@ -937,8 +965,10 @@ const Harbor=(()=>{
  }
  // Neighbours look up when the traveller comes near, and show what is on their mind.
  function greet(ms){
-  for(const r of residents){
-   const m=r.at,near=Math.hypot(m.x-x,m.y-y)<3.2,met=greeted.get(r.name)
+  for(const r of everyone()){
+   const m=r.at,away=Math.hypot(m.x-x,m.y-y),near=away<3.2,met=greeted.get(r.name)
+   if(away>30&&!met){moods.delete(r.name);continue}
+   if(r.close&&!moods.has(r.name)&&Math.random()<.004)moods.set(r.name,[['heart','note','sun'][floor(Math.random()*3)],ms+2200])
    if(near&&!met){greeted.set(r.name,true);moods.set(r.name,[mood(r),ms+2600])}
    else if(!near&&met&&Math.hypot(m.x-x,m.y-y)>6)greeted.delete(r.name)
    // Now and then someone hums or daydreams on their own.
@@ -947,12 +977,13 @@ const Harbor=(()=>{
   }
  }
  function mood(r){
+  if(r.job&&r.i!==undefined)return s.energy<=0?'zzz':Townsfolk.mood(r.i)
   if(r.kin||r.id>2)return s.energy<=1?'zzz':['note','sun','dots'][(r.id+s.day)%3]
   if(s.votes[r.id]<0&&s.bag[r.id]>=2||s.festival>=0&&Tide.canBuild(s,r.id))return 'bang'
   if(s.bread&&s.gifts[r.id]!==s.day&&s.friends[r.id]<3)return 'bang'
   return s.friends[r.id]?'heart':s.votes[r.id]<0?'ask':'note'
  }
- function emote(key,name){const r=stops[stopOf(key)];const who=residents.find(p=>p.at===r?.at);if(who)moods.set(who.name,[name,performance.now()+3200])}
+ function emote(key,name){const r=stops[stopOf(key)];const who=everyone().find(p=>p.at===r?.at);if(who)moods.set(who.name,[name,performance.now()+3200])}
  function render(ms){
   if(!active)return
   raf=requestAnimationFrame(render)
@@ -1016,7 +1047,7 @@ const Harbor=(()=>{
    falls(ox,oy,w,h,time)
    const shown=(a,b,r=40)=>a>-r&&a<w+r&&b>-20&&b<h+90
    if(shown(107*tile-ox,124*tile-oy,100))field(107*tile-ox-8,124*tile-oy-8)
-   for(const g of grounds)if(g.under&&shown(g.mid[0]*tile-ox,g.mid[1]*tile-oy,130))g.under(ox,oy,time)
+   for(const g of grounds)if(g.under&&shown(g.mid[0]*tile-ox,g.mid[1]*tile-oy,g.reach||130))g.under(ox,oy,time)
    if(built[0]){const a=(river(121)+5)*tile-ox,b=121*tile-oy;if(shown(a,b))wheel(a,b,time)}
    // Trees, people and buildings share one back-to-front order.
    const sprites=[],busy=hidden?studio.act(time):still?null:work(ms),fast=held.has('run')||held.has('padrun')||padRun
@@ -1047,6 +1078,7 @@ const Harbor=(()=>{
    const now=Courier.step(arch.courier,s.day)
    if(now==='choose'||now==='evening'){at(112,117.4,cart);at(113,118,(a,b)=>person(a,b,8,0,time))}
    if(now==='find')at(105,128,(a,b)=>{box(a-6,b-9+sin(time*4)*2,13,9,ink);box(a-5,b-8+sin(time*4)*2,11,7,cream);box(a-1,b-5+sin(time*4)*2,3,3,'#d65336')})
+   if(!hidden||studio.people)for(const r of crowd){const m=r.at,go=m.path.length>0,by=!go&&greeted.has(r.name);at(m.x,m.y,(a,b)=>Townsfolk.draw(r.i,a,b,go?Math.round(sin(ms/1000*13+r.i)):0,time+r.i,...(by?[Math.sign(Math.round((x-m.x)/1.2)),y<m.y-1?-1:Math.abs(x-m.x)>1.5&&Math.abs(y-m.y)<1?0:1]:[m.dx,m.dy])))}
    if(!hidden||studio.people)for(const r of residents){const m=r.at,go=m.path.length>0;at(m.x,m.y,(a,b)=>person(a,b,r.kin?4+r.id:r.id<3?r.id:6+r.id%6,go?Math.round(sin(ms/1000*15)):0,time,...(go||!greeted.has(r.name)?[m.dx,m.dy]:[Math.sign(Math.round((x-m.x)/1.2)),y<m.y-1?-1:Math.abs(x-m.x)>1.5&&Math.abs(y-m.y)<1?0:1])))}
    if(pet)at(pet[0],pet[1]-.05,(a,b)=>Homestead.cat(a,b,arch.homestead.cat[3],pet[3]?Math.round(sin(ms/60)):0,pet[2],pet[4],time))
    const mound=stops[stopOf('dig')]
@@ -1072,6 +1104,7 @@ const Harbor=(()=>{
     label.hidden=hidden||a<-20||a>w+20||b<0||b>h+40||i<places.length&&Math.hypot(x-r.x,y-r.y)<2
     // Hands at work are not to be covered by the name of the place.
     if(doing&&!r.person&&Math.abs(a-w/2)<60&&Math.abs(b-h*.58)<60)label.hidden=true
+    if(r.crowd&&Math.hypot(spotOf(r).x-x,spotOf(r).y-y)>4.5)label.hidden=true
     if(label.hidden)return
     label.style.left=a/w*100+'%'
     let top=(i<places.length?b+2:r.person?b-38:b-(r.up??26))*scale
@@ -1086,7 +1119,7 @@ const Harbor=(()=>{
    waterway(ox,oy,w,h,time)
    square(ox,oy,w,h)
    if(!still)Motion.paint(ox,oy)
-   if(!hidden||studio.people)for(const r of residents){
+   if(!hidden||studio.people)for(const r of everyone()){
     const say=moods.get(r.name)
     if(say&&shown(r.at.x*tile-ox,r.at.y*tile-oy))Motion.bubble(r.at.x*tile-ox,r.at.y*tile-oy-42-(r.at.lift||0)+(still?0:Math.round(sin(time*4))),say[0])
    }
@@ -1328,7 +1361,7 @@ const Harbor=(()=>{
  function update(){tally();if(active){root.classList.toggle('left',arch.journey.flip);refreshHud()}}
  // Step ashore at the end of the south pier.
  function dock(){halt();[x,y]=safe(128,213);remember();if(active)refreshHud()}
- return {perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
+ return {goTo,grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
   get active(){return active},get spot(){return [x,y]}}
 })()
 if(typeof module!=='undefined')module.exports=Harbor
