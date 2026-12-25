@@ -408,6 +408,7 @@ dialog[open]:not(#ocean,#isle,#roam,#stroll,.expedition){animation:rise .2s ease
 #stroll section .far{border-style:dashed;background:#1a3843;color:#cfc8ac}
 #stroll.left>section:not([hidden]){right:auto;left:max(16px,env(safe-area-inset-left))}
 #stroll .talk:not([hidden]){position:absolute;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(660px,calc(100vw - 28px));padding:18px 22px;color:var(--ink);background:linear-gradient(#fffdf6,#f7ebcf);border:1px solid #8b6a3a;border-radius:18px;outline:1px solid #c3954c8c;outline-offset:-8px;box-shadow:var(--sheet)}
+#stroll .talk:not([hidden])~:is(.pad,.run){visibility:hidden}
 #stroll .talk strong{font:700 1.2em/1.4 var(--serif);color:var(--coral)}
 #stroll .talk p{margin:6px 0 14px;font-weight:500;line-height:1.75;white-space:pre-line}
 #stroll .talk div{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
