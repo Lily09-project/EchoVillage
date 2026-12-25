@@ -438,7 +438,7 @@ const exploreIsland=(()=>{
    if(task)art.challenge(index,moves,t)
    frameId=requestAnimationFrame(render)
   }
-  d.showModal()
+  d.showModal();Motion.iris()
   if(camp?.[3]){task=true;moves=camp[3]}
   open(camp?.[1]||0)
   render(performance.now())

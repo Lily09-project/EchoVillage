@@ -258,7 +258,7 @@ const Almanac=(()=>{
   const d=arch.almanac,dlg=document.createElement('dialog')
   dlg.id='roam'
   dlg.innerHTML='<canvas aria-label="島嶼漫遊"></canvas><nav><button>回港</button><output></output><button>地圖</button></nav><div class="stick"><i></i></div><button class="action"></button>'
-  document.body.append(dlg);dlg.showModal()
+  document.body.append(dlg);dlg.showModal();Motion.iris()
   const [exit,chart,act]=dlg.querySelectorAll('button'),out=dlg.querySelector('output'),view=dlg.querySelector('canvas')
   const pad=dlg.querySelector('.stick'),held=new Set(),places=points(i),field=terrainCache(i,-1)
   let x=720,y=435,room=-1,bg=field,goal=null,ax=0,ay=0,ox=0,oy=0,raf,last=0,beat=0,step=0,nearby=0
@@ -419,7 +419,7 @@ const Almanac=(()=>{
     }
     if(room<0&&arch.kin.travel.at(-1)?.[0]===i&&arch.kin.travel.at(-1)[1]===s.day)
      person(x-ox+19,y-oy+3,arch.kin.partner%3,dx||dy?Math.round(sin(ms/48)):0)
-    person(x-ox,y-oy,3,dx||dy?Math.round(sin(ms/48)):0)
+    person(x-ox,y-oy,3,dx||dy?Math.round(sin(ms/48)):0,ms/1000,Math.sign(dx),dx||dy?Math.sign(dy):1)
     if(room<0){
      if(arch.reef.pet>=0){
       const u=x-ox-17,v=y-oy

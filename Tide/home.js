@@ -190,7 +190,7 @@ const Home=(()=>{
   d.querySelector('button').onclick=()=>d.close()
   d.onclose=()=>d.remove()
   d.onkeydown=e=>e.stopPropagation()
-  d.showModal()
+  d.showModal();Motion.iris()
   let tab=0,z=0,id=0,rotation=0,page=0,undo=[],cursor=null
   const el=(into,tag,text='')=>{
    const a=document.createElement(tag);a.textContent=text;into.append(a);return a

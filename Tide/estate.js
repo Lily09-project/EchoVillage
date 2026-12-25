@@ -231,7 +231,7 @@ const Estate=(()=>{
    if(h.value()!==arch.estate&&!confirm('捨棄尚未儲存的配置？'))e.preventDefault()
   }
   actions.lastChild.onclick=()=>d.requestClose?d.requestClose():h.value()===arch.estate||confirm('捨棄尚未儲存的配置？')?d.close():null
-  document.body.append(d);d.showModal();hint()
+  document.body.append(d);d.showModal();Motion.iris();hint()
   const timer=setInterval(()=>{tick++;render()},350)
   d.onclose=()=>{clearInterval(timer);d.remove()}
  }

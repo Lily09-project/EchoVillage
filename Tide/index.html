@@ -217,7 +217,8 @@ body.roaming #fish{height:18px;margin:14px 0 20px}
 #harbor .back{display:none}
 #harbor section:not([hidden]){position:absolute;inset:70px 4% 96px;max-width:640px;margin:auto;height:fit-content;max-height:calc(100dvh - 170px);overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:6px;background:#133849f5;border:2px solid #ffe3a2;border-radius:16px;padding:10px;touch-action:pan-y;z-index:2}
 #harbor:has(section:not([hidden])) :is(.pad,.radar,.hint,.fresh,.run){display:none}
-#harbor.photo>:not(canvas:first-child,.use,.back){display:none}
+#harbor.photo>:not(canvas:first-child,.use,.back,.studio){display:none}
+#harbor .studio{display:none}
 #harbor.photo .back{display:block;position:absolute;left:16px;bottom:18px}
 @media(orientation:portrait){
  #harbor{font-size:min(calc(14px*var(--font,1)),4vw)}
@@ -459,16 +460,36 @@ dialog[open]:not(#ocean,#isle,#roam,.expedition){animation:rise .2s ease-out}
 /* What is new */
 #shade article:has(.news){width:min(94%,900px)}
 .news{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px;white-space:normal}
-.news section{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-content:start;padding:10px;background:linear-gradient(#fffefa,#f6e9cb);border:1px solid var(--rule);border-radius:14px}
+.news section{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:6px;padding:10px;background:linear-gradient(#fffefa,#f6e9cb);border:1px solid var(--rule);border-radius:14px}
 .news canvas{position:static;inset:auto;width:100%;height:auto;aspect-ratio:96/44;border-radius:9px;box-shadow:0 0 0 1px var(--brass)}
 .news strong{font:700 18px/1.4 var(--serif)}
 .news span{font-size:15px;line-height:1.55;color:#463f45}
 #shade article .news button{min-height:44px;margin-top:auto;background:var(--deep);color:var(--foam);border-radius:10px;font-size:15px}
 #shade article .news button:is(:hover,:focus-visible){background:var(--gold);color:#3a2a22}
-@media(orientation:portrait){.news{grid-template-columns:minmax(0,1fr)}.news section{grid-template-columns:38% minmax(0,1fr);column-gap:12px}.news canvas{grid-row:1/4}}
+@media(min-width:1000px){#shade article:has(.news){width:min(96%,1180px)}.news{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(orientation:portrait){.news{grid-template-columns:minmax(0,1fr)}.news section{grid-template-columns:38% minmax(0,1fr);column-gap:12px}.news section{grid-template-rows:auto}.news canvas{grid-row:1/4}}
 /* Seven tools still leave room for the stick and the action button on small screens. */
 @media(max-width:700px){#harbor .tools{gap:1px;padding:3px 2px}#harbor .tools button{width:44px;padding:4px 0;font-size:12px}}
 @media(max-width:340px){#harbor .tools{gap:0;padding:2px 1px}}
+/* Movement: item notes, curtains and the photo bar */
+#harbor .pop{position:absolute;left:50%;top:calc(58% - 6.4em);transform:translateX(-50%);z-index:1;padding:3px 12px;border-radius:99px;background:#fffaf0f2;border:1px solid var(--brass);color:#7c3524;font:700 1.05em/1.5 "Microsoft JhengHei",system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:var(--lift);animation:float 1.5s ease-out both}
+#harbor .pop.coin{background:#fff0bff2}
+@keyframes float{0%{opacity:0;transform:translate(-50%,16px) scale(.8)}14%{opacity:1;transform:translate(-50%,0) scale(1.08)}24%{transform:translate(-50%,-4px) scale(1)}72%{opacity:1}100%{opacity:0;transform:translate(-50%,-54px)}}
+.curtain{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;pointer-events:none;background:none;z-index:99}
+.curtain::backdrop{display:none}
+.curtain.iris:before{content:"";position:absolute;left:50%;top:50%;width:0;height:0;border-radius:50%;box-shadow:0 0 0 200vmax #0b2632;animation:iris .65s cubic-bezier(.5,0,.3,1) both}
+@keyframes iris{to{width:240vmax;height:240vmax;margin:-120vmax}}
+.curtain.day{display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;color:#fff3d2;background:linear-gradient(#0d1f45,#2b4c78 55%,#f0a96b);animation:dawn 2.3s ease both}
+.curtain.day:before{content:"";position:absolute;left:50%;bottom:-24vmin;width:48vmin;height:48vmin;margin-left:-24vmin;border-radius:50%;background:radial-gradient(#fff6cf,#ffd27a 60%,#ffb35c00 72%);animation:sunrise 2.3s ease-out both}
+.curtain.day strong{position:relative;font:700 clamp(34px,7vmin,72px)/1.2 var(--serif);color:#fff6dc;letter-spacing:.12em;text-shadow:0 2px 18px #0d1f45b0}
+.curtain.day span{position:relative;font:600 clamp(16px,2.6vmin,26px)/1.5 "Microsoft JhengHei",sans-serif;text-shadow:0 1px 8px #0d1f45c0}
+@keyframes dawn{0%{opacity:0}14%,66%{opacity:1}100%{opacity:0}}
+@keyframes sunrise{from{transform:translateY(20vmin)}to{transform:translateY(-14vmin)}}
+#harbor.photo .studio{position:absolute;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:max-content;max-width:calc(100vw - 24px)}
+#shade:has([data-mode=fish]){background:none;place-items:start center;padding-top:9dvh}
+#shade article[data-mode=fish]{width:min(92%,520px);padding:18px 26px}
+@media(orientation:portrait){#shade:has([data-mode=fish]){padding-top:12dvh}}
+.calm .curtain{display:none}
 </style>
 <main>
 <canvas width="480" height="270" aria-label="回聲村海島"></canvas>
@@ -488,5 +509,5 @@ dialog[open]:not(#ocean,#isle,#roam,.expedition){animation:rise .2s ease-out}
 <div id="chartView" hidden></div><div id="voyage" hidden></div><div id="fish" hidden><i></i></div><div id="choices"></div>
 </article></div>
 </main>
-<script src="rules.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="isles.js"></script><script src="happenings.js"></script><script src="wildlife.js"></script><script src="wardrobe.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="sound.js"></script><script src="news.js"></script><script src="satchel.js"></script><script src="harbor.js"></script><script src="game.js"></script>
+<script src="rules.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="isles.js"></script><script src="happenings.js"></script><script src="wildlife.js"></script><script src="motion.js"></script><script src="wardrobe.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="sound.js"></script><script src="news.js"></script><script src="satchel.js"></script><script src="harbor.js"></script><script src="game.js"></script>
 </html>

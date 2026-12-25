@@ -1,12 +1,12 @@
 'use strict'
 // Tells returning players what changed, once per release, and takes them straight to it.
 const News=(()=>{
- const release='2026-12-wardrobe'
+ const release='2026-12-motion'
  const list=()=>[
-  ['wardrobe','試衣間','9 種帽子、8 款上衣、6 種髮型和 7 種配件，全都能換色。穿好還能存成套裝。','去試衣間',()=>Wardrobe.open()],
-  ['water','水面倒影與雪地','房子、樹和你都會映在水面。冬天屋頂積雪、河上有浮冰，走過會留下腳印。','去河邊看看',()=>Harbor.wander(122,133,'河面會映出兩岸，沿著河走走看。')],
-  ['sound','四季音樂','春夏秋冬、夜晚和祭典各有曲子，踩在木橋、沙灘和雪地的腳步聲也不同。','調整聲音',()=>Sound.open()],
-  ['isle','海上小島','群島之間有 24 座可登岸的小島，每座都有一段故事和一個選擇。','開船出海',()=>Journey.sail(Math.max(0,arch.story.port))]
+  ['work','看得見的動作','播種、收成、澆水、砍樹和釣魚都有動作。走路分八個方向，跑步會揚起塵土。','去砍一根木柴',()=>Harbor.wander(147,130,'按「斧頭」或 E 開始砍柴。')],
+  ['photo','拍照模式','9 種姿勢、5 種濾鏡和 3 種相框，可以轉身，也能讓村民入鏡。','打開相機',()=>{Harbor.open();Harbor.photo()}],
+  ['folk','村民會理你了','走近時他們會轉頭看你，頭上冒出想法。看到「！」代表可以把東西交給對方。','去廣場走走',()=>Harbor.wander(128,131,'走近村民看看。')],
+  ['wardrobe','試衣間','9 種帽子、8 款上衣、6 種髮型和 7 種配件，全都能換色。穿好還能存成套裝。','去試衣間',()=>Wardrobe.open()]
  ]
  const seen=()=>Controls.data.news===release
  function dismiss(){Controls.data.news=release;Controls.store();Harbor.update()}
@@ -14,16 +14,20 @@ const News=(()=>{
  function boot(returning){if(!returning&&!seen()){Controls.data.news=release;Controls.store()}}
  const pictures={
   wardrobe(c2){Wardrobe.looks.slice(0,3).forEach(([,wear],i)=>stage(c2,()=>Wardrobe.figure(18+i*30,39,wear,0,0),!i))},
-  water(c2){stage(c2,()=>{
-   box(0,0,96,24,'#a5d487');box(0,24,96,20,'#37adbf');tree(20,22,8,2);cottage(62,23,['#8f3d2f','#d0593f','#f08a5c'])
-   c.save();c.globalAlpha=.4;c.setTransform(1,0,0,-1,0,48);c.drawImage(c2,0,0,96,24,0,0,96,24);c.restore()
-   for(let j=0;j<5;j++)box(8+j*18,29+j%3*4,8,1,'#d5fbf5')
+  work(c2){stage(c2,()=>{
+   box(0,0,96,44,'#a5d487');box(0,34,96,10,'#8cc46f')
+   Wardrobe.figure(18,38,Wardrobe.looks[5][1],0,0,1,0,{name:'chop',t:.2});Wardrobe.figure(48,38,Wardrobe.looks[2][1],0,1,1,0,{name:'water',t:.5});Wardrobe.figure(80,42,Wardrobe.looks[1][1],0,0,1,0,{name:'show',t:.5,item:'fish'})
+   for(const [a,b] of [[65,37],[67,40],[63,41]])box(a,b,1,2,'#4bb4d6')
   },true)},
-  sound(c2){stage(c2,()=>{
-   box(0,0,96,44,'#1f5c60');for(let j=0;j<5;j++)box(8,10+j*6,80,1,'#f3dca680')
-   ;[[18,28],[36,22],[54,16],[72,22]].forEach(([a,b],i)=>{oval(a,b,4,3,'#ffd98a');box(a+3,b-13,1,13,'#ffd98a');if(i%2)box(a+4,b-13,4,2,'#ffd98a')})
+  photo(c2){stage(c2,()=>{
+   box(0,0,96,44,'#8fd3e6');box(0,28,96,16,'#a5d487');tree(24,34,9,2);tree(76,33,8)
+   Wardrobe.figure(42,38,Wardrobe.looks[7][1],0,1,0,1,{name:'joy',t:.5});Wardrobe.figure(60,38,Wardrobe.looks[4][1],0,1,0,1,{name:'wave',t:.5})
+   Motion.tint(c,96,44,2);box(0,0,96,3,'#fffaf0');box(0,38,96,6,'#fffaf0');box(0,0,4,44,'#fffaf0');box(92,0,4,44,'#fffaf0')
   },true)},
-  isle(c2){stage(c2,()=>{box(0,0,96,44,'#237ea0');for(let j=0;j<6;j++)box(6+j*16,8+j*13%34,9,1,'#a9f5ee');Isles.draw(box,oval,48,32,2,false)},true)}
+  folk(c2){stage(c2,()=>{
+   box(0,0,96,44,'#efc789');for(let j=0;j<44;j+=8)box(0,j,96,1,'#daae77')
+   ;['heart','bang','note'].forEach((k,i)=>{person(16+i*30,40,i,0,0,i<1?1:i>1?-1:0,1);Motion.bubble(27+i*30,24,k)})
+  },true)}
  }
  function stage(canvas,paint,clear){
   const old=c,before=seed

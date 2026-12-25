@@ -50,11 +50,15 @@ const Wardrobe=(()=>{
  const shade=(hex,k)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*k))).toString(16).padStart(2,'0')).join('')
 
  // Feet at x,y. The proportions follow the other villagers, so the traveller still belongs among them.
- function figure(x,y,w,step=0,time=0,dx=0,dy=1){
+ function figure(x,y,w,step=0,time=0,dx=0,dy=1,act=null,run=false){
   const [hat,hatDye,top,topDye,trimDye,cut,hairDye,skinTone,extra,extraDye,bagDye]=w
+  // Raised hands would cover a profile, so those poses turn a little towards the viewer.
+  if(act&&dx&&!dy&&['show','cheer','joy','startle','stretch','wave','dance'].includes(act.name))dy=1
   const cloth=dyes[topDye],dark=shade(cloth,.74),trim=dyes[trimDye],hair=locks[hairDye],shine=shade(hair,1.28)
   const skin=skins[skinTone],cap=dyes[hatDye],capDark=shade(cap,.72),gear=dyes[extraDye],away=dy<0
-  const blink=(time+2.7)%4<.14
+  // Facing sideways shows a profile, and the four diagonals sit between it and the front or back view.
+  const side=dx!==0&&!dy,slant=dx!==0&&dy!==0,f=dx||1,now=act?Motion.pose(act.name,act.t,time):null
+  const blink=(time+2.7)%4<.14||now?.eyes==='shut',look=now?.glance??dx
   shadow(x,y,8)
   const boots=top===7?'#d9b23c':ink
   if(extra===7){
@@ -62,11 +66,39 @@ const Wardrobe=(()=>{
    box(x+(dx>0?-10:6),y-7,5,3,ink);box(x+(dx>0?-9:6),y-6,3,1,gear)
    box(x+(dx>0?-12:10)+s*.5,y-13,3,8,ink);box(x+(dx>0?-11:11)+s*.5,y-12,1,6,gear)
   }
-  for(const k of [-1,1]){
-   if(top===2)box(x+k*3-1,y-5,3,3+step*k,dark)
-   box(x+k*3-1,y-(top===2?3:5),3,(top===2?3:5)+step*k,top===2?wood:boots)
+  if(now?.sit)for(const k of [0,1]){box(x-2+f*(3+k*3),y-3+k,6,3,ink);box(x-1+f*(7+k*2),y-4+k,3,4,boots)}
+  else if(side){
+   // Legs scissor past each other in profile, wider at a run.
+   const reach=step*(run?5:3)
+   for(const [k,far] of [[-1,true],[1,false]]){
+    const a=x-1+k*reach*f+(step?0:k),up=run&&k*step<0?2:0
+    if(top===2)box(a,y-6,3,4,far?shade(dark,.8):dark)
+    box(a,y-(top===2?3:5)-up,3,top===2?3:5,far?ink:boots===ink?'#4a4465':boots);box(a+(f>0?2:-1),y-1-up,2,1,far?ink:boots)
+   }
+  }else for(const k of [-1,1]){
+   const move=now?.kick?(k===now.kick?-2:0):step*k*(run?1.6:1),push=slant?step*k*f*(run?3:2):0
+   if(top===2)box(x+k*3-1+push*.5,y-5,3,3+move,dark)
+   box(x+k*3-1+push,y-(top===2?3:5),3,(top===2?3:5)+move,top===2?wood:boots)
   }
-  y-=abs(step)+Number(!step&&sin(time*2+3)>.75)
+  y-=(now?0:abs(step)*(run?2:1)+Number(!step&&sin(time*2+3)>.75))-(now?.bob??0)
+  if(run&&step)x+=dx*2
+  const swings=()=>{
+   if(!now?.arms)return
+   const reach=5,spread=!side&&(!now.tool||now.tool==='item')
+   now.arms.forEach((a,k)=>{
+    // Empty hands open outwards and reach past the face when raised.
+    const far=a<-.7&&(!now.tool||now.tool==='item')?9:reach,way=spread?(k?1:-1):f
+    const u=x+(side?f*2:k?5:-4),v=y-9,p=u+(spread?Math.max(.35,abs(cos(a))):cos(a))*far*way,q=v+sin(a)*far
+    line(u-1,v-1,p-1,q-1,ink,4);line(u,v,p,q,k?dark:cloth,2);box(p,q,2,2,skin)
+   })
+   const a=now.arms[0],hx=x+f*4+cos(a)*reach*f,hy=y-9+sin(a)*reach
+   if(now.tool==='item')Motion.held(act.item,x,y-33,f)
+   else if(now.tool){
+    const tip=Motion.tool(now.tool,hx,hy,a,f,now)
+    if(tip&&act.line){const [lx,ly]=act.line,bobbing=sin(time*3)*1.2;line(tip[0],tip[1],lx,ly+bobbing,'#fff8e0b0');box(lx-1,ly-1+bobbing,3,3,'#e2495f');box(lx-1,ly-1+bobbing,3,1,'#ffffff')}
+   }
+  }
+  if(away)swings()
   // Long hair falls behind the shoulders, or over them when the back is turned.
   const mane=()=>{
    if(cut===1){box(x-7,y-16,15,12,ink);box(x-6,y-16,13,11,hair);box(x-4,y-15,1,9,shine)}
@@ -89,14 +121,24 @@ const Wardrobe=(()=>{
    if(top===4){box(x-5,y-11,11,1,trim);for(const j of [-8,-6])for(let k=-4;k<6;k+=3)box(x+k,y+j,1,1,trim);box(x-5,y-4,11,1,dark)}
   }
   // One swinging hand on each side.
-  box(x-7,y-7+step*.5,2,3,skin);box(x+6,y-7-step*.5,2,3,skin)
+  if(!now?.arms){
+   if(side){const a=x-1-step*(run?5:3)*f;line(x-1,y-9,a,y-5-(run?2:0),ink,4);line(x,y-9,a+1,y-5-(run?2:0),dark,2);box(a+1,y-4-(run?2:0),2,2,skin)}
+   else{box(x-7,y-7+step*(run?2:.5),2,3,skin);box(x+6,y-7-step*(run?2:.5),2,3,skin)}
+  }
   if(top!==5){box(x-6,y-10,1,1,dyes[bagDye]);box(x-(dx>0?9:-5),y-6,5,5,ink);box(x-(dx>0?8:-6),y-5,3,3,dyes[bagDye]);if(!away)for(let j=0;j<5;j++)box(x-4+j*2,y-10+j,2,1,dyes[bagDye])}
   box(x-7,y-20,15,11,ink);box(x-5,y-17,11,8,skin)
-  if(away)box(x-6,y-18,13,9,hair)
+  if(away){box(x-6,y-18,13,9,hair);if(slant){box(x+(dx>0?3:-5),y-15,3,5,skin);box(x+(dx>0?5:-5),y-14,1,2,ink)}}
   else{
-   for(const k of [-3,2])box(x+k+dx*2,y-14,2,blink?1:3,ink)
-   if(!blink)for(const k of [-3,2])box(x+k+dx*2,y-14,1,1,'#ffffff')
-   for(const k of [-5,4])box(x+k+dx,y-11,2,1,'#f08d7a90')
+   const eyes=side?[dx>0?3:-4]:slant?[dx>0?0:-4,dx>0?4:-0]:[-3+look*2,2+look*2]
+   if(side){box(x+(dx>0?-6:1),y-17,6,8,hair);box(x+(dx>0?-1:0),y-13,2,3,shade(skin,.86));box(x+(dx>0?7:-7),y-13,1,2,skin)}
+   if(slant)box(x+(dx>0?-6:5),y-17,2,7,hair)
+   for(const k of eyes){
+    if(now?.eyes==='happy'){box(x+k-1,y-13,1,1,ink);box(x+k,y-14,2,1,ink);box(x+k+2,y-13,1,1,ink)}
+    else if(now?.eyes==='wide'){box(x+k-1,y-15,4,4,ink);box(x+k,y-14,2,2,'#ffffff')}
+    else{box(x+k,y-(blink||now?.eyes==='down'?12:14),2,blink||now?.eyes==='down'?1:3,ink);if(!blink&&!now?.eyes)box(x+k,y-14,1,1,'#ffffff')}
+   }
+   for(const k of side?[dx>0?2:-3]:[-5+dx,4+dx])box(x+k,y-11,2,1,'#f08d7a90')
+   if(now?.eyes==='happy')box(x+(side?dx*4:dx)-1,y-11,3,1,'#a8433a')
   }
   // Hair on top of the head.
   if(cut===5){
@@ -117,6 +159,8 @@ const Wardrobe=(()=>{
   if(extra===4){const a=x+(dx<0?-10:8);box(a,y-8,2,6,'#3f8a5c');for(const [u,v,k] of [[-2,-11,0],[2,-11,1],[0,-14,2]]){oval(a+u,y+v,2,2,[gear,cream,shade(gear,1.25)][k]);box(a+u,y+v,1,1,'#ffd15a')}}
   if(extra===5){const a=x+(dx<0?-10:9),s=Math.round(sin(time*3));oval(a+s,y-2,8,8,'#ffd98a22');box(a,y-9,1,4,ink);box(a-2+s,y-6,5,7,ink);box(a-1+s,y-5,3,5,gear);box(a+s,y-4,1,3,'#fff3b8')}
   if(extra===6){const a=x+(dx>0?-8:8),j=Math.round(sin(time*5)>.8);oval(a,y-15-j,4,3,ink);oval(a,y-15-j,3,2,'#ffffff');box(a-2,y-15-j,4,1,gear);box(a+(dx<0?-4:3),y-17-j,2,1,'#f2a13b');box(a+(dx<0?-2:1),y-18-j,1,1,ink)}
+  if(!away)swings()
+  if(now?.sleep){const k=(time*.7)%1;c.globalAlpha=1-k;Motion.bubble(x+10,y-20-k*4,'zzz');c.globalAlpha=1}
  }
  function headwear(x,y,hat,cap,dark,trim,dx,away){
   if(hat===0||hat===6){

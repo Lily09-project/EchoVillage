@@ -116,18 +116,20 @@ const folk=[
  ['#8a5a9c','#c98a3a','#ffcc93','bun'],['#2f7f94','#8b8f9c','#eab88a','glasses'],['#c4566e','#4a2f2a','#c98a5e','braid'],
  ['#6c7a3c','#a5552f','#ffcf9d','straw'],['#54607a','#e3d6bd','#f1bd8c','beard']
 ]
-function person(x,y,i,step,time=0,dx=0,dy=1){
- if(i===3&&arch.wardrobe.wear)return Wardrobe.figure(x,y,arch.wardrobe.wear,step,time,dx,dy)
+function person(x,y,i,step,time=0,dx=0,dy=1,act=null,run=false){
+ if(i===3)return Wardrobe.figure(x,y,Wardrobe.current(),step,time,dx,dy,act,run)
  const own=i>3?folk[(i-4)%folk.length]:null
  const style=i===3?Home.look(arch.home.colors):own?{coat:own[0],hair:own[1],skin:own[2]}:null
  const coat=i===3&&arch.journey.coat?Journey.paint[arch.journey.coat]:i===3&&arch.reef.dress>=0?Reef.palette[arch.reef.dress%10]:style?.coat??['#ec6b49','#437fa7','#99539a','#128a83'][i],hair=style?.hair??['#9f4734','#494660','#753c32','#543341'][i]
  shadow(x,y,8)
- for(let k of [-1,1])box(x+k*3-1,y-5,3,5+(step*k),ink)
+ const side=dx&&!dy
+ for(let k of [-1,1])if(side)box(x-1+k*step*3+(step?0:k),y-5,3,5,k<0?'#25213a':ink);else box(x+k*3-1,y-5,3,5+(step*k),ink)
  y-=abs(step)+Number(!step&&sin(time*2+i)>0.75)
  box(x-6,y-11,13,9,ink);box(x-5,y-11,11,7,coat)
  box(x-4,y-10,2,6,cream);box(x+4,y-7,2,3,'#ffbe85')
  box(x-7,y-20,15,11,ink);box(x-5,y-17,11,8,style?.skin??'#ffcc93')
  if(dy<0)box(x-5,y-17,11,8,hair)
+ else if(side){box(x+(dx>0?-6:1),y-17,6,8,hair);box(x+(dx>0?3:-4),y-14,2,(time+i*.9)%4<.14?1:3,ink);box(x+(dx>0?7:-7),y-13,1,2,style?.skin??'#ffcc93')}
  else for(let k of [-3,2])box(x+k+dx*2,y-14,2,(time+i*.9)%4<.14?1:3,ink)
  box(x-6,y-20,13,4,hair);box(x-5,y-22,10,3,hair);box(x-6,y-18,2,6,hair)
  box(x-2,y-18,4,3,hair);box(x+5,y-19,2,6,hair)

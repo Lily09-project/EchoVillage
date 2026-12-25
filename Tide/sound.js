@@ -65,6 +65,11 @@ const Sound=(()=>{
   if(!on('ambient')||!ready())return
   noise('ambient',420,context.currentTime,3.4,.05,1.4,.4)
  }
+ const works={wood:[[520,.09,.16],[180,.14,.12]],soil:[[430,.16,.1]],swish:[[2600,.16,.06]],water:[[1500,.24,.07],[2600,.16,.03]],shutter:[[3200,.03,.12],[1800,.05,.1]],splash:[[900,.3,.12]]}
+ function work(kind){
+  if(!works[kind]||!on('sfx')||!ready())return
+  works[kind].forEach(([hz,length,level],i)=>noise('sfx',hz*(.92+Math.random()*.16),context.currentTime+(kind==='shutter'?i*.09:0),length,level))
+ }
  function foot(kind,season,run){
   if(!on('sfx')||!ready())return
   const [hz,length,level]=floors[floorOf(kind,season)],at=context.currentTime
@@ -128,6 +133,6 @@ const Sound=(()=>{
    }]),
    ['操作設定',Controls.open]])
  }
- return {tunes,notes,tuneOf,floorOf,parts,chime,surf,foot,boot,mute,open,get state(){return context?.state??'off'},get tune(){return tune}}
+ return {tunes,notes,tuneOf,floorOf,parts,chime,surf,foot,work,boot,mute,open,get state(){return context?.state??'off'},get tune(){return tune}}
 })()
 if(typeof module!=='undefined')module.exports=Sound
