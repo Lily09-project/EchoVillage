@@ -36,7 +36,7 @@ try:
             button(a,'匯出目前進度')
         file=download.value.path()
         raw=json.loads(file.read_text(encoding='utf8'))
-        assert raw['version']==11 and raw['base']['day']==5 and raw['base']['energy']==2
+        assert raw['version']==12 and raw['base']['day']==5 and raw['base']['energy']==2
         assert raw['base']['built']==[True]*3 and raw['base']['bag']==[0,1,0]
         b.evaluate("""()=>{for(let i=1;i<=3;i++)localStorage.setItem('echo.tide.'+i,JSON.stringify(Tide.start()))}""")
         b.reload()

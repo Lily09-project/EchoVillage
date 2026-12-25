@@ -372,13 +372,20 @@ def town(page):
     press('送麵包')
     page.wait_for_function('arch.townsfolk.seen.some(Boolean)&&arch.townsfolk.gift.some(Boolean)')
     shut()
+    # The shop is a room: step in, walk up to the counter and offer to help.
     g.go('藤子花束')
+    page.wait_for_function("Stroll.live&&document.querySelector('#stroll').getAttribute('aria-label')==='藤子花束'")
+    page.keyboard.press('h')
+    page.locator('#stroll section').get_by_role('button', name='藤子', exact=True).first.click()
+    page.locator('#stroll .talk button').filter(has_text='幫忙看店').click()
     wish = page.evaluate('Townsfolk.customer(arch.townsfolk,0,s.day).wish')
     for row, choice in enumerate(wish):
         sheet.locator('section .row').nth(row).locator('button').nth(choice).click()
     press('交給客人')
     page.wait_for_function('arch.townsfolk.shops[0][3]===1')
-    shut()
+    page.keyboard.press('Escape')
+    page.locator('#stroll .exit').click()
+    page.wait_for_function('!Stroll.live&&Harbor.active&&arch.parlor.visits[0]===1')
     # Shipyard: a better boat, a crew, a voyage and one cast on the line.
     page.evaluate('Seafaring.open(0)')
     press('改造成')
@@ -406,7 +413,7 @@ def town(page):
     page.wait_for_function('arch.album.days.some(Boolean)')
     shut()
     kept = page.evaluate(SAVED)
-    assert kept['version'] == 11
+    assert kept['version'] == 12
     page.reload()
     g.check()
     after = page.evaluate('JSON.parse(exportVoyage())')
@@ -416,6 +423,86 @@ def town(page):
     assert page.evaluate("Array.from({length:100},(_,i)=>Harbor.goTo('folk'+i,false)).every(Boolean)")
     page.evaluate('Harbor.halt()')
     assert not g.errors, g.errors
+
+
+
+def days(page):
+    """The picture menu, the diary and the pages behind them, each with one real step, then a reload that must keep it all."""
+    g = Player(page)
+    page.goto(GAME)
+    g.check()
+    page.evaluate("""()=>{s.day=20;s.bag=[60,60,60];s.bread=9;arch.home.coins=9000;arch.home.cat=true;arch.home.xp[0]=3;arch.hearth.shared=5;
+      arch.seafaring.hull=2;arch.seafaring.caught=3;[0,1,2,3].forEach(i=>arch.seafaring.best[i]=Seafaring.sizes(i)[0]);if(!commitVoyage())throw Error('save');Harbor.update()}""")
+    sheet = page.locator('dialog.sheet')
+
+    def press(text):
+        sheet.locator('button:enabled').filter(has_text=text).first.click()
+
+    def tile(name):
+        page.locator('#harbor .menu').click()
+        assert page.locator('.hub button.tile').count() == 18
+        page.locator('.hub button.tile').filter(has_text=name).click()
+
+    def shut():
+        page.keyboard.press('Escape')
+        sheet.wait_for(state='detached')
+
+    # The first lesson was already learned, so the first neighbour pays at once.
+    tile('今日手帳')
+    press('十天引導')
+    press('收下')
+    page.wait_for_function('arch.diary.page===1')
+    shut()
+    tile('東岸園地')
+    press('買地')
+    press('第 3 塊')
+    page.wait_for_function('arch.manor.land===4')
+    press('動手布置')
+    press('花草樹木')
+    sheet.locator('.ware').first.click()
+    box = sheet.locator('.plan canvas').bounding_box()
+    page.mouse.click(box['x'] + box['width'] * .5, box['y'] + box['height'] * .5)
+    page.wait_for_function('arch.manor.items.length===1')
+    shut()
+    tile('貓咪出任務')
+    press('出發')
+    page.wait_for_function('arch.errand.out&&arch.errand.out[1]===20')
+    shut()
+    tile('我的船艙')
+    page.wait_for_function('Stroll.live')
+    page.locator('#stroll .exit').click()
+    page.wait_for_function('!Stroll.live')
+    page.evaluate('Cabin.sheet(0)')
+    press('裝上')
+    page.wait_for_function('arch.cabin.gear.some(Boolean)')
+    shut()
+    tile('連環心事')
+    press('問問看')
+    page.wait_for_function('arch.trail.at.some(n=>n===0)')
+    page.keyboard.press('Escape')
+    tile('家人與傳承')
+    sheet.locator('header').filter(has_text='家人與傳承').wait_for()
+    page.evaluate("Heir.act(arch,s,'welcome',3)&&commitVoyage()")
+    shut()
+    tile('家人與傳承')
+    press('一起出海')
+    page.wait_for_function('arch.heir.kid[2]===1')
+    shut()
+    page.evaluate("Exhibit.act(arch,s,'fill')&&commitVoyage()")
+    tile('展示廳')
+    page.wait_for_function('Stroll.live')
+    page.locator('#stroll .exit').click()
+    page.wait_for_function('!Stroll.live')
+    kept = page.evaluate(SAVED)
+    page.reload()
+    g.check()
+    after = page.evaluate('JSON.parse(exportVoyage())')
+    for name in ('manor', 'errand', 'cabin', 'parlor', 'exhibit', 'trail', 'ripple', 'heir', 'diary'):
+        assert after['arch'][name] == kept['arch'][name], name
+    # A night later the cat is home with a story, and the diary says so.
+    day = page.evaluate('s.day')
+    g.sleep()
+    assert day == 20 and page.evaluate("Diary.today().flat().some(r=>r.title==='貓咪回來了')")
 
 
 def layout(browser):
@@ -450,7 +537,7 @@ def layout(browser):
 if __name__ == '__main__':
     part = sys.argv[2] if len(sys.argv) > 2 else 'all'
     jobs = {'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
-            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town}
+            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='msedge')
         for name, job in jobs.items():

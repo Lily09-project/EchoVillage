@@ -64,15 +64,16 @@ const Happenings=(()=>{
   b.energy-=cost.energy??0;b.bread-=cost.bread??0
   things.forEach((key,i)=>b.bag[i]-=cost[key]??0)
   a.home.coins+=coins-(cost.coins??0);a.happenings=d
+  if(a.ripple)(typeof module==='undefined'?Ripple:require('./ripple.js')).helped(a,b,k,choice)
   return true
  }
  const words={energy:'體力',wheat:'金麥',fish:'銀魚',wood:'松木',bread:'麵包',coins:'貝幣'}
  const price=cost=>Object.entries(cost).map(([k,n])=>words[k]+' '+n).join('、')
  function save(choice){
-  const old=[arch.happenings,arch.home.coins,s.energy,s.bread,s.bag.slice()]
+  const old=[arch.happenings,arch.home.coins,s.energy,s.bread,s.bag.slice(),arch.ripple,arch.townsfolk]
   if(!act(arch,s,choice))return false
   if(commitVoyage()){chime([523,659,784,988]);Harbor.perform('hammer');return true}
-  ;[arch.happenings,arch.home.coins,s.energy,s.bread,s.bag]=old
+  ;[arch.happenings,arch.home.coins,s.energy,s.bread,s.bag,arch.ripple,arch.townsfolk]=old
   refresh();toast('儲存失敗，請再試一次。')
   return false
  }
@@ -80,11 +81,11 @@ const Happenings=(()=>{
   const k=open(arch.happenings,s.day)
   if(k<0)return
   const [name,,text,options]=list[k]
-  panel(name,text+(k<6?'\n\n今天不處理的話，明天可能會變成別的麻煩。':''),options.map(([label,cost,coins,result],i)=>{
+  panel(name,text+(k<6?'\n\n今天不處理的話，明天可能會變成別的麻煩，鄰居也會為此吵架。':''),options.map(([label,cost,coins,result],i)=>{
    const need=price(cost),can=afford(arch,s,cost)
    return [label+(need?' · '+need:''),()=>{
     if(!can)return toast('還缺'+need+'。')
-    if(save(i))panel(name,result+'\n\n貝幣 +'+coins)
+    if(save(i)){const [p,q]=Ripple.pair(s.day,k).map(n=>Townsfolk.people[n].name);panel(name,result+'\n\n貝幣 +'+coins+'\n'+p+'和'+q+'因為這件事變熟了，附近的居民也更信任你。',[['看看鎮上的變化',()=>Annals.open(5)]])}
    }]
   }))
  }

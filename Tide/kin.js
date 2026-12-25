@@ -70,7 +70,8 @@ const Kin=(()=>{
   const options=[]
   const go=()=>resident(i)
   if(ready)options.push([row.length===1?story[1]:'一起散步',()=>save('talk',i,go)])
-  if(row.length===5&&d.partner<0)options.push(['告白並成為伴侶',()=>panel('海邊的約定','本存檔只能選一位伴侶。你也可以維持好友關係。',[['確定交往',()=>save('date',i,go)],['繼續做朋友',go]])])
+  if(Heir.family(arch,i))body.push('一家人，永遠都是。')
+  else if(row.length===5&&d.partner<0)options.push(['告白並成為伴侶',()=>panel('海邊的約定','本存檔只能選一位伴侶。你也可以維持好友關係。',[['確定交往',()=>save('date',i,go)],['繼續做朋友',go]])])
   if(i===d.partner&&!d.wedding&&row[4]<s.day)options.push(['舉行婚禮',()=>save('marry',i,go)])
   if(i===d.partner&&d.wedding){
    body.push('旅行足跡　'+(d.travel.map(([k])=>Arch.islands[k]).join('、')||'尚無'))

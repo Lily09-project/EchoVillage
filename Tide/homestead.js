@@ -186,7 +186,7 @@ const Homestead=(()=>{
     if(!home.cat||!num(i,2)||h.drill===day||h.cat[i]>=9||s.bag[1]<1)return false
     s.bag=s.bag.map((n,k)=>n-Number(k===1));h.cat[i]++;h.drill=day;break
    case 'fur':if(!num(i,5)||h.cat[3]===i)return false;h.cat[3]=i;break
-   case 'dig':if(!home.cat||h.dug===day)return false;h.dug=day;coins+=4+h.cat[0]*3+hash(day,3)%6;if(h.cat[0]>=5)h.feeds[2]++;break
+   case 'dig':if(!home.cat||a.errand?.out||h.dug===day)return false;h.dug=day;coins+=4+h.cat[0]*3+hash(day,3)%6;if(h.cat[0]>=5)h.feeds[2]++;break
    case 'look':
     if(!num(i,2)||!num(j,i===2?3:7)||h.look[i]===j)return false
     if(j)coins-=[30,45,60][i]

@@ -199,7 +199,7 @@ const Annals=(()=>{
  // ---- The book itself.
  const go=(sh,text,...args)=>sh.act(()=>act(arch,s,...args),text)
  const named=i=>folk().list[i].name
- const open=(tab=0)=>Sheet.open({id:'annals',title:'回聲鎮志',tabs:['年度盛會','新村','近況','鎮史','相簿'],tab,paint:sh=>[gathering,hamlet,news,history,Snaps.sheet][sh.tab](sh)})
+ const open=(tab=0)=>Sheet.open({id:'annals',title:'回聲鎮志',tabs:['年度盛會','新村','近況','鎮史','相簿','人情'],tab,paint:sh=>[gathering,hamlet,news,history,Snaps.sheet,Ripple.book][sh.tab](sh)})
  const medal=n=>['','金','銀','銅','入圍'][n]
  function gathering(sh){
   const d=arch.annals,last=d.past.at(-1),year=yearOf(s.day),left=year*long-s.day+1,now=count(arch)

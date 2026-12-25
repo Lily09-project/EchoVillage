@@ -12,6 +12,18 @@
 
 主島都能步行探索，三處海底可以潛水拍照。家可以走進去，院子旁養得了小馬。鎮上有十五種職業、每七天一場的釣魚大賽、每年一次的盛會，還有一座會隨新住戶長大的新村。
 
+「今日手帳」把當天能做的事排成一頁，點了就帶路，新玩家另有十天引導。東岸園地可以自己買地布置，船艙、十間小舖與展示廳都走得進去。貓咪會出門辦事，家裡的孩子長大後可以接手當家。
+
+![選單](docs/screenshots/tide8/menu-1280x720.png)
+
+![自己布置的東岸園地](docs/screenshots/tide8/land-1280x720.png)
+
+![走進船艙](docs/screenshots/tide8/cabin-1280x720.png)
+
+![走進小舖](docs/screenshots/tide8/shop-1280x720.png)
+
+![展示廳](docs/screenshots/tide8/exhibit-1280x720.png)
+
 ![走進自己的家](docs/screenshots/tide8/home-1280x720.png)
 
 ![新村與搬來的住戶](docs/screenshots/tide8/hamlet-1280x720.png)
@@ -26,7 +38,7 @@
 
 ![試衣間](docs/screenshots/tide8/wardrobe-1280x720.png)
 
-8.0 仍在開發，尚未完成的項目列在[逐項驗收表](docs/tide/acceptance8.md)。舊存檔可直接接續，第一次儲存後改為 v11 格式，舊版遊戲無法再讀取，升級前可先匯出備份。
+8.0 仍在開發，尚未完成的項目列在[逐項驗收表](docs/tide/acceptance8.md)。舊存檔可直接接續，第一次儲存後改為 v12 格式，舊版遊戲無法再讀取，升級前可先匯出備份。
 
 ![步行回聲港的開場畫面](docs/screenshots/tide8/opening-1280x720.png)
 
