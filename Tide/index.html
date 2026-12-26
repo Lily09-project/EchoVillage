@@ -521,6 +521,8 @@ dialog[open]:not(#ocean,#isle,#roam,#stroll,.expedition){animation:rise .2s ease
 #shade #choices .chips button:is(:hover,:focus-visible){background:#f6e3b4}
 #shade [data-mode=hub] #choices>button{width:100%}
 @media(max-width:820px){.hub{grid-template-columns:minmax(0,1fr);gap:12px}.hub .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#shade article[data-mode=hub]{padding:14px}#shade #choices .hub button.tile{font-size:13px}}
+/* On a low screen the way back sits beside the small buttons, so the whole menu fits. */
+@media(min-width:1000px) and (max-height:800px){#shade #choices:has(.hub .tiles){display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:0 14px;align-items:end}#shade .hub,#shade #choices>div:first-child{grid-column:1/-1}#shade .chips{margin:12px 0 0}#shade [data-mode=hub] #choices>button{grid-column:2!important;margin:0}}
 .contrast #shade #choices .hub button.tile,.contrast #shade #choices .chips button{background:#fff;color:#10152a}
 .news{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px;white-space:normal}
 .news section{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:6px;padding:10px;background:linear-gradient(#fffefa,#f6e9cb);border:1px solid var(--rule);border-radius:14px}

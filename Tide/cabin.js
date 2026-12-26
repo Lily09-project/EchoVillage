@@ -54,7 +54,8 @@ const Cabin=(()=>{
   const [,a,b,w]=woods[d.look[0]],cloth=cloths[d.look[1]],x0=first*16,x1=(first+(n+1)*R+1)*16
   // Hull: planks curving in to the stern and the bow.
   for(let v=0;v<H*16-22;v++){const e=Math.max(0,Math.abs(v-H*8+4)-86),l=x0-18+e*.7-Math.min(0,0),r=x1+42-(Math.abs(v-H*8+4)/110)**2*60-e*.5;if(v<54)continue;box(l-2,v,r-l+4,1,ink);box(l,v,r-l,1,v%8<1?b:v<62||v>226?'#fffaf0':a)}
-  for(let j=0;j<=n*3+4;j++){oval(x0+14+j*56,239,5,5,ink);oval(x0+14+j*56,239,4,4,'#9fdcea');oval(x0+13+j*56,238,1,1,'#fff')}
+  // Portholes stop where the hull curves up to the bow.
+  for(let x=x0+14;x<=x1-40;x+=56){oval(x,239,5,5,ink);oval(x,239,4,4,'#9fdcea');oval(x-1,238,1,1,'#fff')}
   for(let k=0;k<=n;k++){
    const x=left(k)*16
    box(x,64,R*16,64,w);for(let j=0;j<R*2;j+=2)box(x+j*8,64,8,64,'#00000008');box(x,64,R*16,4,cloth);box(x,120,R*16,8,b)
