@@ -24,7 +24,9 @@ const Calling=(()=>{
  const start=()=>({job:-1,base:[0,0],paid:0,pick:Array(jobs.length).fill(0)})
  const valid=(d,day=1e9)=>!!d&&typeof d==='object'&&Object.keys(d).length===4&&Number.isSafeInteger(d.job)&&d.job>=-1&&d.job<jobs.length
   &&Array.isArray(d.base)&&d.base.length===2&&num(d.base[0],day)&&num(d.base[1],1e12)&&num(d.paid,day)&&Array.isArray(d.pick)&&d.pick.length===jobs.length&&Array.from(d.pick).every(n=>num(n,2))
- const xp=(a,i)=>jobs[i].xp(a)
+ const xp=(a,i)=>jobs[i].xp(a)+10*(a.study?.days[i]||0)
+ const level=n=>Math.min(50,1+Math.floor(n/10))
+ const progress=n=>level(n)===50?'已滿級':'距下一級 '+(10-n%10)+' 經驗'
  const rank=n=>1+steps.filter(v=>n>=v).length
  // A chosen talent works from rank two and doubles at four. A master of five also learns the first half of the other one.
  function strength(a,i,b){
@@ -32,12 +34,18 @@ const Calling=(()=>{
   const r=rank(xp(a,i));return p===b+1?r>=4?2:r>=2?1:0:r>=5?1:0
  }
  const power=(a,i,b)=>{const n=strength(a,i,b);return n?jobs[i].talents[b][2][n-1]:0}
- const wage=(a,i)=>6+4*rank(xp(a,i))
+ const wage=(a,i)=>6+4*rank(xp(a,i))+2*Math.floor(level(xp(a,i))/10)
  const worked=(a,day)=>{const d=a.calling;return d.job>=0&&d.base[0]===day&&xp(a,d.job)>d.base[1]}
  function act(a,s,op,i=0,b=0){
   if(s.end!==-1||!valid(a.calling,s.day))return false
   const d=structuredClone(a.calling);let coins=0
   if(op==='take'){if(!num(i,jobs.length-1)||d.job===i)return false;d.job=i;d.base=[s.day,xp(a,i)]}
+  else if(op==='practice'){
+   if(d.job<0||!a.study||a.study.last>=s.day||!s.energy||level(xp(a,d.job))>=50)return false
+   const days=a.study.days.slice()
+   days[d.job]++
+   a.study={last:s.day,days};s.energy--
+  }
   else if(op==='rest'){if(d.job<0)return false;d.job=-1}
   else if(op==='dawn'){if(d.job<0||d.base[0]===s.day)return false;d.base=[s.day,xp(a,d.job)]}
   else if(op==='pay'){if(!worked(a,s.day)||d.paid===s.day)return false;d.paid=s.day;coins=wage(a,d.job)}
@@ -47,7 +55,8 @@ const Calling=(()=>{
    coins=d.pick[i]?-60:0;d.pick[i]=b+1
   }else return false
   if(a.home.coins+coins<0||a.home.coins+coins>1e12)return false
-  a.calling=d;a.home.coins+=coins
+  a.calling=d
+  if(coins)a.home={...a.home,coins:a.home.coins+coins}
   return true
  }
  // Every morning the new day's work starts from what is already known.
@@ -79,21 +88,22 @@ const Calling=(()=>{
   if(d.job>=0){
    const j=jobs[d.job],n=xp(arch,d.job),r=rank(n),hero=sh.row('hero'),done=worked(arch,s.day),paid=d.paid===s.day
    sh.canvas(hero,160,84,()=>{box(0,0,160,84,'#cfe8ee');for(let k=0;k<9;k++)box(k*20,0,10,84,'#ffffff30');box(0,64,160,20,'#c98a55');box(0,63,160,2,'#ffe2ae');shadow(56,72,14);c.save();c.translate(56,72);c.scale(1.7,1.7);Wardrobe.figure(0,0,Wardrobe.current(),0,performance.now()/1000,0,1,{name:done?'cheer':'wave',t:.4});c.restore();c.save();c.translate(112,38);c.scale(1.8,1.8);tool(d.job,0,0);c.restore()},j.name)
-   const side=sh.el(hero,'div','','side');sh.el(side,'strong',j.name+'　'+r+' 階');sh.el(side,'span','今天的工作：'+j.work)
-   sh.el(side,'span','經驗 '+n+(r<5?' / '+steps[r-1]:'　已經是大師'));const bar=sh.el(side,'progress');bar.max=r<5?steps[r-1]:1;bar.value=r<5?n:1
+   const side=sh.el(hero,'div','','side');sh.el(side,'strong',j.name+'　Lv.'+level(n)+' · '+r+' 階');sh.el(side,'span','今天的工作：'+j.work)
+   sh.el(side,'span','經驗 '+n+' · '+progress(n));const bar=sh.el(side,'progress');bar.max=10;bar.value=level(n)===50?10:n%10
+   sh.button(side,level(n)===50?'已滿級':arch.study.last===s.day?'今天已練習':'練習 · 1 體力換 10 經驗',()=>sh.act(()=>act(arch,s,'practice'),'練習完成，經驗 +10。'),{off:level(n)===50||arch.study.last===s.day||!s.energy})
    sh.button(side,paid?'今天的薪水領過了':done?'領今天的薪水 '+wage(arch,d.job)+' 貝幣':'做完一件就能領 '+wage(arch,d.job)+' 貝幣',()=>sh.act(()=>act(arch,s,'pay'),'辛苦了，今天的薪水入帳。'),{off:paid||!done,cls:'main'})
    const row=sh.el(side,'div','','row');sh.button(row,'去工作',()=>{sh.close();j.go()});sh.button(row,'休假',()=>sh.act(()=>act(arch,s,'rest'),'先休息一陣子，經驗和天賦都還在。'))
   }else sh.el(sh.body,'p','選一份工作，每天做完一件相關的事就有薪水。以前做過的都算經驗，換工作也不會少。')
   const grid=sh.row('cards wide')
   jobs.forEach((j,i)=>{
-   const n=xp(arch,i),r=rank(n),e=sh.card(grid,j.name+'　'+r+' 階',j.work+'\n經驗 '+n+(r<5?' / '+steps[r-1]:'　大師'),()=>{box(0,0,96,40,['#d8ecc8','#cfe6f4','#f0dcc0','#fbe0d8','#d4e4f4'][i%5]);for(let k=0;k<6;k++)box(k*16,0,8,40,'#ffffff40');box(0,34,96,6,'#00000012');tool(i,48,19)},96,40)
+   const n=xp(arch,i),r=rank(n),e=sh.card(grid,j.name+'　Lv.'+level(n)+' · '+r+' 階',j.work+'\n'+progress(n),()=>{box(0,0,96,40,['#d8ecc8','#cfe6f4','#f0dcc0','#fbe0d8','#d4e4f4'][i%5]);for(let k=0;k<6;k++)box(k*16,0,8,40,'#ffffff40');box(0,34,96,6,'#00000012');tool(i,48,19)},96,40)
    if(d.job===i)e.classList.add('gold')
    const pair=sh.el(e,'div','','pair')
    j.talents.forEach((t,b)=>{const on=strength(arch,i,b),mine=d.pick[i]===b+1,x=sh.button(pair,t[0]+'：'+line2(t,t[2][Math.max(0,(on||(r>=4?2:1))-1)]),()=>sh.act(()=>act(arch,s,'pick',i,b),'學會了「'+t[0]+'」。'),{on:mine,off:r<2||mine||d.pick[i]&&arch.home.coins<60});if(on&&!mine)x.classList.add('half')})
    sh.button(e,d.job===i?'現在的工作':'就職',()=>sh.act(()=>act(arch,s,'take',i),'從今天起，你是'+j.name+'了。'),{off:d.job===i,cls:'main'})
   })
-  sh.el(sh.body,'p','二階選一個天賦，四階效果加倍，五階再學會另一個的一半。改選天賦要 60 貝幣。')
+  sh.el(sh.body,'p','每 10 經驗升一級，滿 50 級。每十級日薪增加 2 貝幣。每天可練習一種職業一次。二階選一個天賦，四階效果加倍，五階再學會另一個的一半。改選天賦要 60 貝幣。')
  }
- return {jobs,steps,start,valid,act,xp,rank,strength,power,wage,worked,wake,tool,sheet}
+ return {jobs,steps,start,valid,act,xp,level,rank,strength,power,wage,worked,wake,tool,sheet}
 })()
 if(typeof module!=='undefined')module.exports=Calling

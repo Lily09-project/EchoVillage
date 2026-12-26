@@ -36,7 +36,7 @@ try:
             button(a,'匯出目前進度')
         file=download.value.path()
         raw=json.loads(file.read_text(encoding='utf8'))
-        assert raw['version']==12 and raw['base']['day']==5 and raw['base']['energy']==2
+        assert raw['version']==13 and raw['base']['day']==5 and raw['base']['energy']==2
         assert raw['base']['built']==[True]*3 and raw['base']['bag']==[0,1,0]
         b.evaluate("""()=>{for(let i=1;i<=3;i++)localStorage.setItem('echo.tide.'+i,JSON.stringify(Tide.start()))}""")
         b.reload()
@@ -82,7 +82,7 @@ try:
         assert not errors,errors
         edge.close()
         firefox.close()
-        print('PASS Edge v4 to Firefox v8 slot 4, original three retained, IndexedDB, revision conflict, offline room rejoin')
+        print('PASS Edge v4 to Firefox v13 slot 4, original three retained, IndexedDB, revision conflict, offline room rejoin')
 finally:
     service.terminate()
     service.wait()

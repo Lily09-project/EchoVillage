@@ -247,6 +247,13 @@ body.roaming #fish{height:18px;margin:14px 0 20px}
 .contrast #harbor :is(.card,output,.tools,.hint,.fresh,section),.contrast #harbor .quest button{background:#06141f;color:#fff;border-color:#fff}
 .contrast #harbor .quest b{color:#ffe57d}
 .calm *{transition:none!important;animation:none!important}
+dialog[data-id=reserve] input{box-sizing:border-box;min-width:0;max-width:100%;min-height:44px;padding:8px;border:1px solid #99622d;border-radius:8px;background:#fffdf7;color:#263641;font:inherit}
+dialog[data-id=reserve] input[type=number]{width:6em}
+dialog[data-id=reserve] .row{flex-wrap:wrap}
+dialog[data-id=reserve] input[type=search]{width:100%;margin:4px 0 12px}
+dialog[data-id=reserve] .cards.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
+dialog[data-id=reserve] .card button{min-height:44px;min-width:68px}
+dialog[data-id=reserve] .capacity{display:block;width:100%;height:10px;accent-color:#227065;margin-top:6px}
 .satchel{white-space:normal;margin-top:10px}
 .satchel input{width:100%;max-width:none;margin:0 0 8px;min-height:44px}
 .satchel .tabs{display:flex;flex-wrap:wrap;gap:5px}
@@ -766,7 +773,9 @@ const Calling=(()=>{
  const start=()=>({job:-1,base:[0,0],paid:0,pick:Array(jobs.length).fill(0)})
  const valid=(d,day=1e9)=>!!d&&typeof d==='object'&&Object.keys(d).length===4&&Number.isSafeInteger(d.job)&&d.job>=-1&&d.job<jobs.length
   &&Array.isArray(d.base)&&d.base.length===2&&num(d.base[0],day)&&num(d.base[1],1e12)&&num(d.paid,day)&&Array.isArray(d.pick)&&d.pick.length===jobs.length&&Array.from(d.pick).every(n=>num(n,2))
- const xp=(a,i)=>jobs[i].xp(a)
+ const xp=(a,i)=>jobs[i].xp(a)+10*(a.study?.days[i]||0)
+ const level=n=>Math.min(50,1+Math.floor(n/10))
+ const progress=n=>level(n)===50?'已滿級':'距下一級 '+(10-n%10)+' 經驗'
  const rank=n=>1+steps.filter(v=>n>=v).length
  // A chosen talent works from rank two and doubles at four. A master of five also learns the first half of the other one.
  function strength(a,i,b){
@@ -774,12 +783,18 @@ const Calling=(()=>{
   const r=rank(xp(a,i));return p===b+1?r>=4?2:r>=2?1:0:r>=5?1:0
  }
  const power=(a,i,b)=>{const n=strength(a,i,b);return n?jobs[i].talents[b][2][n-1]:0}
- const wage=(a,i)=>6+4*rank(xp(a,i))
+ const wage=(a,i)=>6+4*rank(xp(a,i))+2*Math.floor(level(xp(a,i))/10)
  const worked=(a,day)=>{const d=a.calling;return d.job>=0&&d.base[0]===day&&xp(a,d.job)>d.base[1]}
  function act(a,s,op,i=0,b=0){
   if(s.end!==-1||!valid(a.calling,s.day))return false
   const d=structuredClone(a.calling);let coins=0
   if(op==='take'){if(!num(i,jobs.length-1)||d.job===i)return false;d.job=i;d.base=[s.day,xp(a,i)]}
+  else if(op==='practice'){
+   if(d.job<0||!a.study||a.study.last>=s.day||!s.energy||level(xp(a,d.job))>=50)return false
+   const days=a.study.days.slice()
+   days[d.job]++
+   a.study={last:s.day,days};s.energy--
+  }
   else if(op==='rest'){if(d.job<0)return false;d.job=-1}
   else if(op==='dawn'){if(d.job<0||d.base[0]===s.day)return false;d.base=[s.day,xp(a,d.job)]}
   else if(op==='pay'){if(!worked(a,s.day)||d.paid===s.day)return false;d.paid=s.day;coins=wage(a,d.job)}
@@ -789,7 +804,8 @@ const Calling=(()=>{
    coins=d.pick[i]?-60:0;d.pick[i]=b+1
   }else return false
   if(a.home.coins+coins<0||a.home.coins+coins>1e12)return false
-  a.calling=d;a.home.coins+=coins
+  a.calling=d
+  if(coins)a.home={...a.home,coins:a.home.coins+coins}
   return true
  }
  // Every morning the new day's work starts from what is already known.
@@ -821,22 +837,23 @@ const Calling=(()=>{
   if(d.job>=0){
    const j=jobs[d.job],n=xp(arch,d.job),r=rank(n),hero=sh.row('hero'),done=worked(arch,s.day),paid=d.paid===s.day
    sh.canvas(hero,160,84,()=>{box(0,0,160,84,'#cfe8ee');for(let k=0;k<9;k++)box(k*20,0,10,84,'#ffffff30');box(0,64,160,20,'#c98a55');box(0,63,160,2,'#ffe2ae');shadow(56,72,14);c.save();c.translate(56,72);c.scale(1.7,1.7);Wardrobe.figure(0,0,Wardrobe.current(),0,performance.now()/1000,0,1,{name:done?'cheer':'wave',t:.4});c.restore();c.save();c.translate(112,38);c.scale(1.8,1.8);tool(d.job,0,0);c.restore()},j.name)
-   const side=sh.el(hero,'div','','side');sh.el(side,'strong',j.name+'　'+r+' 階');sh.el(side,'span','今天的工作：'+j.work)
-   sh.el(side,'span','經驗 '+n+(r<5?' / '+steps[r-1]:'　已經是大師'));const bar=sh.el(side,'progress');bar.max=r<5?steps[r-1]:1;bar.value=r<5?n:1
+   const side=sh.el(hero,'div','','side');sh.el(side,'strong',j.name+'　Lv.'+level(n)+' · '+r+' 階');sh.el(side,'span','今天的工作：'+j.work)
+   sh.el(side,'span','經驗 '+n+' · '+progress(n));const bar=sh.el(side,'progress');bar.max=10;bar.value=level(n)===50?10:n%10
+   sh.button(side,level(n)===50?'已滿級':arch.study.last===s.day?'今天已練習':'練習 · 1 體力換 10 經驗',()=>sh.act(()=>act(arch,s,'practice'),'練習完成，經驗 +10。'),{off:level(n)===50||arch.study.last===s.day||!s.energy})
    sh.button(side,paid?'今天的薪水領過了':done?'領今天的薪水 '+wage(arch,d.job)+' 貝幣':'做完一件就能領 '+wage(arch,d.job)+' 貝幣',()=>sh.act(()=>act(arch,s,'pay'),'辛苦了，今天的薪水入帳。'),{off:paid||!done,cls:'main'})
    const row=sh.el(side,'div','','row');sh.button(row,'去工作',()=>{sh.close();j.go()});sh.button(row,'休假',()=>sh.act(()=>act(arch,s,'rest'),'先休息一陣子，經驗和天賦都還在。'))
   }else sh.el(sh.body,'p','選一份工作，每天做完一件相關的事就有薪水。以前做過的都算經驗，換工作也不會少。')
   const grid=sh.row('cards wide')
   jobs.forEach((j,i)=>{
-   const n=xp(arch,i),r=rank(n),e=sh.card(grid,j.name+'　'+r+' 階',j.work+'\n經驗 '+n+(r<5?' / '+steps[r-1]:'　大師'),()=>{box(0,0,96,40,['#d8ecc8','#cfe6f4','#f0dcc0','#fbe0d8','#d4e4f4'][i%5]);for(let k=0;k<6;k++)box(k*16,0,8,40,'#ffffff40');box(0,34,96,6,'#00000012');tool(i,48,19)},96,40)
+   const n=xp(arch,i),r=rank(n),e=sh.card(grid,j.name+'　Lv.'+level(n)+' · '+r+' 階',j.work+'\n'+progress(n),()=>{box(0,0,96,40,['#d8ecc8','#cfe6f4','#f0dcc0','#fbe0d8','#d4e4f4'][i%5]);for(let k=0;k<6;k++)box(k*16,0,8,40,'#ffffff40');box(0,34,96,6,'#00000012');tool(i,48,19)},96,40)
    if(d.job===i)e.classList.add('gold')
    const pair=sh.el(e,'div','','pair')
    j.talents.forEach((t,b)=>{const on=strength(arch,i,b),mine=d.pick[i]===b+1,x=sh.button(pair,t[0]+'：'+line2(t,t[2][Math.max(0,(on||(r>=4?2:1))-1)]),()=>sh.act(()=>act(arch,s,'pick',i,b),'學會了「'+t[0]+'」。'),{on:mine,off:r<2||mine||d.pick[i]&&arch.home.coins<60});if(on&&!mine)x.classList.add('half')})
    sh.button(e,d.job===i?'現在的工作':'就職',()=>sh.act(()=>act(arch,s,'take',i),'從今天起，你是'+j.name+'了。'),{off:d.job===i,cls:'main'})
   })
-  sh.el(sh.body,'p','二階選一個天賦，四階效果加倍，五階再學會另一個的一半。改選天賦要 60 貝幣。')
+  sh.el(sh.body,'p','每 10 經驗升一級，滿 50 級。每十級日薪增加 2 貝幣。每天可練習一種職業一次。二階選一個天賦，四階效果加倍，五階再學會另一個的一半。改選天賦要 60 貝幣。')
  }
- return {jobs,steps,start,valid,act,xp,rank,strength,power,wage,worked,wake,tool,sheet}
+ return {jobs,steps,start,valid,act,xp,level,rank,strength,power,wage,worked,wake,tool,sheet}
 })()
 if(typeof module!=='undefined')module.exports=Calling
 
@@ -10668,9 +10685,72 @@ if(typeof module!=='undefined')module.exports=Shores
 
 </script><script>
 'use strict'
+const Reserve=(()=>{
+ const capacity=9999
+ const study=()=>({last:0,days:Array(15).fill(0)})
+ const used=rows=>rows.reduce((n,row)=>n+row[1],0)
+ function validStudy(record,day){
+  if(!record||Object.keys(record).length!==2||!Number.isSafeInteger(record.last)||record.last<0||record.last>day||
+     !Array.isArray(record.days)||record.days.length!==15||!record.days.every(x=>Number.isSafeInteger(x)&&x>=0&&x<=49))return false
+  const total=record.days.reduce((m,n)=>m+n,0)
+  return total<=record.last&&!!total===!!record.last
+ }
+ function inventory(a,s){
+  return {b:[...s.bag,s.bread],f:a.fields.stock.slice(),o:a.orchard.stock.slice(),h:a.homestead.store.slice()}
+ }
+ function check(rows,stock){
+  if(!Array.isArray(rows)||rows.length>capacity)return false
+  const seen=new Set()
+  for(const row of rows){
+   if(!Array.isArray(row)||row.length!==2)return false
+   const [key,n]=row
+   if(typeof key!=='string'||!/^[bfoh](0|[1-9]\d{0,2})$/.test(key)||seen.has(key)||
+      Number(key.slice(1))>=stock[key[0]].length||!Number.isSafeInteger(n)||n<1||n>capacity)return false
+   seen.add(key)
+  }
+  return used(rows)<=capacity
+ }
+ function valid(a,s,orchard){
+  const stock=inventory(a,s)
+  if(!check(a.chest,stock)||!validStudy(a.study,s.day))return false
+  // Keep locked hybrids and animal products subject to the same provenance checks in storage.
+  for(const [id,n] of a.chest)if(id[0]==='o'){
+   const i=Number(id.slice(1))
+   stock.o[i]=Math.min(1e9,stock.o[i]+n)
+  }
+  return orchard.valid({...a.orchard,stock:stock.o},s.day)
+ }
+ function move(a,s,basket,take){
+  if(s.end!==-1||typeof take!=='boolean')return false
+  const stock=inventory(a,s)
+  if(!check(a.chest,stock)||!check(basket,stock)||!basket.length)return false
+  const box=new Map(a.chest)
+  for(const [key,n] of basket){
+   const type=key[0],i=+key.slice(1),change=take?n:-n
+   const left=(box.get(key)||0)-change,count=stock[type][i]+change
+   if(left<0||count<0||count>(type==='b'?1e10:1e9))return false
+   stock[type][i]=count
+   if(left)box.set(key,left)
+   else box.delete(key)
+  }
+  if(used([...box])>capacity)return false
+  a.chest=[...box]
+  s.bag=stock.b.slice(0,3);s.bread=stock.b[3]
+  a.fields={...a.fields,stock:stock.f}
+  a.orchard={...a.orchard,stock:stock.o}
+  a.homestead={...a.homestead,store:stock.h}
+  return true
+ }
+ return {capacity,used,study,valid,move}
+})()
+if(typeof module!=='undefined')module.exports=Reserve
+
+</script><script>
+'use strict'
 const Arch=(()=>{
  // Raise this whenever a save gains something the previous release would refuse, so that release stops writing.
- const format=12
+ const format=13
+ const reserve=typeof module==='undefined'?Reserve:require('./reserve.js')
  const extensions=typeof module==='undefined'?{fields:Fields,tales:Tales,reef:Reef,almanac:Almanac}:
   {fields:require('./fields.js'),tales:require('./tales.js'),reef:require('./reef.js'),almanac:require('./almanac.js')}
  const frontier=typeof module==='undefined'?{village:Village,journey:Journey,estate:Estate,kin:Kin,orchard:Orchard,story:Story,fair:Fair,galley:Galley}:
@@ -10712,6 +10792,7 @@ const Arch=(()=>{
  const between=(n,a,b)=>Number.isSafeInteger(n)&&a<=n&&n<=b
  const vector=(a,n,lo,hi)=>Array.isArray(a)&&a.length===n&&a.every(x=>between(x,lo,hi))
  const start=home=>({
+  chest:[],study:reserve.study(),
   ...Object.fromEntries(Object.entries({...extensions,...frontier}).map(([name,rules])=>[name,rules.start()])),
   ...Object.fromEntries(Object.entries(later).map(([name,rules])=>[name,rules.start()])),home:home.start(),visited:0,unlocked:2,stories:Array(24).fill(0),policy:[-1,-1,-1],
   catBond:0,catDays:[0,0,0],following:false,partner:0,camp:null,news:null,careDay:0,habitats:0,history:[],projects:0,festivals:0,lastDay:0,trips:0,job:-1,sent:0,cargo:null,corrected:false,stampDay:0})
@@ -10832,7 +10913,7 @@ const Arch=(()=>{
   try{
    if(typeof raw!=='string'||raw.length>262144||new TextEncoder().encode(raw).length>262144)return null
    const data=JSON.parse(raw)
-   if(![5,6,7,8,9,10,11,format].includes(data.version)){
+   if(![5,6,7,8,9,10,11,12,format].includes(data.version)){
     const base=tide.read(raw)
     if(!base)return null
     const arch=start(home)
@@ -10860,6 +10941,12 @@ const Arch=(()=>{
      if(!Object.hasOwn(d,name))d[name]=rules.start()
      else if(!rules.valid(d[name],base.day))return null
     }
+    if(data.version<13){
+     if(!Object.hasOwn(d,'chest'))d.chest=[]
+     if(!Object.hasOwn(d,'study'))d.study=reserve.study()
+     if(d.chest?.length||d.study?.last)return null
+    }
+    if(!reserve.valid(d,base,frontier.orchard))return null
     if(!Object.hasOwn(d,'catDays')){d.catDays=[0,0,0];d.catBond=0;d.following=false}
     if(!Object.hasOwn(d,'partner'))d.partner=0
     if(!Object.hasOwn(d,'news'))d.news=null
@@ -11917,7 +12004,7 @@ function slots(data=null){
    .map(raw=>({raw,data:decode(raw)})).filter(x=>x.data).sort((a,b)=>b.data.base.day-a.data.base.day)
   if(daily.length)choices.push(['每日備份',()=>panel('每日備份','選擇一天預覽，還原到其他空槽。',daily.map(({raw,data})=>['第 '+data.base.day+' 天',()=>previewImport(raw)]))])
   if(VoyageVault.enabled)choices.push(['查看網站備份',rescueBrowser])
-  for(const [suffix,name] of [['.previous','上一代'],['.legacy','首次升級前'],['.before8','v8 升級前'],['.before9','v9 升級前'],['.before10','v10 升級前'],['.before11','v11 升級前'],['.before12','v12 升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
+  for(const [suffix,name] of [['.previous','上一代'],['.legacy','首次升級前'],['.before8','v8 升級前'],['.before9','v9 升級前'],['.before10','v10 升級前'],['.before11','v11 升級前'],['.before12','v12 升級前'],['.before13','v13 升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
    const raw=localStorage.getItem(saveKey+suffix)
    if(raw!==null)choices.push(['下載'+name,()=>downloadVoyage(raw)])
   }
@@ -12344,7 +12431,7 @@ const Controls=(()=>{
   for(const k of ['music','sfx','ambient'])if(Number.isInteger(raw[k])&&raw[k]>=0&&raw[k]<=4)d[k]=raw[k]
   if(typeof raw.news==='string'&&raw.news.length<40)d.news=raw.news
   for(const k of ['calm','quest','lesson','mute'])if(typeof raw[k]==='boolean')d[k]=raw[k]
-  if(Array.isArray(raw.stars))d.stars=[...new Set(raw.stars.filter(x=>typeof x==='string'&&/^[bfo]\d{1,3}$/.test(x)))]
+  if(Array.isArray(raw.stars))d.stars=[...new Set(raw.stars.filter(x=>typeof x==='string'&&/^[bfoh](0|[1-9]\d{0,2})$/.test(x)&&Number(x.slice(1))<({b:4,f:39,o:378,h:72})[x[0]]))]
   const keys=raw.keys
   if(keys&&typeof keys==='object'){
    const next=Object.fromEntries(Object.keys(defaults).map(k=>[k,keys[k]]))
@@ -12812,7 +12899,7 @@ const Satchel=(()=>{
     panel('確認出售',rows.filter(r=>picked.has(r.id)).map(r=>r.name+' ×'+picked.get(r.id)+'　+'+r.price*picked.get(r.id)).join('\n')+'\n合計 +'+total(rows)+' 貝幣',[['確定出售',checkout]],'取消')
    }],
    ['依'+{name:'名稱',count:'數量',price:'單價'}[sort]+'排序',()=>{sort={name:'count',count:'price',price:'name'}[sort];again()}],
-   ['清除勾選',()=>{picked.clear();again()}]])
+   ['家園收納箱',chest],['清除勾選',()=>{picked.clear();again()}]])
   const list=document.createElement('div')
   list.className='satchel'
   const search=document.createElement('input')
@@ -12853,6 +12940,59 @@ const Satchel=(()=>{
   $('body').append(list)
   return shown
  }
+ function stowed(a,s){
+  const stock={b:[0,0,0,0],f:a.fields.stock.map(()=>0),o:a.orchard.stock.map(()=>0),h:a.homestead.store.map(()=>0)}
+  for(const [key,count] of a.chest)stock[key[0]][Number(key.slice(1))]=count
+  return items({...a,fields:{...a.fields,stock:stock.f},orchard:{...a.orchard,stock:stock.o},homestead:{...a.homestead,store:stock.h}},
+   {...s,bag:stock.b.slice(0,3),bread:stock.b[3]})
+ }
+ function chest(){
+  picked.clear()
+  return Sheet.open({id:'reserve',title:'家園收納箱',tabs:['存入','取回'],paint(sh){
+   const take=sh.tab===1,stars=Controls.data.stars
+   const rows=take?stowed(arch,s):items(arch,s)
+   const space=Reserve.capacity-Reserve.used(arch.chest)
+   const verb=take?'取回':'存入'
+   sh.el(sh.body,'strong','已收納 '+(Reserve.capacity-space)+' / '+Reserve.capacity+' 份')
+   const meter=sh.el(sh.body,'progress','','capacity')
+   meter.max=Reserve.capacity;meter.value=Reserve.capacity-space
+   meter.setAttribute('aria-label','收納箱已用容量')
+   sh.el(sh.body,'p',take?'取回後才能出售、製作或交付。':'整批存入會保留最愛物品。箱內物品不參與出售、製作或交付。')
+   const transfer=entries=>{
+    if(Reserve.used(entries)>Reserve.capacity||!take&&Reserve.used(entries)>space)return sh.note('箱內空間不足，請分批存入。')
+    sh.act(()=>Reserve.move(arch,s,entries,take),'已'+verb+' '+Reserve.used(entries)+' 份。')
+   }
+   const all=rows.filter(r=>take||!stars.includes(r.id)).map(r=>[r.id,r.count])
+   const actions=sh.row()
+   sh.button(actions,take?'全部取回':'一鍵收納（保留最愛）',()=>transfer(all),{off:!all.length,cls:'main'})
+   sh.button(actions,'回背包',()=>{sh.close();open()})
+   if(!rows.length)return sh.el(sh.body,'p',take?'箱裡還沒有物品。':'背包還沒有物品。')
+   const search=sh.el(sh.body,'input')
+   search.type='search';search.placeholder='搜尋名稱或分類';search.setAttribute('aria-label','搜尋收納物品')
+   search.value=sh.state.query||''
+   const grid=sh.row('cards wide')
+   function fill(){
+    grid.replaceChildren()
+    const word=search.value.trim()
+    for(const r of rows){
+     if(!r.name.includes(word)&&!r.kind.includes(word))continue
+     const card=sh.card(grid,(stars.includes(r.id)?'★ ':'')+r.name+' ×'+r.count,r.kind)
+     const line=sh.el(card,'div','','row')
+     const max=Math.min(r.count,take?r.count:space)
+     const input=sh.el(line,'input')
+     input.type='number';input.min=1;input.max=max;input.value=1;input.setAttribute('aria-label',r.name+'數量')
+     sh.button(line,verb,()=>{
+      if(!input.checkValidity()||!Number.isSafeInteger(input.valueAsNumber))return sh.note('請輸入 1 至 '+max+' 的整數。')
+      transfer([[r.id,input.valueAsNumber]])
+     },{off:!max})
+     sh.button(line,verb+'整疊',()=>transfer([[r.id,r.count]]),{off:r.count>max})
+    }
+    if(!grid.children.length)sh.el(grid,'p','找不到符合的物品。')
+   }
+   search.oninput=()=>{sh.state.query=search.value;fill()}
+   fill()
+  }})
+ }
  function checkout(){
   const basket=[...picked],result=sell(arch,s,basket)
   if(!result)return open('沒有賣出。請確認數量與祭典時間。')
@@ -12862,7 +13002,7 @@ const Satchel=(()=>{
   ;[arch.home,arch.fields,arch.orchard,arch.homestead,arch.townsfolk,s]=old
   refresh();open('儲存失敗，物品與貝幣已復原。')
  }
- return {items,view,sell,kinds,open}
+ return {items,view,sell,kinds,open,chest,stowed,move:(...args)=>(node?require('./reserve.js'):Reserve).move(...args)}
 })()
 if(typeof module!=='undefined')module.exports=Satchel
 

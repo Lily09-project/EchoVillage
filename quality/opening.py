@@ -413,7 +413,7 @@ def town(page):
     page.wait_for_function('arch.album.days.some(Boolean)')
     shut()
     kept = page.evaluate(SAVED)
-    assert kept['version'] == 12
+    assert kept['version'] == 13
     page.reload()
     g.check()
     after = page.evaluate('JSON.parse(exportVoyage())')

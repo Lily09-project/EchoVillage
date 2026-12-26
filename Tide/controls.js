@@ -13,7 +13,7 @@ const Controls=(()=>{
   for(const k of ['music','sfx','ambient'])if(Number.isInteger(raw[k])&&raw[k]>=0&&raw[k]<=4)d[k]=raw[k]
   if(typeof raw.news==='string'&&raw.news.length<40)d.news=raw.news
   for(const k of ['calm','quest','lesson','mute'])if(typeof raw[k]==='boolean')d[k]=raw[k]
-  if(Array.isArray(raw.stars))d.stars=[...new Set(raw.stars.filter(x=>typeof x==='string'&&/^[bfo]\d{1,3}$/.test(x)))]
+  if(Array.isArray(raw.stars))d.stars=[...new Set(raw.stars.filter(x=>typeof x==='string'&&/^[bfoh](0|[1-9]\d{0,2})$/.test(x)&&Number(x.slice(1))<({b:4,f:39,o:378,h:72})[x[0]]))]
   const keys=raw.keys
   if(keys&&typeof keys==='object'){
    const next=Object.fromEntries(Object.keys(defaults).map(k=>[k,keys[k]]))

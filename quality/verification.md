@@ -1,8 +1,12 @@
 # 回聲村本機驗證
 
+v13 新增 `Tide/reserve.test.cjs` 及 `quality/reserve.py`。前者驗證職業上限、換職、收納數量及存檔遷移，後者在隔離瀏覽器測試 375 × 667 與 1366 × 768 的最愛保留、部分取回與配額不足回復。兩者都已納入網頁驗證。
+
+版本清單從實際打包頁的格式宣告取得 schema。效能報告的 schema 記錄玩家匯出檔版本，current 為該版本的寫入時間。歷史基準 v7 不代表上一版，直接遷移另用 v12 測試。
+
 8.0 開發版新增 15 種視窗入口檢查與三引擎港區流程。執行 `python -X utf8 quality/harbor_engines.py reports/acceptance/port8` 可單獨重現 Edge、Firefox、WebKit 的搖桿、進入驛站、鍵盤返回與拜訪居民。
 
-quality/frontier.py 以預設進度測試第 1 層，再以進度樣本測試 B101、B102 石印與 B200 寫入失敗復原。quality/mine_run.py 從新存檔逐層讀取畫面按鈕解謎，驗證 200 層、10 組不同壁畫、10 次重載和 600 顆晶石。quality/decade.py 使用遊戲動作模擬十年，每 28 日重載檢查背包、修訂號和七日輪替。另可執行 `python -X utf8 quality/voyage_profile.py reports/acceptance/profile8`，需本機 Edge、Playwright 和 Git 歷史中的 5604dd9、5d6017d。[判定標準與量測](../docs/tide/frontier.md)。
+quality/frontier.py 以預設進度測試第 1 層，再以進度樣本測試 B101、B102 石印與 B200 寫入失敗復原。quality/mine_run.py 從新存檔逐層讀取畫面按鈕解謎，驗證 200 層、10 組不同壁畫、10 次重載和 600 顆晶石。quality/decade.py 使用遊戲動作模擬十年，每 28 日重載檢查背包、修訂號和七日輪替。另可執行 `python -X utf8 quality/voyage_profile.py reports/acceptance/profile8`，需本機 Edge、Playwright 和 Git 歷史中的 5604dd9、5d6017d、401f742。[判定標準與量測](../docs/tide/frontier.md)。
 
 在 EchoVillage 根目錄執行 `python -X utf8 quality/system.py`。只驗證 Tide、企劃與 PR 規則可加 `--web-only`。每次輸出在 reports/acceptance 下獨立目錄，包含繁中報告、原始日誌、畫面與輸入雜湊。任何一關失敗即回傳非零。測試副本保留在 .test-data 下以便查錯。
 
