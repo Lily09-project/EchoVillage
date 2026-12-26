@@ -21,3 +21,7 @@ test('damaged preferences fall back to safe values',()=>{
  const d=C.clean({font:1.3,zoom:2,lesson:true,quest:false})
  assert.deepEqual([d.font,d.zoom,d.lesson,d.quest],[1.3,2,true,false])
 })
+
+test('home farm favourites survive reload before a bulk deposit',()=>{
+ assert.deepEqual(C.clean({stars:['h0','h71','h72','h0','h-1']}).stars,['h0','h71'])
+})

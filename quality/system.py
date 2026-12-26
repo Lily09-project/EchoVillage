@@ -54,7 +54,7 @@ def endurance():
     need(metrics['sha256']==expected,'離線版本與快照不同')
     need(metrics['elapsed_seconds']>=hours*3600 and not metrics['errors'],'耐久時間不足或發生錯誤')
     need(metrics['two_archives'] and metrics['downgrade_locked'],'舊版原檔或覆寫保護失敗')
-    return f"{metrics['elapsed_seconds']:.1f} 秒，存檔 P95 {metrics['v8']['p95']:.2f} ms，航行 {metrics['normal']['fps']:.2f} FPS，省電 {metrics['low']['fps']:.2f} FPS"
+    return f"{metrics['elapsed_seconds']:.1f} 秒，存檔 P95 {metrics['current']['p95']:.2f} ms，航行 {metrics['normal']['fps']:.2f} FPS，省電 {metrics['low']['fps']:.2f} FPS"
 
 def gate(label,fn):
     t=time.monotonic()
@@ -251,6 +251,7 @@ def main():
     lanes([('harbor-atlas',lambda:py('harbor-atlas','tools/harbor_atlas.py',out)),
            ('harbor-editor',lambda:py('harbor-editor','quality/harbor_editor.py',out)),
            ('harbor-engines',lambda:py('harbor-engines','quality/harbor_engines.py',out).replace('\n',' / ')),
+           ('reserve',lambda:py('reserve','quality/reserve.py',out)),
            ('life',lambda:py('life','quality/life.py',out).splitlines()[-1]),
            ('journey',lambda:py('journey','quality/archipelago.py',out))],
           [('frontier',lambda:py('frontier','quality/frontier.py',out).splitlines()[-1]),

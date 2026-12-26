@@ -62,7 +62,7 @@ const Satchel=(()=>{
     panel('確認出售',rows.filter(r=>picked.has(r.id)).map(r=>r.name+' ×'+picked.get(r.id)+'　+'+r.price*picked.get(r.id)).join('\n')+'\n合計 +'+total(rows)+' 貝幣',[['確定出售',checkout]],'取消')
    }],
    ['依'+{name:'名稱',count:'數量',price:'單價'}[sort]+'排序',()=>{sort={name:'count',count:'price',price:'name'}[sort];again()}],
-   ['清除勾選',()=>{picked.clear();again()}]])
+   ['家園收納箱',chest],['清除勾選',()=>{picked.clear();again()}]])
   const list=document.createElement('div')
   list.className='satchel'
   const search=document.createElement('input')
@@ -103,6 +103,59 @@ const Satchel=(()=>{
   $('body').append(list)
   return shown
  }
+ function stowed(a,s){
+  const stock={b:[0,0,0,0],f:a.fields.stock.map(()=>0),o:a.orchard.stock.map(()=>0),h:a.homestead.store.map(()=>0)}
+  for(const [key,count] of a.chest)stock[key[0]][Number(key.slice(1))]=count
+  return items({...a,fields:{...a.fields,stock:stock.f},orchard:{...a.orchard,stock:stock.o},homestead:{...a.homestead,store:stock.h}},
+   {...s,bag:stock.b.slice(0,3),bread:stock.b[3]})
+ }
+ function chest(){
+  picked.clear()
+  return Sheet.open({id:'reserve',title:'家園收納箱',tabs:['存入','取回'],paint(sh){
+   const take=sh.tab===1,stars=Controls.data.stars
+   const rows=take?stowed(arch,s):items(arch,s)
+   const space=Reserve.capacity-Reserve.used(arch.chest)
+   const verb=take?'取回':'存入'
+   sh.el(sh.body,'strong','已收納 '+(Reserve.capacity-space)+' / '+Reserve.capacity+' 份')
+   const meter=sh.el(sh.body,'progress','','capacity')
+   meter.max=Reserve.capacity;meter.value=Reserve.capacity-space
+   meter.setAttribute('aria-label','收納箱已用容量')
+   sh.el(sh.body,'p',take?'取回後才能出售、製作或交付。':'整批存入會保留最愛物品。箱內物品不參與出售、製作或交付。')
+   const transfer=entries=>{
+    if(Reserve.used(entries)>Reserve.capacity||!take&&Reserve.used(entries)>space)return sh.note('箱內空間不足，請分批存入。')
+    sh.act(()=>Reserve.move(arch,s,entries,take),'已'+verb+' '+Reserve.used(entries)+' 份。')
+   }
+   const all=rows.filter(r=>take||!stars.includes(r.id)).map(r=>[r.id,r.count])
+   const actions=sh.row()
+   sh.button(actions,take?'全部取回':'一鍵收納（保留最愛）',()=>transfer(all),{off:!all.length,cls:'main'})
+   sh.button(actions,'回背包',()=>{sh.close();open()})
+   if(!rows.length)return sh.el(sh.body,'p',take?'箱裡還沒有物品。':'背包還沒有物品。')
+   const search=sh.el(sh.body,'input')
+   search.type='search';search.placeholder='搜尋名稱或分類';search.setAttribute('aria-label','搜尋收納物品')
+   search.value=sh.state.query||''
+   const grid=sh.row('cards wide')
+   function fill(){
+    grid.replaceChildren()
+    const word=search.value.trim()
+    for(const r of rows){
+     if(!r.name.includes(word)&&!r.kind.includes(word))continue
+     const card=sh.card(grid,(stars.includes(r.id)?'★ ':'')+r.name+' ×'+r.count,r.kind)
+     const line=sh.el(card,'div','','row')
+     const max=Math.min(r.count,take?r.count:space)
+     const input=sh.el(line,'input')
+     input.type='number';input.min=1;input.max=max;input.value=1;input.setAttribute('aria-label',r.name+'數量')
+     sh.button(line,verb,()=>{
+      if(!input.checkValidity()||!Number.isSafeInteger(input.valueAsNumber))return sh.note('請輸入 1 至 '+max+' 的整數。')
+      transfer([[r.id,input.valueAsNumber]])
+     },{off:!max})
+     sh.button(line,verb+'整疊',()=>transfer([[r.id,r.count]]),{off:r.count>max})
+    }
+    if(!grid.children.length)sh.el(grid,'p','找不到符合的物品。')
+   }
+   search.oninput=()=>{sh.state.query=search.value;fill()}
+   fill()
+  }})
+ }
  function checkout(){
   const basket=[...picked],result=sell(arch,s,basket)
   if(!result)return open('沒有賣出。請確認數量與祭典時間。')
@@ -112,6 +165,6 @@ const Satchel=(()=>{
   ;[arch.home,arch.fields,arch.orchard,arch.homestead,arch.townsfolk,s]=old
   refresh();open('儲存失敗，物品與貝幣已復原。')
  }
- return {items,view,sell,kinds,open}
+ return {items,view,sell,kinds,open,chest,stowed,move:(...args)=>(node?require('./reserve.js'):Reserve).move(...args)}
 })()
 if(typeof module!=='undefined')module.exports=Satchel

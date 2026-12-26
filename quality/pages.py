@@ -1,6 +1,6 @@
 """Build a standalone Pages tree after exporting Godot to classic/."""
 from pathlib import Path
-import hashlib, json, sys
+import hashlib, json, re, sys
 ROOT=Path(__file__).resolve().parents[1]
 TIDE=ROOT/'Tide/回聲村_潮燈祭.html'
 REDIRECT='<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>回聲港</title><a href="../">返回群島來信</a><script>location.replace("../")</script></html>'
@@ -14,6 +14,11 @@ HELP="""<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="vi
 <h2>換裝置與救援</h2><p>在原本頁面選「選單 → 存檔管理 → 匯出目前進度」，再於新入口選「匯入檔案」，核對日數並存入空槽。遇到較新版本或損壞資料時先下載磁碟原文，保留原頁與備份，勿清除網站資料。舊版 Godot 進度獨立。</p>
 <p>網站版可離線下載單檔。好友服務需要獨立伺服器，單人劇情不需登入。</p>
 <a href="../classic/">開啟經典版</a><a href="../version.json">檢視版本摘要</a></main></html>"""
+def schema(raw):
+    versions=re.findall(rb'(?m)^ *const format=(\d+)\s*$',raw)
+    if len(versions)!=1:raise ValueError('Missing or ambiguous Tide save format')
+    return int(versions[0])
+
 def verify(dst):
     raw=(dst/'index.html').read_bytes()
     if raw!=TIDE.read_bytes() or b'id="atlas"' not in raw or b'id="sail"' not in raw or b'id="trail"' not in raw or b'id="life"' not in raw:
@@ -23,7 +28,7 @@ def verify(dst):
     for name in ['index.html','index.wasm','index.js','index.pck']:
         asset=dst/'classic'/name
         if not asset.is_file() or not asset.stat().st_size:raise ValueError('Missing classic '+name)
-    if json.loads((dst/'version.json').read_text())!=dict(sha256=hashlib.sha256(raw).hexdigest(),schema=8,entry='Tide'):
+    if json.loads((dst/'version.json').read_text())!=dict(sha256=hashlib.sha256(raw).hexdigest(),schema=schema(raw),entry='Tide'):
         raise ValueError('Wrong release manifest')
 def build(dst):
     raw=TIDE.read_bytes()
@@ -31,6 +36,6 @@ def build(dst):
     for name,data in [('tide',REDIRECT),('help',HELP)]:
         (dst/name).mkdir(exist_ok=True)
         (dst/name/'index.html').write_bytes(data.encode())
-    (dst/'version.json').write_text(json.dumps(dict(sha256=hashlib.sha256(raw).hexdigest(),schema=8,entry='Tide')),encoding='utf8')
+    (dst/'version.json').write_text(json.dumps(dict(sha256=hashlib.sha256(raw).hexdigest(),schema=schema(raw),entry='Tide')),encoding='utf8')
     verify(dst)
 if __name__=='__main__':build(Path(sys.argv[1]))
