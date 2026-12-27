@@ -590,6 +590,51 @@ def days(page):
     assert day == 20 and page.evaluate("Diary.today().flat().some(r=>r.title==='貓咪回來了')")
 
 
+def harbor_light(page):
+    """Exercise the real harbor renderer offline, without editing any player save."""
+    g = Player(page)
+    page.goto(GAME)
+    g.check()
+    page.evaluate("""() => {
+        window.probe = {cast:0, door:0, frames:0}
+        for (const name of ['cast', 'air', 'facade']) {
+            const paint = Breeze[name]
+            Breeze[name] = (...args) => {
+                if(name==='cast') probe.cast++
+                if(name==='facade' && args[3].distance<2) probe.door++
+                if(name==='air'){
+                    probe.frames++
+                    probe.last=args[1]
+                }
+                return paint(...args)
+            }
+        }
+    }""")
+    page.wait_for_function('probe.cast && probe.last?.still')
+    page.screenshot(path=OUT / 'quiet-harbor.png')
+    page.emulate_media(reduced_motion='no-preference')
+    page.wait_for_function('probe.last && !probe.last.still')
+    g.go('海風別院', enter=False)
+    page.wait_for_function('probe.door>0')
+    page.screenshot(path=OUT / 'home-door.png')
+    page.evaluate("""() => {
+        const id=Happenings.list.findIndex(e=>e[0]==='雨後的彩虹')
+        if(id<0)throw Error('missing rainbow event')
+        Harbor.happen(id)
+    }""")
+    page.wait_for_function('probe.last.rainbow')
+    page.screenshot(path=OUT / 'rainbow.png')
+    page.evaluate('arch.almanac.low=true')
+    page.wait_for_function('probe.last.low')
+    casts = page.evaluate('probe.cast')
+    page.evaluate('probe.frames=0')
+    page.wait_for_function('probe.frames>3')
+    assert page.evaluate('probe.cast') == casts
+    page.reload()
+    g.check()
+    assert not page.evaluate('arch.almanac.low')
+
+
 def tide9(page):
     """Use the packed game and the same buttons a player sees."""
     g = Player(page)
@@ -684,7 +729,7 @@ def layout(browser):
 if __name__ == '__main__':
     part = sys.argv[2] if len(sys.argv) > 2 else 'all'
     jobs = {'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
-            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days, 'tide9': tide9}
+            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days, 'tide9': tide9, 'light': harbor_light}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='msedge')
         for name, job in jobs.items():

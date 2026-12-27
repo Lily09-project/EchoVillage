@@ -72,9 +72,12 @@ function loadVoyage(){
   }
   if(!d){
    d=decode(localStorage.getItem(backupKey))
-   if(lastRaw!==null)localStorage.setItem(saveKey+'.damaged',lastRaw)
-   if(d)statusMessage('已載入上一份有效備份。')
-   else if(lastRaw!==null)statusMessage('未能讀取存檔，已另存原始資料。')
+   let archived=true
+   if(lastRaw!==null){
+    try{localStorage.setItem(saveKey+'.damaged',lastRaw)}catch{archived=false}
+   }
+   if(d)statusMessage(archived?'已載入上一份有效備份。':'已載入上一份有效備份。原始存檔仍在，請檢查儲存空間。')
+   else if(lastRaw!==null)statusMessage(archived?'未能讀取存檔，已另存原始資料。':'未能讀取存檔，請先備份原文並檢查儲存空間。')
   }
   if(d){s=d.base;arch=d.arch;rev=d.rev}
   if(decode(lastRaw))VoyageVault.record(slot,lastRaw)
@@ -96,6 +99,9 @@ function save(){
   const payload=JSON.stringify({version:Arch.format,rev:rev+1,base:s,arch})
   if(!decode(payload))throw Error('invalid save')
   const prior=decode(previous)
+  if(previous!==null&&!prior&&localStorage.getItem(saveKey+'.damaged')!==previous){
+   localStorage.setItem(saveKey+'.damaged',previous)
+  }
   if(prior){
    const from=JSON.parse(previous).version
    if(!(from>=Arch.format)){

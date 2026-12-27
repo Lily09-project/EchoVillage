@@ -222,6 +222,7 @@ def main():
     gate('rules',rules)
     gate('expansion',expansion)
     gate('recovery',recovery)
+    gate('archive-quota',lambda:run('archive-quota',[sys.executable,'quality/closeout.py',str(OUT),'--recovery-only']).strip())
     if '--web-only' not in sys.argv:
         gate('godot',godot)
         gate('soak',soak)
@@ -231,12 +232,12 @@ def main():
     # Measured alone, before anything else competes for the processor.
     gate('browser',browser)
     # Independent player stories, each in its own browser and profile.
-    parts=['village','sea','rescue','deliver','old','scenes','fitting','motion','town','days','layout','tide9']
+    parts=['village','sea','rescue','deliver','old','scenes','fitting','motion','town','days','layout','tide9','light']
     def opening():
         with ThreadPoolExecutor(4) as pool:
             logs=list(pool.map(lambda name:run('opening-'+name,[sys.executable,'quality/opening.py',str(OUT),name]),parts))
         need(all('PASS '+name in log for name,log in zip(parts,logs)),'missing opening part')
-        return '開場直達港區、兩結局、兩種送信選擇、舊檔、試衣間、動作與拍照、手帳與新頁面、9.0 五個入口與進度重載、100 次切換、16 種尺寸×字級×左右手'
+        return '開場直達港區、兩結局、兩種送信選擇、舊檔、試衣間、動作與拍照、手帳與新頁面、港區光影與省電、9.0 五個入口與進度重載、100 次切換、16 種尺寸×字級×左右手'
     gate('opening',opening)
     walks=list('abcdef')
     def shores():

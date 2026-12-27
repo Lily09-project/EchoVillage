@@ -2,9 +2,19 @@
 
 <h1 align="center">Echo Village · 回聲村群島來信</h1>
 
+## 9.1 · 港區穩定更新
+
+可在 [GitHub Pages 遊玩](https://lily09-project.github.io/EchoVillage/)，也可下載專案後直接用瀏覽器開啟 [回聲村_潮燈祭.html](Tide/回聲村_潮燈祭.html)。跨來源遊玩時，請先匯出進度，再到目的地匯入。
+
+- **光影與生態**。晨昏投影會改變方向，靠近海風別院時屋門會打開。晴天能看見炊煙、迎風草木與近海魚群，港區事件會帶來彩虹，部分陣雨會出現局部閃電。
+- **畫面設定與預載**。減少動態模式固定炊煙與草木並停用閃電。省電模式會省略投影、炊煙與魚群，連續慢幀時也會暫時減少部分特效。支援閒置回呼的瀏覽器會預畫行進方向的地圖區塊。
+- **存檔復原**。主檔損壞時，仍可載入有效備份。儲存前會保全損壞原文，並在空間不足時提示處理。存檔沿用 v14。
+
+[收尾驗收清冊](docs/tide/closeout91.md) · [原始 140 項盤點](docs/tide/audit9.md) · [驗證方式](quality/verification.md)
+
 ## 9.0 · 群島遠征與港口生活
 
-[開啟遊戲](https://lily09-project.github.io/EchoVillage/) · [玩法與驗收說明](docs/tide/acceptance9.md)
+[在 GitHub Pages 遊玩](https://lily09-project.github.io/EchoVillage/) · [玩法與驗收說明](docs/tide/acceptance9.md)
 
 按「選單」開啟港區地圖、港口商會、海風庭院、回聲港年誌或遠洋探險。第一次可以先按 U 找居民，騎車前往商街，再到商會開一間麵包店。想看故事就到年誌追查消失的第十三座燈塔。
 
@@ -91,7 +101,7 @@
 <p align="center"><a href="https://lily09-project.github.io/EchoVillage/"><b>在瀏覽器直接試玩</b></a>　·　<a href="https://github.com/Lily09-project/EchoVillage/releases/tag/v1.4.0"><b>下載 Windows 版 v1.4.0</b></a>　·　<a href="docs/architecture.md"><b>技術架構</b></a></p>
 
 > [!NOTE]
-> 網頁版首次載入約 10 MB（壓縮後），請使用桌機的 Chrome、Edge 或 Firefox，並以鍵盤遊玩；手機可以開啟，但無法移動角色。
+> Godot 經典版位於網站的 `classic/`，首次載入約 10 MB（壓縮後），建議用桌機瀏覽器與鍵盤遊玩。網站首頁的像素版支援觸控。
 
 ![傳聞網路：艾莉絲目擊的事件被轉述給其他村民，虛線代表走樣的版本](docs/screenshots/rumor-network.png)
 <p align="center"><sub>傳聞網路（<code>U</code>）：艾莉絲目擊的事件被轉述給其他村民，虛線代表走樣的版本。</sub></p>
