@@ -1,6 +1,61 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const W=require('./wardrobe.js')
+test('150 garments exclude empty options, all combinations fit the share code',()=>{
+ const all=[...W.hats,...W.tops,...W.extras,...W.legwear,...W.footwear]
+ assert.equal(new Set(all.filter(n=>!['不戴帽','無配件'].includes(n))).size,150)
+ const last=W.limits.map(n=>n-1)
+ last[6]='#12abcd'
+ assert.deepEqual(W.decode(W.encode(last)),last)
+ assert.equal(W.decode('EV1-z00000000000000'),null)
+ assert.equal(W.decode('EV2-13.0.13.0.0.13.#12abcd.0.14.0.0.f.0.f.0'),null)
+})
+test('modern hair color and garments survive succession and invalid family portraits are refused',()=>{
+ const a=A.start(Home),s=Tide.start(),heir=require('./heir.js')
+ s.day=65;a.heir.kid=[12,2,25,0,0,50]
+ const w=W.limits.map(n=>n-1);w[6]='#af26ce'
+ assert.equal(heir.act(a,s,'pass',0,w.slice(0,11)),false)
+ assert.equal(heir.act(a,s,'pass',0,w),true)
+ const read=version=>A.read(JSON.stringify({version,arch:a,base:s,rev:4}),Tide,Home)
+ assert.deepEqual(read(14).arch.heir.line[0][1],w)
+ assert.equal(read(13),null)
+ a.heir.line[0][1][6]='#x00000'
+ assert.equal(read(14),null)
+})
+test('forty haircuts, RGB colors and old codes survive a v13 upgrade',()=>{
+ assert.equal(new Set(W.cuts).size,40)
+ const a=A.start(Home),base=Tide.start()
+ const read=version=>A.read(JSON.stringify({version,base,arch:a,rev:102}),Tide,Home)
+ a.wardrobe.wear=W.looks[0][1].slice()
+ assert.ok(W.encode(a.wardrobe.wear).startsWith('EV1-'))
+ assert.deepEqual(read(13).arch.wardrobe,a.wardrobe)
+ for(let i=0;i<40;i++)for(const color of [0,9,'#000000','#ffffff','#7d93af']){
+  const wear=a.wardrobe.wear
+  wear[5]=i;wear[6]=color
+  assert.deepEqual(W.decode(W.encode(wear)),wear)
+ }
+ assert.equal(read(13),null)
+ assert.deepEqual(read(14).arch.wardrobe,a.wardrobe)
+ assert.equal(read(15),null)
+ for(const bad of ['#abc','#fffffg','#00000000','red',{},10,-1,null]){
+  a.wardrobe.wear[6]=bad
+  assert.equal(read(14),null)
+ }
+ assert.equal(W.decode('EV1-000006000000000'),null)
+})
+test('style codes round-trip without accepting invalid outfits or writing a save',()=>{
+ for(const [,wear] of W.looks){
+  const code=W.encode(wear)
+  assert.deepEqual(W.decode(code),wear)
+  assert.equal(W.decode(code+'0'),null)
+  assert.equal(W.decode(code.replace('EV1','EV2')),null)
+  const old=wear.slice(0,11)
+  assert.deepEqual(W.decode(W.encode(old)),[...old,0,9,0,9])
+  assert.equal(old.length,11)
+ }
+ for(const code of [null,1,'<img>','EV1-fffffffffffffff','EV1-000000000000000\n','a'.repeat(20000)])assert.equal(W.decode(code),null)
+ assert.equal(W.encode([]),null)
+})
 const S=require('./sound.js')
 const A=require('./arch.js'),Tide=require('./rules.js'),Home=require('./home.js')
 test('an outfit is worn, kept as a set and removed without touching the original',()=>{

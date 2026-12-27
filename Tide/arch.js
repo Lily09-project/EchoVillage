@@ -1,7 +1,7 @@
 'use strict'
 const Arch=(()=>{
  // Raise this whenever a save gains something the previous release would refuse, so that release stops writing.
- const format=13
+ const format=14
  const reserve=typeof module==='undefined'?Reserve:require('./reserve.js')
  const extensions=typeof module==='undefined'?{fields:Fields,tales:Tales,reef:Reef,almanac:Almanac}:
   {fields:require('./fields.js'),tales:require('./tales.js'),reef:require('./reef.js'),almanac:require('./almanac.js')}
@@ -9,8 +9,8 @@ const Arch=(()=>{
   {village:require('./village.js'),journey:require('./journey.js'),estate:require('./estate.js'),kin:require('./kin.js'),orchard:require('./orchard.js'),story:require('./story.js'),fair:require('./fair.js'),galley:require('./galley.js')}
  const letters=typeof module==='undefined'?Courier:require('./courier.js')
  // Records added since format 8: courier, isles and happenings in 9, wardrobe in 10, homestead, seafaring, townsfolk, saga, arcade, album, shores, deep, counter, calling, hearth, annals and derby in 11, manor, errand, cabin, parlor, exhibit, trail, ripple, heir and diary in 12. A file without one has simply not started it.
- const later=typeof module==='undefined'?{courier:letters,isles:Isles,happenings:Happenings,wardrobe:Wardrobe,homestead:Homestead,seafaring:Seafaring,townsfolk:Townsfolk,saga:Saga,arcade:Arcade,album:Album,shores:Shores,deep:Deep,counter:Counter,calling:Calling,hearth:Hearth,annals:Annals,derby:Derby,manor:Manor,errand:Errand,cabin:Cabin,parlor:Parlor,exhibit:Exhibit,trail:Trail,ripple:Ripple,heir:Heir,diary:Diary}:
-  {courier:letters,isles:require('./isles.js'),happenings:require('./happenings.js'),wardrobe:require('./wardrobe.js'),homestead:require('./homestead.js'),seafaring:require('./seafaring.js'),townsfolk:require('./townsfolk.js'),saga:require('./saga.js'),arcade:require('./arcade.js'),album:require('./album.js'),diary:require('./diary.js'),heir:require('./heir.js'),ripple:require('./ripple.js'),trail:require('./trail.js'),exhibit:require('./exhibit.js'),parlor:require('./parlor.js'),cabin:require('./cabin.js'),errand:require('./errand.js'),manor:require('./manor.js'),derby:require('./derby.js'),annals:require('./annals.js'),hearth:require('./hearth.js'),calling:require('./calling.js'),counter:require('./counter.js'),deep:require('./deep.js'),shores:require('./shores.js')}
+ const later=typeof module==='undefined'?{expedition:Expedition,chronicle:Chronicle,sanctuary:Sanctuary,enterprise:Enterprise,courier:letters,isles:Isles,happenings:Happenings,wardrobe:Wardrobe,homestead:Homestead,seafaring:Seafaring,townsfolk:Townsfolk,saga:Saga,arcade:Arcade,album:Album,shores:Shores,deep:Deep,counter:Counter,calling:Calling,hearth:Hearth,annals:Annals,derby:Derby,manor:Manor,errand:Errand,cabin:Cabin,parlor:Parlor,exhibit:Exhibit,trail:Trail,ripple:Ripple,heir:Heir,diary:Diary}:
+  {expedition:require('./expedition.js'),chronicle:require('./chronicle.js'),sanctuary:require('./sanctuary.js'),enterprise:require('./enterprise.js'),courier:letters,isles:require('./isles.js'),happenings:require('./happenings.js'),wardrobe:require('./wardrobe.js'),homestead:require('./homestead.js'),seafaring:require('./seafaring.js'),townsfolk:require('./townsfolk.js'),saga:require('./saga.js'),arcade:require('./arcade.js'),album:require('./album.js'),diary:require('./diary.js'),heir:require('./heir.js'),ripple:require('./ripple.js'),trail:require('./trail.js'),exhibit:require('./exhibit.js'),parlor:require('./parlor.js'),cabin:require('./cabin.js'),errand:require('./errand.js'),manor:require('./manor.js'),derby:require('./derby.js'),annals:require('./annals.js'),hearth:require('./hearth.js'),calling:require('./calling.js'),counter:require('./counter.js'),deep:require('./deep.js'),shores:require('./shores.js')}
  const islands='回聲港 霧笛礁 松脂島 珊瑚灣 風箏丘 沉鐘城 白鹽港 紅帆埠 琥珀林 月鯨海 極光臺 無名驛'.split(' ')
  // Name, discovery, promise A/B, permanent outcome A/B
  const people=[
@@ -44,7 +44,7 @@ const Arch=(()=>{
  const between=(n,a,b)=>Number.isSafeInteger(n)&&a<=n&&n<=b
  const vector=(a,n,lo,hi)=>Array.isArray(a)&&a.length===n&&a.every(x=>between(x,lo,hi))
  const start=home=>({
-  chest:[],study:reserve.study(),
+  chest:[],bins:reserve.bins(),study:reserve.study(),
   ...Object.fromEntries(Object.entries({...extensions,...frontier}).map(([name,rules])=>[name,rules.start()])),
   ...Object.fromEntries(Object.entries(later).map(([name,rules])=>[name,rules.start()])),home:home.start(),visited:0,unlocked:2,stories:Array(24).fill(0),policy:[-1,-1,-1],
   catBond:0,catDays:[0,0,0],following:false,partner:0,camp:null,news:null,careDay:0,habitats:0,history:[],projects:0,festivals:0,lastDay:0,trips:0,job:-1,sent:0,cargo:null,corrected:false,stampDay:0})
@@ -165,7 +165,7 @@ const Arch=(()=>{
   try{
    if(typeof raw!=='string'||raw.length>262144||new TextEncoder().encode(raw).length>262144)return null
    const data=JSON.parse(raw)
-   if(![5,6,7,8,9,10,11,12,format].includes(data.version)){
+   if(![5,6,7,8,9,10,11,12,13,format].includes(data.version)){
     const base=tide.read(raw)
     if(!base)return null
     const arch=start(home)
@@ -191,13 +191,18 @@ const Arch=(()=>{
     }
     for(const [name,rules] of Object.entries(later)){
      if(!Object.hasOwn(d,name))d[name]=rules.start()
-     else if(!rules.valid(d[name],base.day))return null
+     else if(!rules.valid(d[name],base.day,...(name==='sanctuary'?[d.fields.owned]:[])))return null
+    }
+    if(data.version<14){
+     const {wear,sets}=d.wardrobe
+     if(wear&&!later.wardrobe.legacy(wear)||sets.some(([,w])=>!later.wardrobe.legacy(w))||d.heir.line.some(([,w])=>!later.wardrobe.legacy(w)))return null
     }
     if(data.version<13){
      if(!Object.hasOwn(d,'chest'))d.chest=[]
      if(!Object.hasOwn(d,'study'))d.study=reserve.study()
      if(d.chest?.length||d.study?.last)return null
     }
+    if(!Object.hasOwn(d,'bins'))d.bins=reserve.bins()
     if(!reserve.valid(d,base,frontier.orchard))return null
     if(!Object.hasOwn(d,'catDays')){d.catDays=[0,0,0];d.catBond=0;d.following=false}
     if(!Object.hasOwn(d,'partner'))d.partner=0

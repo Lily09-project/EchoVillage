@@ -15,6 +15,7 @@ source=(base/name).read_bytes()
 old=subprocess.check_output(['git','show','5d6017d:'+name],cwd=base)
 v6=subprocess.check_output(['git','show','5604dd9:'+name],cwd=base)
 v12=subprocess.check_output(['git','show','401f742:'+name],cwd=base)
+v13=subprocess.check_output(['git','show','2e18105:'+name],cwd=base)
 metrics={'sha256':hashlib.sha256(source).hexdigest()}
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel='msedge')
@@ -57,11 +58,28 @@ with sync_playwright() as pw:
  assert p.evaluate("localStorage.getItem(saveKey+'.before8')")==legacy
  metrics['two_archives']=True
  current=p.evaluate('exportVoyage()')
- for reader in (v12,old,v6):
+ for reader in (v13,v12,old,v6):
   visit(reader)
   assert p.evaluate('locked&&!save()')
   assert p.evaluate('localStorage.getItem(saveKey)')==current
  metrics['downgrade_locked']=True
+ # Check a real v13 outfit with an existing legacy backup.
+ p.evaluate("localStorage.setItem('echo.selected','3')")
+ visit(v13)
+ assert p.evaluate("slot===3&&Arch.format===13")
+ assert p.evaluate("()=>{arch.wardrobe.wear=Wardrobe.looks[1][1].slice();return commitVoyage()}")
+ prior=p.evaluate("localStorage.getItem(saveKey)")
+ p.evaluate("first=>localStorage.setItem(saveKey+'.legacy',first)",first)
+ visit(source)
+ assert p.evaluate("slot===3&&Arch.format===14&&arch.wardrobe.wear[5]===0")
+ assert p.evaluate("()=>{arch.wardrobe.wear[5]=39;arch.wardrobe.wear[6]='#123456';return commitVoyage()}")
+ assert p.evaluate("localStorage.getItem(saveKey+'.before14')")==prior
+ assert p.evaluate("localStorage.getItem(saveKey+'.legacy')")==first
+ upgraded=p.evaluate('exportVoyage()')
+ visit(v13)
+ assert p.evaluate('locked&&!save()')
+ assert p.evaluate('localStorage.getItem(saveKey)')==upgraded
+ metrics['v13_upgrade']=True
  # Exercise a genuine direct upgrade from v12 in an independent slot.
  p.evaluate("localStorage.setItem('echo.selected','2')")
  visit(v12)

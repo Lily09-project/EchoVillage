@@ -49,6 +49,26 @@ with sync_playwright() as pw:
         p.get_by_role("button",name="進入海風別院",exact=True).click(timeout=20000)
         p.locator("#choices button").filter(has_text="別院布置").click()
         p.locator(".estate canvas").wait_for()
+        house = p.locator(".estate")
+        with p.expect_download() as export:
+            house.get_by_text("下載配置").click()
+        blueprint = Path(folder) / "house.json"
+        export.value.save_as(blueprint)
+        plan = json.loads(blueprint.read_text(encoding="utf8"))
+        original_home = p.evaluate("arch.estate")
+        assert plan["floors"] == original_home
+        plan["floors"][1][0] = 9
+        blueprint.write_text(json.dumps(plan), encoding="utf8")
+        house.locator("input[type=file]").set_input_files(blueprint)
+        house.locator("output").filter(has_text="已預覽").wait_for()
+        assert p.evaluate("arch.estate") == original_home
+        house.get_by_text("復原", exact=True).click()
+        house.get_by_text("重做", exact=True).click()
+        house.get_by_text("儲存藍圖").click()
+        assert p.evaluate("arch.estate") == plan["floors"]
+        house.locator("input[type=file]").set_input_files(path)
+        house.locator("output").filter(has_text="未匯入").wait_for()
+        assert p.evaluate("arch.estate") == plan["floors"]
         assert not errors, errors
         original = custom.read_bytes()
         result = subprocess.run(command, capture_output=True, timeout=60)

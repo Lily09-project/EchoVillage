@@ -1,6 +1,7 @@
 'use strict'
 const test=require('node:test'),assert=require('node:assert/strict')
 const A=require('./arch'),H=require('./home'),T=require('./rules'),C=require('./calling'),S=require('./satchel')
+const R=require('./reserve')
 const read=(a,s,v=A.format)=>A.read(JSON.stringify({version:v,arch:a,base:s,rev:37}),T,H)
 test('five existing ranks and fifty levels, daily practice reaches mastery for every profession',()=>{
  assert.equal(C.jobs.length,15)
@@ -38,7 +39,8 @@ test('practice cannot be repeated after changing jobs or reloading, or without e
 test('safe migrations and invalid storage records',()=>{
  const a=A.start(H),s=T.start()
  delete a.chest;delete a.study
- assert.equal(A.format,13)
+ assert.equal(A.format,14)
+ assert.equal(read(a,s,13),null)
  assert.equal(read(a,s),null)
  const d=read(a,s,12)
  assert.deepEqual(d.arch.chest,[])
@@ -72,4 +74,21 @@ test('reject invalid quantities, duplicate keys, over-capacity and partial moves
  s.bag[0]=1e10
  assert.ok(!S.move(a,s,[['b0',1]],true))
  assert.deepEqual(a.chest,[['b0',9999]])
+})
+test('named compartments share capacity, never duplicate stock or accept markup',()=>{
+ const a=A.start(H),s=T.start()
+ s.bag=[6,2,2]
+ assert.ok(R.move(a,s,[['b0',3]],false))
+ assert.ok(R.rename(a,1,'備用糧'))
+ assert.ok(!R.rename(a,1,'<b>'))
+ assert.ok(!R.rename(a,2,'備用糧'))
+ assert.ok(R.sort(a,'b0',1))
+ assert.equal(R.bin(a,'b0'),1)
+ assert.ok(!R.sort(a,'b1',1))
+ assert.equal(read(a,s).arch.bins.names[1],'備用糧')
+ assert.ok(R.move(a,s,[['b0',3]],true))
+ assert.equal(R.bin(a,'b0'),0)
+ assert.deepEqual(s.bag,[6,2,2])
+ a.bins.tags=[['b1',3]]
+ assert.equal(read(a,s),null)
 })

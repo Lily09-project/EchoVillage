@@ -214,7 +214,7 @@ function commit(action,i,v){
  if(action==='land')Arch.rescue(arch,s.day,i)
  const skill=['farm','fish','wood','bake','land'].indexOf(action)
  if(skill>=0)arch.home.xp[skill]=Math.min(1e9,arch.home.xp[skill]+5)
- if(action==='sleep'||action==='continue'){settle();Calling.wake(arch,s);Annals.wake(arch,s);Ripple.wake(arch,s)}
+ if(action==='sleep'||action==='continue'){settle();Calling.wake(arch,s);Annals.wake(arch,s);Ripple.wake(arch,s);Enterprise.wake(arch,s);Chronicle.wake(arch,s)}
  save();refresh();chime()
  if(action==='sleep'||action==='continue')Motion.day('第 '+s.day+' 天','春夏秋冬'[Letters.season()]+'季 '+((s.day-1)%28+1)+' 日 · '+Letters.weather())
  if(!persistent&&!locked)toast('無法存檔')

@@ -87,10 +87,27 @@ const Diary=(()=>{
  const brief=()=>{if(guiding(arch,s)){const r=lessons[arch.diary.page];return ready(arch,s)?r[0]+'有話跟你說':learned(arch,s,arch.diary.page)?'明天再找'+r[0]:r[0]+'教你'+r[2]}const n=total();return n?n+' 件事可以做':'今天的事都做完了'}
 
  function face(row,x,y,t=0){const [kind,i]=row[1];kind==='folk'?Townsfolk.draw(i,x,y,0,t):person(x,y,kind==='kin'?4+i:i,0,t)}
+ function bulletin(a,day){
+  if(!num(day,1e9)||!day)return null
+  const events=typeof module==='undefined'?Happenings:require('./happenings.js')
+  const town=typeof module==='undefined'?Townsfolk:require('./townsfolk.js')
+  const id=events.open(a.happenings,day)
+  const headline=id>=0?events.list[id][0]:day===1?'回聲港迎來新住戶':'今日的求助已解決'
+  const report=id>=0?events.list[id][2]:day===1?'到廣場認識鄰居，明天起留意港口消息。':'謝謝你伸出援手，明天再來看看吧。'
+  const market=['作物','花果','動物產品'].map((name,k)=>({name,percent:Math.round(town.rate(a,day,k)*100)}))
+  return {headline,report,market,sky:town.sky(day),tomorrow:town.sky(day+1)}
+ }
  function dayPage(sh){
   const list=today(),n=list.flat().length
   if(guiding(arch,s))guideCard(sh,arch.diary.page,true)
   sh.el(sh.body,'p',n?'點一項就帶你過去。全部不做也沒關係，明天都還在，除了標「只有今天」的。':'今天沒有什麼非做不可的事。去散散步，或早點睡。')
+  const paper=bulletin(arch,s.day)
+  const details=sh.el(sh.body,'details','','gazette')
+  sh.el(details,'summary','回聲港早報 · '+paper.headline)
+  sh.el(details,'p',paper.report)
+  sh.el(details,'p','今日'+paper.sky+'，明日'+paper.tomorrow+'。')
+  sh.el(details,'p','今日售價相對基準　'+paper.market.map(m=>m.name+' '+m.percent+'%').join('　'))
+  sh.button(details,'看市場行情',()=>{sh.close();Townsfolk.open(2)})
   list.forEach((l,k)=>{
    if(!l.length)return
    sh.el(sh.body,'h3',heads[k]+'　'+l.length);const grid=sh.row('tasks')
@@ -123,6 +140,6 @@ const Diary=(()=>{
   }
  }
  const open=(tab=0)=>s.end!==-1?panel('燈火仍明','看完祭典後再翻開手帳吧。'):Sheet.open({id:'diary',title:'今日手帳',tabs:['今天','十天引導 '+arch.diary.page+'/10','這一週'],tab,paint:sh=>[dayPage,guidePage,weekPage][sh.tab](sh)})
- return {lessons,prize,start,valid,act,ready,guiding,learned,today,total,brief,open}
+ return {bulletin,lessons,prize,start,valid,act,ready,guiding,learned,today,total,brief,open}
 })()
 if(typeof module!=='undefined')module.exports=Diary

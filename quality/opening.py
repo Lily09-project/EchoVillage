@@ -209,7 +209,18 @@ def old_save(page):
     raw = json.loads(page.evaluate("localStorage.getItem('echo.tide.1.legacy')"))
     assert raw == old, 'original file kept'
     # The backpack sells through the store rules, protects favourites and survives a reload.
-    page.keyboard.press('b')
+    tools = page.locator('#harbor .tools button')
+    assert tools.count() == 10
+    tools.nth(5).focus()
+    page.keyboard.press('Alt+ArrowLeft')
+    assert tools.nth(4).inner_text().strip() == '背包'
+    page.keyboard.press('5')
+    page.locator('.satchel input').fill('釣台')
+    assert page.locator('.satchel li canvas').count() == 1
+    favorites = page.get_by_role('button', name='只看最愛')
+    favorites.click()
+    assert page.locator('.satchel li').count() == 0
+    favorites.click()
     page.locator('.satchel input').fill('銀')
     assert page.locator('.satchel li').count() == 1
     page.get_by_role('button', name='多賣一份 銀魚').click()
@@ -225,6 +236,7 @@ def old_save(page):
     g.back()
     page.reload()
     assert page.evaluate("[s.bag[1],Controls.data.stars]") == [6, ['b1']]
+    assert page.locator('#harbor .tools button').nth(4).inner_text().strip() == '背包'
     # Hidden cave and secret garden: in through the waterfall and out again.
     page.evaluate('Harbor.hide()')
     page.evaluate("localStorage.setItem('echo.place.1','[109,95]')")
@@ -290,6 +302,54 @@ def fitting(page):
     g.tool('衣櫥')
     room.get_by_role('button', name='漁港水手').click()
     assert page.evaluate('arch.wardrobe.wear') is None
+    room.get_by_role('button', name='穿搭碼', exact=True).click()
+    code = room.get_by_label('穿搭代碼')
+    sailor = code.input_value()
+    # Inspect rendered pixels rather than counting catalogue names.
+    duplicates = page.evaluate("""()=>{
+      const canvas=document.createElement('canvas'),dups=[]
+      canvas.width=40;canvas.height=40
+      for(const part of [0,2,8,11,13]){
+        const seen=new Map()
+        for(let i=0;i<Wardrobe.limits[part];i++){
+          const look=[1,2,0,2,8,0,1,0,0,2,0,0,5,0,1]
+          look[part]=i
+          Wardrobe.portrait(canvas,look,{x:20,y:36})
+          const key=canvas.toDataURL()
+          if(seen.has(key))dups.push([part,i,seen.get(key)])
+          seen.set(key,i)
+          for(const dx of [-1,0,1])for(const dy of [-1,0,1]){
+            if(dx||dy)Wardrobe.portrait(canvas,look,{x:20,y:36,dx,dy,step:1})
+          }
+        }
+      }
+      return dups
+    }""")
+    assert not duplicates, duplicates
+    room.get_by_role('button', name='帽子', exact=True).click()
+    room.get_by_role('button', name='船長帽', exact=True).click()
+    room.get_by_role('button', name='髮型', exact=True).click()
+    hair = room.locator('.goods .tile canvas')
+    assert hair.count() == 40
+    assert hair.evaluate_all('tiles=>new Set(tiles.map(t=>t.toDataURL())).size') == 40
+    room.get_by_role('button', name='星砂長髮').click()
+    room.get_by_label('自選髮色').evaluate("e=>{e.value='#245faf';e.dispatchEvent(new Event('change'))}")
+    page.screenshot(path=OUT / 'custom-hair.png')
+    room.get_by_role('button', name='穿搭碼', exact=True).click()
+    custom = code.input_value()
+    assert custom.startswith('EV2-6.') and '#245faf' in custom
+    preview = room.get_by_role('button', name='試穿代碼')
+    code.fill('<b>test</b>')
+    preview.click()
+    assert '無效' in room.locator('output').inner_text()
+    code.fill('EV1-000000000000000')
+    preview.click()
+    assert '郵差外套' in room.locator('output').inner_text()
+    code.fill(sailor)
+    preview.click()
+    assert '水手服' in room.locator('output').inner_text()
+    assert page.evaluate('arch.wardrobe.wear') is None
+    room.get_by_role('button', name='套裝', exact=True).click()
     page.keyboard.press('Escape')
     room.wait_for(state='detached')
     g.tool('衣櫥')
@@ -302,6 +362,15 @@ def fitting(page):
     g.check()
     kept = page.evaluate('JSON.stringify(arch.wardrobe)')
     assert page.evaluate("arch.wardrobe.sets[0][0]==='出海'&&String(arch.wardrobe.wear)===String(Wardrobe.looks[1][1])")
+    g.tool('衣櫥')
+    room.get_by_role('button', name='穿搭碼', exact=True).click()
+    code.fill(custom)
+    preview.click()
+    room.get_by_role('button', name='穿上', exact=True).click()
+    page.reload()
+    g.check()
+    assert page.evaluate('arch.wardrobe.wear.slice(5,7)') == [39, '#245faf']
+    kept = page.evaluate('JSON.stringify(arch.wardrobe)')
     page.evaluate("()=>{Storage.prototype.setItem=()=>{throw new DOMException('full','QuotaExceededError')}}")
     g.tool('衣櫥')
     room.get_by_role('button', name='貓咪日和').click()
@@ -317,6 +386,18 @@ def motion(page):
     g = Player(page)
     page.goto(GAME)
     g.check()
+    page.keyboard.press('q')
+    profile = page.locator('dialog[data-id=traveller]')
+    assert profile.locator('.card').count() == 15
+    with page.expect_download() as download:
+        profile.get_by_text('下載名片').click()
+    download.value.save_as(OUT / 'traveller.png')
+    assert (OUT / 'traveller.png').read_bytes().startswith(b'\x89PNG')
+    profile.get_by_text('坐下', exact=True).click()
+    page.wait_for_function("Harbor.gesture==='sit'")
+    page.keyboard.down('d')
+    page.wait_for_function('Harbor.gesture===null')
+    page.keyboard.up('d')
     g.tool('斧頭')
     page.wait_for_function('s.bag[2]===1')
     assert page.evaluate("JSON.parse(localStorage.getItem(saveKey)).base.bag[2]") == 1, 'saved before the swing ends'
@@ -371,6 +452,7 @@ def town(page):
     press('聊聊')
     press('送麵包')
     page.wait_for_function('arch.townsfolk.seen.some(Boolean)&&arch.townsfolk.gift.some(Boolean)')
+    assert '收到麵包' in sheet.locator('.memories').inner_text()
     shut()
     # The shop is a room: step in, walk up to the counter and offer to help.
     g.go('藤子花束')
@@ -413,7 +495,7 @@ def town(page):
     page.wait_for_function('arch.album.days.some(Boolean)')
     shut()
     kept = page.evaluate(SAVED)
-    assert kept['version'] == 13
+    assert kept['version'] == 14
     page.reload()
     g.check()
     after = page.evaluate('JSON.parse(exportVoyage())')
@@ -449,6 +531,9 @@ def days(page):
 
     # The first lesson was already learned, so the first neighbour pays at once.
     tile('今日手帳')
+    press('今天')
+    page.locator('.gazette summary').click()
+    assert '明日' in page.locator('.gazette').inner_text()
     press('十天引導')
     press('收下')
     page.wait_for_function('arch.diary.page===1')
@@ -505,6 +590,68 @@ def days(page):
     assert day == 20 and page.evaluate("Diary.today().flat().some(r=>r.title==='貓咪回來了')")
 
 
+def tide9(page):
+    """Use the packed game and the same buttons a player sees."""
+    g = Player(page)
+    page.goto(GAME)
+    g.check()
+    page.set_default_timeout(9000)
+    sheet = page.locator('dialog.sheet[open]')
+
+    def show(name):
+        page.locator('#harbor .menu').click()
+        page.locator('.destinations').get_by_role('button', name=name, exact=True).click()
+        sheet.wait_for()
+        assert sheet.evaluate('e=>e.scrollWidth<=e.clientWidth+1'), name
+
+    def tap(name):
+        sheet.get_by_role('button', name=name, exact=True).first.click()
+
+    def shut():
+        page.keyboard.press('Escape')
+        sheet.wait_for(state='detached')
+        g.check()
+
+    page.set_viewport_size(dict(width=390, height=844))
+    show('港區地圖')
+    sheet.get_by_label('找地點或居民').fill('小禾')
+    page.screenshot(path=OUT / 'atlas.png')
+    tap('騎腳踏車')
+    assert page.evaluate('Harbor.bike')
+    page.keyboard.press('u')
+    tap('停放單車')
+    assert not page.evaluate('Harbor.bike')
+    show('港口商會')
+    for name in ['開設麵包店 · 35', '進貨 · 10', '上架', '招呼客人']:
+        tap(name)
+    assert page.evaluate('arch.enterprise.sold[0]===1')
+    shut()
+    show('海風庭院')
+    page.screenshot(path=OUT / 'sanctuary.png')
+    for name in ['採集', '調查', '拍照留念', '水族館', '放入水族箱']:
+        tap(name)
+    assert page.evaluate('arch.sanctuary.tank.length===1')
+    shut()
+    page.set_viewport_size(dict(width=1280, height=720))
+    show('回聲港年誌')
+    for name in ['接受邀約 · 1 體力', '第十三座燈塔', '拓印油漬']:
+        tap(name)
+    shut()
+    show('遠洋探險')
+    box = sheet.locator('canvas[data-voyage]').bounding_box()
+    page.mouse.click(box['x'] + box['width'] * 157 / 320, box['y'] + box['height'] * 28 / 160)
+    for name in ['登岸', '救援失聯小艇', '潛水']:
+        tap(name)
+    page.screenshot(path=OUT / 'dive.png')
+    assert page.evaluate('arch.expedition.lands && arch.expedition.rescues')
+    shut()
+    state = '[arch.enterprise, arch.sanctuary, arch.chronicle, arch.expedition]'
+    expected = page.evaluate(state)
+    page.reload()
+    g.check()
+    assert page.evaluate(state) == expected
+
+
 def layout(browser):
     """No control overlaps another, leaves the screen or drops below 44 px at any size."""
     boxes = """()=>[...document.querySelectorAll('#harbor .card,#harbor .quest button,#harbor nav button,#harbor output,#harbor .radar,#harbor .pad,#harbor .use,#harbor .run,#harbor .tools,#harbor .hint')]
@@ -537,7 +684,7 @@ def layout(browser):
 if __name__ == '__main__':
     part = sys.argv[2] if len(sys.argv) > 2 else 'all'
     jobs = {'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
-            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days}
+            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days, 'tide9': tide9}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='msedge')
         for name, job in jobs.items():

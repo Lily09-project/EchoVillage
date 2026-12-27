@@ -21,10 +21,10 @@ const Satchel=(()=>{
   a.homestead?.store.forEach((n,k)=>add('h'+k,Homestead.crops[Math.floor(k/3)]+' · '+grades[k%3],'作物',n,Homestead.worth(k),'露天農地收成'))
   return rows
  }
- function view(rows,{kind=0,text='',sort='name',stars=[]}={}){
+ function view(rows,{kind=0,text='',sort='name',stars=[],favorites=false}={}){
   const word=text.trim().toLowerCase()
   const order={name:(a,b)=>a.name.localeCompare(b.name,'zh-Hant'),count:(a,b)=>b.count-a.count,price:(a,b)=>b.price-a.price}[sort]
-  return rows.filter(r=>(!kind||r.kind===kinds[kind])&&(!word||r.name.toLowerCase().includes(word)))
+  return rows.filter(r=>(!kind||r.kind===kinds[kind])&&(!favorites||stars.includes(r.id))&&(!word||[r.name,r.source,r.kind].some(field=>field?.toLowerCase().includes(word))))
    .sort((a,b)=>stars.includes(b.id)-stars.includes(a.id)||order(a,b)||a.id.localeCompare(b.id))
  }
  // Sells through each store's own rule, on a copy. Either the whole basket is sold or nothing is.
@@ -33,7 +33,7 @@ const Satchel=(()=>{
   if(s.end!==-1||!Array.isArray(basket)||!basket.length||new Set(basket.map(x=>x?.[0])).size!==basket.length)return null
   const next={home:structuredClone(a.home),fields:structuredClone(a.fields),orchard:structuredClone(a.orchard),...(a.homestead&&{homestead:structuredClone(a.homestead)}),...(a.townsfolk&&{townsfolk:a.townsfolk})},t=structuredClone(s),kindOf=new Map(items(a,s).map(r=>[r.id,r.kind]))
   for(const row of basket){
-   if(!Array.isArray(row)||typeof row[0]!=='string'||!/^[bfoh]\d{1,3}$/.test(row[0])||!Number.isInteger(row[1])||row[1]<1||row[1]>99)return null
+   if(!Array.isArray(row)||row.length!==2||!kindOf.has(row[0])||typeof row[0]!=='string'||!/^[bfoh]\d{1,3}$/.test(row[0])||!Number.isInteger(row[1])||row[1]<1||row[1]>99)return null
    const id=Number(row[0].slice(1)),before=next.home.coins
    if(row[0][0]==='b'){
     if(!Home.act(next.home,t,t.day,'sell',id,row[1]))return null
@@ -49,12 +49,34 @@ const Satchel=(()=>{
   }
   return {...next,base:t}
  }
+ const badges={
+  材料:['#4091b5',[0,2,62,251,255,62,2,0]],
+  作物:['#df9631',[8,44,58,28,46,28,8,8]],
+  花果:['#cc4c67',[6,12,126,255,255,126,60,0]],
+  動物產品:['#ad7846',[24,60,60,126,126,126,60,0]],
+  食物:['#c27333',[0,60,126,183,219,255,126,0]],
+  松木:['#8f5031',[6,15,31,62,124,248,240,96]]
+ }
+ function badge(r){
+  const icon=document.createElement('canvas')
+  icon.width=icon.height=8
+  icon.setAttribute('aria-hidden','true')
+  const brush=icon.getContext('2d'),[color,mask]=badges[r.name]||badges[r.kind]
+  mask.forEach((line,y)=>{
+   for(let x=0;x<8;x++)if(line&(128>>x)){
+    brush.fillStyle=y<2&&r.kind==='花果'?'#51844c':y>=6?'#704735':color
+    brush.fillRect(x,y,1,1)
+   }
+  })
+  return icon
+ }
+ let favorites=false
  let kind=0,sort='name',text='',picked=new Map()
  const total=rows=>rows.reduce((n,r)=>n+r.price*(picked.get(r.id)||0),0)
  function open(note=''){
   const rows=items(arch,s),stars=Controls.data.stars
   for(const id of picked.keys())if(!rows.some(r=>r.id===id))picked.delete(id)
-  const shown=view(rows,{kind,text,sort,stars})
+  const shown=view(rows,{kind,text,sort,stars,favorites})
   const again=()=>open()
   panel('背包','貝幣 '+arch.home.coins+'　'+rows.length+' 種物品'+(note?'\n'+note:''),[
    ['出售勾選　+'+total(rows)+' 貝幣',()=>{
@@ -66,7 +88,7 @@ const Satchel=(()=>{
   const list=document.createElement('div')
   list.className='satchel'
   const search=document.createElement('input')
-  search.placeholder='搜尋物品';search.value=text;search.maxLength=20;search.setAttribute('aria-label','搜尋物品')
+  search.placeholder='搜尋物品、來源或分類';search.value=text;search.maxLength=20;search.setAttribute('aria-label','搜尋物品')
   search.oninput=()=>{text=search.value;fill()}
   search.onkeydown=e=>{if(e.key!=='Escape')e.stopPropagation()}
   const tabs=document.createElement('div')
@@ -76,10 +98,15 @@ const Satchel=(()=>{
    b.textContent=name;b.setAttribute('aria-pressed',i===kind);b.onclick=()=>{kind=i;again()}
    tabs.append(b)
   })
+  const favorite=document.createElement('button')
+  favorite.textContent='只看最愛'
+  favorite.setAttribute('aria-pressed',favorites)
+  favorite.onclick=()=>{favorites=!favorites;again()}
+  tabs.append(favorite)
   const grid=document.createElement('ul')
   function fill(){
    grid.replaceChildren()
-   const visible=view(rows,{kind,text,sort,stars})
+   const visible=view(rows,{kind,text,sort,stars,favorites})
    for(const r of visible){
     const row=document.createElement('li'),name=document.createElement('span'),star=document.createElement('button')
     const less=document.createElement('button'),more=document.createElement('button'),n=picked.get(r.id)||0
@@ -94,9 +121,9 @@ const Satchel=(()=>{
     more.textContent='＋';more.setAttribute('aria-label','多賣一份 '+r.name);more.disabled=stars.includes(r.id)||n>=Math.min(99,r.count)
     less.onclick=()=>{n>1?picked.set(r.id,n-1):picked.delete(r.id);again()}
     more.onclick=()=>{picked.set(r.id,n+1);again()}
-    row.append(star,name,less,more);grid.append(row)
+    name.prepend(badge(r));row.append(star,name,less,more);grid.append(row)
    }
-   if(!visible.length)grid.textContent=rows.length?'沒有符合的物品。':'背包還是空的。去田地、釣台或柴堆看看吧。'
+   if(!visible.length)grid.textContent=rows.length?(favorites?'沒有符合的最愛。再按「只看最愛」顯示全部。':'沒有符合的物品。'):'背包還是空的。去田地、釣台或柴堆看看吧。'
   }
   fill()
   list.append(search,tabs,grid)
@@ -113,7 +140,16 @@ const Satchel=(()=>{
   picked.clear()
   return Sheet.open({id:'reserve',title:'家園收納箱',tabs:['存入','取回'],paint(sh){
    const take=sh.tab===1,stars=Controls.data.stars
-   const rows=take?stowed(arch,s):items(arch,s)
+   const bins=arch.bins??Reserve.bins(),selected=sh.state.bin??-1
+   const rows=(take?stowed(arch,s):items(arch,s)).filter(r=>selected<0||Reserve.bin(arch,r.id)===selected)
+   const tabs=sh.row()
+   ;['全部箱子',...bins.names].forEach((name,n)=>sh.button(tabs,name,()=>{sh.state.bin=n-1;sh.draw()},{on:n-1===selected}))
+   if(selected>=0){
+    const controls=sh.row(),input=sh.el(controls,'input')
+    input.value=bins.names[selected];input.maxLength=8;input.setAttribute('aria-label','箱子名稱')
+    sh.button(controls,'重新命名',()=>sh.act(()=>Reserve.rename(arch,selected,input.value.trim()),'已更新箱名。'))
+    sh.el(sh.body,'p','最多八個字，名稱不可重複。每種物品只佔一格，取空後回到預設分類。')
+   }
    const space=Reserve.capacity-Reserve.used(arch.chest)
    const verb=take?'取回':'存入'
    sh.el(sh.body,'strong','已收納 '+(Reserve.capacity-space)+' / '+Reserve.capacity+' 份')
@@ -127,7 +163,7 @@ const Satchel=(()=>{
    }
    const all=rows.filter(r=>take||!stars.includes(r.id)).map(r=>[r.id,r.count])
    const actions=sh.row()
-   sh.button(actions,take?'全部取回':'一鍵收納（保留最愛）',()=>transfer(all),{off:!all.length,cls:'main'})
+   sh.button(actions,selected>=0?(take?'取回這箱':'收納此分類'):take?'全部取回':'一鍵收納（保留最愛）',()=>transfer(all),{off:!all.length,cls:'main'})
    sh.button(actions,'回背包',()=>{sh.close();open()})
    if(!rows.length)return sh.el(sh.body,'p',take?'箱裡還沒有物品。':'背包還沒有物品。')
    const search=sh.el(sh.body,'input')
@@ -141,6 +177,13 @@ const Satchel=(()=>{
      if(!r.name.includes(word)&&!r.kind.includes(word))continue
      const card=sh.card(grid,(stars.includes(r.id)?'★ ':'')+r.name+' ×'+r.count,r.kind)
      const line=sh.el(card,'div','','row')
+     if(take){
+      const target=sh.el(line,'select')
+      target.setAttribute('aria-label',r.name+'移到箱子')
+      bins.names.forEach((name,i)=>target.add(new Option(name,i)))
+      target.selectedIndex=Reserve.bin(arch,r.id)
+      target.onchange=()=>sh.act(()=>Reserve.sort(arch,r.id,target.selectedIndex),'已移動整疊。')
+     }
      const max=Math.min(r.count,take?r.count:space)
      const input=sh.el(line,'input')
      input.type='number';input.min=1;input.max=max;input.value=1;input.setAttribute('aria-label',r.name+'數量')

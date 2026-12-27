@@ -254,13 +254,17 @@ dialog[data-id=reserve] input[type=search]{width:100%;margin:4px 0 12px}
 dialog[data-id=reserve] .cards.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
 dialog[data-id=reserve] .card button{min-height:44px;min-width:68px}
 dialog[data-id=reserve] .capacity{display:block;width:100%;height:10px;accent-color:#227065;margin-top:6px}
+.gazette{margin:10px 0;background:#fff1cd;color:#423329;padding:4px 12px;border-block:3px double #a26733}
+.gazette summary{cursor:pointer;padding:12px 0;font-weight:800;min-height:44px}
+.gazette[open]{padding-bottom:12px}
 .satchel{white-space:normal;margin-top:10px}
 .satchel input{width:100%;max-width:none;margin:0 0 8px;min-height:44px}
 .satchel .tabs{display:flex;flex-wrap:wrap;gap:5px}
 .satchel .tabs [aria-pressed=true]{background:#d65336}
 .satchel ul{list-style:none;margin:8px 0 0;padding:0;max-height:38dvh;overflow:auto;touch-action:pan-y}
 .satchel li{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #dcb981}
-.satchel li span{flex:1;white-space:pre-line;line-height:1.35}
+.satchel li canvas{position:static;display:inline-block;width:20px;height:20px;vertical-align:middle;image-rendering:pixelated;margin-right:6px}
+.satchel li span{min-width:0;overflow-wrap:anywhere;flex:1;white-space:pre-line;line-height:1.35}
 .satchel button:disabled{opacity:.4}
 #launch #district{background:#166c62}
 #isle{width:100vw;height:100dvh;margin:0;padding:0;max-width:none;max-height:none;border:0;background:#237ea0 repeating-linear-gradient(#0000 0 46px,#ffffff14 46px 48px);color:#fff4c9;touch-action:none}
@@ -511,7 +515,12 @@ dialog[open]:not(#ocean,#isle,#roam,#stroll,.expedition){animation:rise .2s ease
 
 /* What is new */
 #shade article:has(.news){width:min(94%,900px)}
-@media(min-width:701px) and (max-height:800px){#shade article[data-mode=hub]{padding-block:14px}#shade article[data-mode=hub] h1{padding-bottom:6px;margin:0 0 6px}#shade article[data-mode=hub] #body{margin:4px 0}#shade .hub canvas{aspect-ratio:96/40;object-fit:cover}}
+@media(min-width:701px) and (max-height:800px){#shade article[data-mode=hub]{padding-block:14px}#shade article[data-mode=hub] h1{padding-bottom:6px;margin:0 0 6px}#shade article[data-mode=hub] #body{margin:4px 0}#shade #shade .destinations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));gap:7px;margin:4px 0 12px}
+#shade #choices .destinations button{background:#185363;color:#fff1ca;min-height:48px;font-size:15px;padding:7px;border-radius:10px;box-shadow:inset 0 2px #ffffff26,0 2px #0f3841}
+#shade #choices .destinations button:hover{background:#236d72}
+dialog[data-id=atlas] .mapview{position:static;display:block;width:min(100%,49dvh);height:auto;aspect-ratio:1;margin:auto;image-rendering:pixelated;cursor:crosshair;border:4px solid #644538;border-radius:8px}
+dialog[data-id=atlas] :is(input,select),dialog[data-id=enterprise] select{max-width:100%;min-height:44px;color:#193c46;background:#fff8e8;border-radius:10px;padding:6px;font-size:16px}
+.hub canvas{aspect-ratio:96/40;object-fit:cover}}
 .news h2{grid-column:1/-1;margin:14px 0 0;font:700 19px/1.4 var(--serif);color:#7c3524;border-bottom:1px solid var(--rule);padding-bottom:4px}
 /* The main menu: three groups of picture cards */
 #shade article[data-mode=hub]{width:min(95%,1120px);padding:18px 24px}
@@ -540,9 +549,13 @@ dialog[open]:not(#ocean,#isle,#roam,#stroll,.expedition){animation:rise .2s ease
 #shade article .news button:is(:hover,:focus-visible){background:var(--gold);color:#3a2a22}
 @media(min-width:1000px){#shade article:has(.news){width:min(96%,1180px)}.news{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(orientation:portrait){.news{grid-template-columns:minmax(0,1fr)}.news section{grid-template-columns:38% minmax(0,1fr);column-gap:12px}.news section{grid-template-rows:auto}.news canvas{grid-row:1/4}}
-/* Eight 44-pixel tools need 356 pixels. Narrower screens leave the coat to the menu and the wardrobe at home. */
-@media(max-width:700px){#harbor .tools{gap:1px;padding:3px 2px}#harbor .tools button{width:min(44px,calc((100vw - 18px)/8));padding:4px 0;font-size:12px}}
-@media(max-width:370px){#harbor .tools{gap:0;padding:2px 1px}}@media(max-width:356px),(max-width:640px) and (orientation:landscape){#harbor .tools .coat{display:none}}
+/* Keep the action area clear while every tool remains scrollable. */
+#harbor .tools{max-width:min(100vw - 272px,64vw);overflow-x:auto;scrollbar-width:none;touch-action:pan-x;scroll-snap-type:x proximity}
+#harbor .tools button{position:relative;flex:none;scroll-snap-align:center}
+#harbor .tools button[data-digit]::before{content:attr(data-digit);position:absolute;top:2px;left:3px;font:700 11px monospace}
+@media(max-width:700px){#harbor .tools{gap:1px;padding:3px 2px}#harbor .tools button{width:44px;padding:4px 0;font-size:12px}}
+@media(orientation:portrait){#harbor .tools{max-width:calc(100vw - 12px)}}
+@media(max-width:700px){#harbor .tools button[data-digit]::before{display:none}}
 /* Movement: item notes, curtains and the photo bar */
 #harbor .pop{position:absolute;left:50%;top:calc(58% - 6.4em);transform:translateX(-50%);z-index:1;padding:3px 12px;border-radius:99px;background:#fffaf0f2;border:1px solid var(--brass);color:#7c3524;font:700 1.05em/1.5 "Microsoft JhengHei",system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:var(--lift);animation:float 1.5s ease-out both}
 #harbor .pop.coin{background:#fff0bff2}
@@ -651,5 +664,5 @@ dialog.sheet::backdrop{background:#0b2632a8;backdrop-filter:blur(3px)}
 <div id="chartView" hidden></div><div id="voyage" hidden></div><div id="fish" hidden><i></i></div><div id="choices"></div>
 </article></div>
 </main>
-<script src="rules.js"></script><script src="calling.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="isles.js"></script><script src="happenings.js"></script><script src="wildlife.js"></script><script src="motion.js"></script><script src="wardrobe.js"></script><script src="homestead.js"></script><script src="seafaring.js"></script><script src="people.js"></script><script src="townsfolk.js"></script><script src="hundred.js"></script><script src="saga.js"></script><script src="arcade.js"></script><script src="album.js"></script><script src="stroll.js"></script><script src="deep.js"></script><script src="counter.js"></script><script src="hearth.js"></script><script src="annals.js"></script><script src="derby.js"></script><script src="manor.js"></script><script src="errand.js"></script><script src="cabin.js"></script><script src="parlor.js"></script><script src="exhibit.js"></script><script src="trail.js"></script><script src="ripple.js"></script><script src="heir.js"></script><script src="diary.js"></script><script src="menu.js"></script><script src="snaps.js"></script><script src="shores.js"></script><script src="reserve.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="sound.js"></script><script src="news.js"></script><script src="sheet.js"></script><script src="satchel.js"></script><script src="harbor.js"></script><script src="game.js"></script>
+<script src="rules.js"></script><script src="calling.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="isles.js"></script><script src="happenings.js"></script><script src="wildlife.js"></script><script src="motion.js"></script><script src="wardrobe.js"></script><script src="homestead.js"></script><script src="seafaring.js"></script><script src="people.js"></script><script src="townsfolk.js"></script><script src="hundred.js"></script><script src="saga.js"></script><script src="arcade.js"></script><script src="album.js"></script><script src="stroll.js"></script><script src="deep.js"></script><script src="counter.js"></script><script src="hearth.js"></script><script src="annals.js"></script><script src="derby.js"></script><script src="manor.js"></script><script src="errand.js"></script><script src="cabin.js"></script><script src="parlor.js"></script><script src="exhibit.js"></script><script src="trail.js"></script><script src="ripple.js"></script><script src="heir.js"></script><script src="diary.js"></script><script src="menu.js"></script><script src="snaps.js"></script><script src="shores.js"></script><script src="reserve.js"></script><script src="expedition.js"></script><script src="chronicle.js"></script><script src="sanctuary.js"></script><script src="enterprise.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="sound.js"></script><script src="news.js"></script><script src="sheet.js"></script><script src="satchel.js"></script><script src="breeze.js"></script><script src="harbor.js"></script><script src="game.js"></script>
 </html>

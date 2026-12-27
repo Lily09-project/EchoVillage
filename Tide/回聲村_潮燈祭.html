@@ -254,13 +254,17 @@ dialog[data-id=reserve] input[type=search]{width:100%;margin:4px 0 12px}
 dialog[data-id=reserve] .cards.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
 dialog[data-id=reserve] .card button{min-height:44px;min-width:68px}
 dialog[data-id=reserve] .capacity{display:block;width:100%;height:10px;accent-color:#227065;margin-top:6px}
+.gazette{margin:10px 0;background:#fff1cd;color:#423329;padding:4px 12px;border-block:3px double #a26733}
+.gazette summary{cursor:pointer;padding:12px 0;font-weight:800;min-height:44px}
+.gazette[open]{padding-bottom:12px}
 .satchel{white-space:normal;margin-top:10px}
 .satchel input{width:100%;max-width:none;margin:0 0 8px;min-height:44px}
 .satchel .tabs{display:flex;flex-wrap:wrap;gap:5px}
 .satchel .tabs [aria-pressed=true]{background:#d65336}
 .satchel ul{list-style:none;margin:8px 0 0;padding:0;max-height:38dvh;overflow:auto;touch-action:pan-y}
 .satchel li{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #dcb981}
-.satchel li span{flex:1;white-space:pre-line;line-height:1.35}
+.satchel li canvas{position:static;display:inline-block;width:20px;height:20px;vertical-align:middle;image-rendering:pixelated;margin-right:6px}
+.satchel li span{min-width:0;overflow-wrap:anywhere;flex:1;white-space:pre-line;line-height:1.35}
 .satchel button:disabled{opacity:.4}
 #launch #district{background:#166c62}
 #isle{width:100vw;height:100dvh;margin:0;padding:0;max-width:none;max-height:none;border:0;background:#237ea0 repeating-linear-gradient(#0000 0 46px,#ffffff14 46px 48px);color:#fff4c9;touch-action:none}
@@ -511,7 +515,12 @@ dialog[open]:not(#ocean,#isle,#roam,#stroll,.expedition){animation:rise .2s ease
 
 /* What is new */
 #shade article:has(.news){width:min(94%,900px)}
-@media(min-width:701px) and (max-height:800px){#shade article[data-mode=hub]{padding-block:14px}#shade article[data-mode=hub] h1{padding-bottom:6px;margin:0 0 6px}#shade article[data-mode=hub] #body{margin:4px 0}#shade .hub canvas{aspect-ratio:96/40;object-fit:cover}}
+@media(min-width:701px) and (max-height:800px){#shade article[data-mode=hub]{padding-block:14px}#shade article[data-mode=hub] h1{padding-bottom:6px;margin:0 0 6px}#shade article[data-mode=hub] #body{margin:4px 0}#shade #shade .destinations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));gap:7px;margin:4px 0 12px}
+#shade #choices .destinations button{background:#185363;color:#fff1ca;min-height:48px;font-size:15px;padding:7px;border-radius:10px;box-shadow:inset 0 2px #ffffff26,0 2px #0f3841}
+#shade #choices .destinations button:hover{background:#236d72}
+dialog[data-id=atlas] .mapview{position:static;display:block;width:min(100%,49dvh);height:auto;aspect-ratio:1;margin:auto;image-rendering:pixelated;cursor:crosshair;border:4px solid #644538;border-radius:8px}
+dialog[data-id=atlas] :is(input,select),dialog[data-id=enterprise] select{max-width:100%;min-height:44px;color:#193c46;background:#fff8e8;border-radius:10px;padding:6px;font-size:16px}
+.hub canvas{aspect-ratio:96/40;object-fit:cover}}
 .news h2{grid-column:1/-1;margin:14px 0 0;font:700 19px/1.4 var(--serif);color:#7c3524;border-bottom:1px solid var(--rule);padding-bottom:4px}
 /* The main menu: three groups of picture cards */
 #shade article[data-mode=hub]{width:min(95%,1120px);padding:18px 24px}
@@ -540,9 +549,13 @@ dialog[open]:not(#ocean,#isle,#roam,#stroll,.expedition){animation:rise .2s ease
 #shade article .news button:is(:hover,:focus-visible){background:var(--gold);color:#3a2a22}
 @media(min-width:1000px){#shade article:has(.news){width:min(96%,1180px)}.news{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(orientation:portrait){.news{grid-template-columns:minmax(0,1fr)}.news section{grid-template-columns:38% minmax(0,1fr);column-gap:12px}.news section{grid-template-rows:auto}.news canvas{grid-row:1/4}}
-/* Eight 44-pixel tools need 356 pixels. Narrower screens leave the coat to the menu and the wardrobe at home. */
-@media(max-width:700px){#harbor .tools{gap:1px;padding:3px 2px}#harbor .tools button{width:min(44px,calc((100vw - 18px)/8));padding:4px 0;font-size:12px}}
-@media(max-width:370px){#harbor .tools{gap:0;padding:2px 1px}}@media(max-width:356px),(max-width:640px) and (orientation:landscape){#harbor .tools .coat{display:none}}
+/* Keep the action area clear while every tool remains scrollable. */
+#harbor .tools{max-width:min(100vw - 272px,64vw);overflow-x:auto;scrollbar-width:none;touch-action:pan-x;scroll-snap-type:x proximity}
+#harbor .tools button{position:relative;flex:none;scroll-snap-align:center}
+#harbor .tools button[data-digit]::before{content:attr(data-digit);position:absolute;top:2px;left:3px;font:700 11px monospace}
+@media(max-width:700px){#harbor .tools{gap:1px;padding:3px 2px}#harbor .tools button{width:44px;padding:4px 0;font-size:12px}}
+@media(orientation:portrait){#harbor .tools{max-width:calc(100vw - 12px)}}
+@media(max-width:700px){#harbor .tools button[data-digit]::before{display:none}}
 /* Movement: item notes, curtains and the photo bar */
 #harbor .pop{position:absolute;left:50%;top:calc(58% - 6.4em);transform:translateX(-50%);z-index:1;padding:3px 12px;border-radius:99px;background:#fffaf0f2;border:1px solid var(--brass);color:#7c3524;font:700 1.05em/1.5 "Microsoft JhengHei",system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:var(--lift);animation:float 1.5s ease-out both}
 #harbor .pop.coin{background:#fff0bff2}
@@ -3306,6 +3319,21 @@ const Estate=(()=>{
   const q=p+dx+dy*W
   return Math.abs(dx)+Math.abs(dy)===1&&bounded(p%W+dx,W)&&bounded(q,N)&&[0,1,4,8,9].includes(floor[q])?q:p
  }
+ // Allow older enclosed rooms to load for repair. New designs need a path
+ // from the entrance stairs to the yard and room to step off every landing.
+ function blockedFloor(floors){
+  for(const [z,floor] of floors.entries()){
+   const seen=new Set([landing])
+   let edge=false
+   for(const p of seen){
+    if(p<W||p>=N-W||p%W===0||p%W===W-1){edge=true;break}
+    for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]])seen.add(step(floor,p,dx,dy))
+   }
+   if(seen.size===1||(!z&&!edge))return z+1
+  }
+  return 0
+ }
+ const encode=floors=>JSON.stringify({format:'EV-HOME-1',floors})
  function editor(initial,owned){
   const past=[],future=[]
   let current=initial
@@ -3323,15 +3351,26 @@ const Estate=(()=>{
    }
    next[z][i]=t
    if(!valid(next,1,owned))return false
+   return replace(next)
+  }
+  function importPlan(text){
+   if(typeof text!=='string'||text.length>8192)return false
+   try{
+    const data=JSON.parse(text)
+    if(data?.format!=='EV-HOME-1'||Object.keys(data).length!==2||!valid(data.floors,1,owned)||blockedFloor(data.floors))return false
+    return replace(data.floors)
+   }catch{return false}
+  }
+  function replace(next){
    past.push(current)
    if(past.length>64)past.shift()
    future.length=0;current=next
    return true
   }
-  return {value:()=>current,paint,undo:()=>swap(past,future),redo:()=>swap(future,past)}
+  return {value:()=>current,importPlan,paint,undo:()=>swap(past,future),redo:()=>swap(future,past)}
  }
  function save(a,next,day,commit){
-  if(!valid(next,day,a.fields.owned))return false
+  if(!valid(next,day,a.fields.owned)||blockedFloor(next))return false
   const old=a.estate
   a.estate=next
   try{if(commit())return true}catch{}
@@ -3474,6 +3513,29 @@ const Estate=(()=>{
   tools.forEach((name,i)=>select.add(new Option(name,i)))
   for(const id of owned)select.add(new Option('家具 · '+Fields.label(id),10+id))
   select.value='1'
+  const file=document.createElement('input')
+  file.type='file';file.accept='.json';file.hidden=true
+  d.append(file)
+  file.onchange=async()=>{
+   const source=file.files[0]
+   file.value=''
+   if(!source)return
+   const before=h.value()
+   let text=''
+   try{if(source.size<=8192)text=await source.text()}catch{}
+   if(!d.open)return
+   if(before!==h.value()||walking){message.textContent='編輯狀態已改變，請再匯入一次。';return}
+   if(!h.importPlan(text)){message.textContent='未匯入。請確認檔案格式、家具所有權與樓梯通道。';return}
+   pos=landing;hint()
+   message.textContent='已預覽三層配置，可復原。按儲存藍圖才會寫入。'
+  }
+  button(build,'匯入配置',()=>file.click())
+  button(build,'下載配置',()=>{
+   if(blockedFloor(h.value())){message.textContent='請先疏通樓梯與一樓出口。';return}
+   const link=document.createElement('a')
+   link.href='data:application/json;charset=utf-8,'+encodeURIComponent(encode(h.value()))
+   link.download='海風別院.json';link.click()
+  })
   button(build,'復原',()=>{if(h.undo())hint();else message.textContent='沒有可復原的步驟。'})
   button(build,'重做',()=>{if(h.redo())hint();else message.textContent='沒有可重做的步驟。'})
   walk.hidden=true
@@ -3494,6 +3556,12 @@ const Estate=(()=>{
    if(e.target===canvas&&!walking&&[' ','Enter'].includes(e.key)){e.preventDefault();place()}
   }
   button(actions,'儲存藍圖',()=>{
+   const blocked=blockedFloor(h.value())
+   if(blocked){
+    z=blocked-1;pos=landing;hint()
+    message.textContent=blocked===1?'請留一條從樓梯走到庭院邊界的通道。':blocked+' 樓的樓梯被包圍了，請移開旁邊的物件。'
+    return
+   }
    message.textContent=s.end===-1&&save(arch,h.value(),s.day,commitVoyage)?
     '三層藍圖已儲存。':'無法儲存，原配置未變，請重試。'
   })
@@ -3506,7 +3574,7 @@ const Estate=(()=>{
   const timer=setInterval(()=>{tick++;render()},350)
   d.onclose=()=>{clearInterval(timer);d.remove()}
  }
- return {start,valid,open,save,editor,step}
+ return {start,valid,open,save,editor,step,encode,blockedFloor}
 })()
 if(typeof module!=='undefined')module.exports=Estate
 
@@ -4990,12 +5058,36 @@ if(typeof module!=='undefined')module.exports=Motion
 // The traveller's clothes. The save holds one worn outfit and up to six named sets, nothing else.
 const Wardrobe=(()=>{
  const split=t=>t.split(' ')
- const hats=split('郵差帽 不戴帽 草帽 貝雷帽 毛線帽 花環 船長帽 貓耳 兜帽 狐狸面具')
- const tops=split('郵差外套 水手服 吊帶褲 連身裙 針織毛衣 斗篷 羽織 雨衣')
- const cuts=split('短髮 長髮 馬尾 雙辮 丸子頭 捲髮')
- const legwear=split('長褲 短褲 長裙 燈籠褲 條紋襪 綁腿')
- const footwear=split('短靴 長靴 草鞋 木屐 帆布鞋 雨鞋')
- const extras=split('無配件 圍巾 眼鏡 領結 花束 手提燈 海鷗 貓尾巴')
+ // Motifs are 5×5 pixel masks, shared by coordinated outfits.
+ const motifs=[
+  ['星芒',[4,4,31,4,4]],['海心',[10,31,31,14,4]],['菱晶',[4,10,17,10,4]],['錨紋',[4,14,4,21,14]],
+  ['月牙',[14,24,24,25,14]],['浪花',[0,9,22,9,22]],['白帆',[4,6,23,31,14]],['雪松',[4,14,4,31,4]]
+ ]
+ const collection=(pieces,patterns=motifs)=>split(pieces).flatMap(piece=>patterns.map(([name])=>name+piece))
+ const hats=split('郵差帽 不戴帽 草帽 貝雷帽 毛線帽 花環 船長帽 貓耳 兜帽 狐狸面具').concat(collection('禮帽 軟帽 漁夫帽 王冠 頭巾',motifs.slice(0,6)))
+ const tops=split('郵差外套 水手服 吊帶褲 連身裙 針織毛衣 斗篷 羽織 雨衣').concat(collection('背心 長袍 短衫 禮服'))
+ // Name, fringe depth from left to right, side length and finish.
+ const styles=[
+  ['眉上短髮','2222222',2],['斜瀏海','1234321',3],['海風短髮','1413121',2],
+  ['小精靈','3210123',1],['耳下直髮','3333333',5],['學生頭','2233322',6],
+  ['公主切','3222223',9],['月牙瀏海','4321234',7],['中分長髮','4310134',12],
+  ['側分長髮','3443210',11],['羽毛剪','1312131',5],['碎浪','2321232',7,'wave'],
+  ['泡泡捲','3232323',4,'wave'],['浪花長捲','4320123',11,'wave'],
+  ['雲朵捲','2323232',9,'wave'],['魚尾捲','2100123',12,'wave'],
+  ['雙丸子','2233322',3,'buns'],['兔耳髻','3210123',6,'buns'],
+  ['花苞髻','3321233',2,'bun'],['芭蕾髻','3210123',1,'bun'],
+  ['低雙辮','3333333',10,'braid'],['麻花長辮','3210123',13,'braid'],
+  ['小麥辮','2123212',7,'braid'],['絲帶雙辮','1234321',11,'braid'],
+  ['左側編髮','0123443',12,'left'],['右側編髮','3443210',12,'right'],
+  ['左側短辮','2133210',7,'left'],['右側短辮','0123312',7,'right'],
+  ['高雙尾','3222223',10,'tails'],['短雙尾','2223222',6,'tails'],
+  ['風鈴雙尾','4310134',12,'tails'],['貓耳髻','1232321',4,'ears'],
+  ['月夜貓耳','4210124',9,'ears'],['星砂長髮','3332333',13,'stars']
+ ]
+ const cuts=split('短髮 長髮 馬尾 雙辮 丸子頭 捲髮').concat(styles.map(s=>s[0]))
+ const legwear=split('長褲 短褲 長裙 燈籠褲 條紋襪 綁腿').concat(collection('百褶裙 寬褲',motifs.slice(0,5)))
+ const footwear=split('短靴 長靴 草鞋 木屐 帆布鞋 雨鞋 綁帶鞋 雪靴 皮涼鞋 芭蕾鞋 潛水蛙鞋 船夫鞋 釘鞋 登山靴 雲朵拖鞋 冰鞋')
+ const extras=split('無配件 圍巾 眼鏡 領結 花束 手提燈 海鷗 貓尾巴').concat(collection('提袋 風車 旗幟 浮燈'))
  // The first eight are the coat colours of the earlier wardrobe, in the same order.
  const dyes=split('#1c887f #c54242 #2c559c #4c3b5a #e19f2d #ca6382 #75a44a #885340 #f4ead0 #3d404d #8fd0e8 #f2a48b #b9a3e3 #2f5d4a #cfd3dc #7a2036')
  const dyeNames=split('潮綠 朱紅 海藍 夜紫 琥珀 玫瑰 嫩葉 胡桃 米白 墨灰 冰藍 蜜桃 藤紫 松針 銀霧 酒紅')
@@ -5008,7 +5100,28 @@ const Wardrobe=(()=>{
  const limits=[hats.length,16,tops.length,16,16,cuts.length,locks.length,skins.length,extras.length,16,16,legwear.length,16,footwear.length,16],early=11,plain=[0,9,0,9]
  const slots=6
  const whole=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<max
- const fits=w=>Array.isArray(w)&&(w.length===limits.length||w.length===early)&&Array.from(w).every((n,i)=>whole(n,limits[i]))
+ const custom=n=>typeof n==='string'&&/^#[0-9a-f]{6}$/.test(n)
+ const legacy=w=>w[0]<10&&w[2]<8&&w[5]<6&&!custom(w[6])&&w[8]<8&&(w.length===early||w[11]<6&&w[13]<6)
+ const fits=w=>Array.isArray(w)&&(w.length===limits.length||w.length===early)&&Array.from(w).every((n,i)=>whole(n,limits[i])||i===6&&custom(n))
+ // Expand old eleven-field presets only in the preview, leaving the stored copy intact.
+ const expand=wear=>wear.length===early?[...wear,...plain]:wear.slice()
+ function encode(wear){
+  if(!fits(wear))return null
+  const w=expand(wear)
+  if(legacy(w))return 'EV1-'+w.map(n=>n.toString(36)).join('')
+  return 'EV2-'+w.map(n=>custom(n)?n:n.toString(36)).join('.')
+ }
+ function decode(code){
+  if(typeof code!=='string'||code.length>43)return null
+  const raw=code.toLowerCase()
+  if(/^ev1-[0-9a-z]{15}$/.test(raw)){
+   const w=Array.from(raw.slice(4),ch=>parseInt(ch,36))
+   return fits(w)&&legacy(w)?w:null
+  }
+  if(!raw.startsWith('ev2-'))return null
+  const w=raw.slice(4).split('.').map(n=>custom(n)?n:/^(?:[0-9a-z]|1[0-3])$/.test(n)?parseInt(n,36):NaN)
+  return w.length===limits.length&&fits(w)&&encode(w).toLowerCase()===raw?w:null
+ }
  const named=t=>typeof t==='string'&&/^[\p{L}\p{N}·]{1,8}$/u.test(t)
  const start=()=>({wear:null,sets:[]})
  const valid=d=>!!d&&typeof d==='object'&&Object.keys(d).length===2&&(d.wear===null||fits(d.wear))&&
@@ -5032,7 +5145,7 @@ const Wardrobe=(()=>{
  ]
  // What the traveller already looks like, taken from the older coat, dye and hair settings.
  function current(){
-  if(arch.wardrobe.wear)return arch.wardrobe.wear.concat(plain.slice(arch.wardrobe.wear.length-early))
+  if(arch.wardrobe.wear)return expand(arch.wardrobe.wear)
   const [coat,hair,skin,bag]=arch.home.colors,old=arch.journey
   const top=old.coat||(arch.reef.dress>=0?[1,4,6,0,10,12,5,8,14,3][arch.reef.dress%10]:[0,1,3,4][coat])
   return [0,[4,2,1,13][old.hat],0,top,8,0,hair,skin,0,1,[1,4,0,12][bag],...plain]
@@ -5041,11 +5154,60 @@ const Wardrobe=(()=>{
  const shade=(hex,k)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*k))).toString(16).padStart(2,'0')).join('')
 
  // Feet at x,y. The proportions follow the other villagers, so the traveller still belongs among them.
+ function stitch(x,y,index,color){
+  motifs[index][1].forEach((bits,row)=>{
+   for(let i=0;i<5;i++)if(bits&(16>>i))box(x+i-2,y+row-2,1,1,color)
+  })
+ }
+ function textile(x,y,id,cloth,trim,dark){
+  const shape=Math.floor(id/8)
+  if(shape===0){
+   for(const k of [-1,1])box(x+k*4-1,y-9,3,5,dark)
+   box(x-5,y-4,11,1,trim)
+  }else if(shape===1){
+   box(x-7,y-8,15,9,ink);box(x-6,y-8,13,8,cloth)
+   for(const k of [-5,5])box(x+k,y-8,1,8,trim)
+  }else if(shape===2){
+   for(const k of [-8,6]){box(x+k,y-10,3,4,cloth);box(x+k,y-7,3,1,trim)}
+   box(x-5,y-4,11,1,dark)
+  }else{
+   for(let i=0;i<5;i++)box(x-5-i,y-5+i,11+i*2,1,i===4?trim:cloth)
+   for(const k of [-6,6])box(x+k,y-4,1,3,dark)
+  }
+  stitch(x,y-6,id%8,trim===cloth?cream:trim)
+ }
+ function accessory(x,y,id,gear,time,dx){
+  const shape=Math.floor(id/8),f=dx<0?-1:1,a=x+f*11
+  let b=y-5
+  if(shape===0){
+   box(a-2,b-6,5,4,ink);box(a-1,b-5,3,3,cream)
+   box(a-4,b-3,9,8,ink);box(a-3,b-3,7,7,gear)
+  }else if(shape===1){
+   b=y-14
+   box(a,b,1,11,wood)
+   for(let j=0;j<4;j++){
+    const t=j*Math.PI/2+time*3
+    box(a+Math.round(4*cos(t))-1,b+Math.round(4*sin(t))-1,3,3,j%2?trimColor(gear):gear)
+   }
+   oval(a,b,3,3,gear)
+  }else if(shape===2){
+   b=y-17
+   box(a-f*4,b-4,1,17,wood)
+   box(a-3,b-3,7,7,gear);box(a+f*4,b-3,1,6,shade(gear,.7))
+  }else{
+   b=y-15+Math.round(sin(time*3))
+   oval(a,b,7,7,'#ffda8133');oval(a,b,4,5,gear)
+   for(const k of [-5,5])box(a-2,b+k,5,1,ink)
+   box(a,b+6,1,3,'#ffcf58')
+  }
+  stitch(a,b,id%8,trimColor(gear))
+ }
+ const trimColor=col=>[4,8,10,11,12,14].includes(dyes.indexOf(col))?ink:cream
  function figure(x,y,w,step=0,time=0,dx=0,dy=1,act=null,run=false){
   const [hat,hatDye,top,topDye,trimDye,cut,hairDye,skinTone,extra,extraDye,bagDye,legs,legDye,shoes,shoeDye]=w
   // Raised hands would cover a profile, so those poses turn a little towards the viewer.
   if(act&&dx&&!dy&&['show','cheer','joy','startle','stretch','wave','dance'].includes(act.name))dy=1
-  const cloth=dyes[topDye],dark=shade(cloth,.74),trim=dyes[trimDye],hair=locks[hairDye],shine=shade(hair,1.28)
+  const cloth=dyes[topDye],dark=shade(cloth,.74),trim=dyes[trimDye],hair=locks[hairDye]??hairDye,shine=shade(hair,1.28)
   const skin=skins[skinTone],cap=dyes[hatDye],capDark=shade(cap,.72),gear=dyes[extraDye],away=dy<0
   // Facing sideways shows a profile, and the four diagonals sit between it and the front or back view.
   const side=dx!==0&&!dy,slant=dx!==0&&dy!==0,f=dx||1,now=act?Motion.pose(act.name,act.t,time):null
@@ -5057,10 +5219,25 @@ const Wardrobe=(()=>{
    const col=far?shade(dyes[legDye],.66):dyes[legDye],flesh=far?shade(skin,.8):skin,sole=far?shade(dyes[shoeDye],.66):dyes[shoeDye],toe=wide?(f>0?0:-1):0,long=wide?4:3
    if(legs===1){box(u,v-h,3,2,col);box(u,v-h+2,3,h-2,flesh)}
    else if(legs===2)box(u,v-h,3,h,flesh)
-   else if(legs===3){box(u,v-h,3,h,col);box(u-1,v-h+1,5,2,col)}
+   else if(legs===3){box(u,v-h,3,h,col);box(u-1,v-4,5,2,col);box(u,v-2,3,1,trim)}
    else if(legs===4)for(let j=0;j<h;j++)box(u,v-h+j,3,1,j%2?'#fff6e0':col)
    else{box(u,v-h,3,h,col);if(legs===5)for(let j=1;j<h;j+=2)box(u,v-h+j,3,1,shade(dyes[legDye],1.5))}
-   if(shoes===1){box(u,v-3,3,2,sole);box(u+toe,v-1,long,1,shade(sole,.7))}
+   if(shoes>=6){
+    const t=u+toe,pale=trimColor(sole)
+    box(t,v-2,long,2,sole)
+    switch(shoes){
+     case 6:box(u,v-4,3,2,sole);box(u+1,v-4,1,3,pale);break
+     case 7:box(u-1,v-4,5,4,sole);box(u-1,v-4,5,1,cream);break
+     case 8:box(u,v-2,3,1,flesh);box(u+1,v-2,1,1,wood);break
+     case 9:box(u-1,v-3,2,1,pale);box(u+2,v-3,2,1,pale);break
+     case 10:box(t-2,v-1,long+4,1,sole);box(t-1,v-2,long+2,1,dark);break
+     case 11:box(t-1,v-1,long+2,1,wood);box(u+1,v-2,1,1,cream);break
+     case 12:box(t,v-1,long,1,ink);box(u,v-1,1,1,cream);box(u+2,v-1,1,1,cream);break
+     case 13:box(u,v-4,3,2,sole);box(u,v-3,3,1,'#df9d56');box(t,v-1,long,1,ink);break
+     case 14:oval(u+1,v-2,2,1,cream);box(u+1,v-2,1,1,sole);break
+     case 15:box(t-1,v-1,long+2,1,'#b6e3f5');box(t-1,v-2,1,1,cream);break
+    }
+   }else if(shoes===1){box(u,v-3,3,2,sole);box(u+toe,v-1,long,1,shade(sole,.7))}
    else if(shoes===2){box(u+toe,v-1,long,1,'#d8b060');box(u+1,v-2,1,1,sole)}
    else if(shoes===3){box(u+toe,v-2,long,1,'#c98a55');box(u,v-1,1,1,ink);box(u+2,v-1,1,1,ink);box(u+1,v-3,1,1,sole)}
    else if(shoes===4){box(u+toe,v-2,long,1,sole);box(u+toe,v-1,long,1,'#fffaf0')}
@@ -5132,6 +5309,17 @@ const Wardrobe=(()=>{
    if(top===2){box(x-5,y-11,11,3,trim);for(const k of [-3,3])box(x+k,y-11,1,4,cloth);if(!away)box(x-1,y-7,3,2,dark)}
    if(top===4){box(x-5,y-11,11,1,trim);for(const j of [-8,-6])for(let k=-4;k<6;k+=3)box(x+k,y+j,1,1,trim);box(x-5,y-4,11,1,dark)}
   }
+  if(legs>=6&&!now?.sit&&top!==3){
+   const fabric=dyes[legDye],thread=trimColor(fabric)
+   if(legs<11){
+    for(let j=0;j<5;j++)box(x-6-(j>>1),y-4+j,13+2*(j>>1),1,fabric)
+    for(const k of [-6,-4,4,6])box(x+k,y-3,1,4,shade(fabric,.72))
+   }else{
+    for(const k of [-6,1])box(x+k,y-5,6,6,fabric)
+   }
+   stitch(x+(legs<11?0:-3),y-2,(legs-6)%5,thread)
+  }
+  if(top>=8)textile(x,y,top-8,cloth,trim,dark)
   // One swinging hand on each side.
   if(!now?.arms){
    if(side){const a=x-1-step*(run?5:3)*f;line(x-1,y-9,a,y-5-(run?2:0),ink,4);line(x,y-9,a+1,y-5-(run?2:0),dark,2);box(a+1,y-4-(run?2:0),2,2,skin)}
@@ -5153,7 +5341,8 @@ const Wardrobe=(()=>{
    if(now?.eyes==='happy')box(x+(side?dx*4:dx)-1,y-11,3,1,'#a8433a')
   }
   // Hair on top of the head.
-  if(cut===5){
+  if(cut>=6)styleHair(styles[cut-6],x,y,hair,shine,trim,away,dx,step)
+  else if(cut===5){
    for(const [a,b,r] of [[-6,-18,3],[-3,-21,3],[1,-22,3],[5,-20,3],[7,-16,2],[-7,-14,2]])oval(x+a,y+b,r,r,hair)
    box(x-2,y-23,2,1,shine)
   }else{
@@ -5171,10 +5360,24 @@ const Wardrobe=(()=>{
   if(extra===4){const a=x+(dx<0?-10:8);box(a,y-8,2,6,'#3f8a5c');for(const [u,v,k] of [[-2,-11,0],[2,-11,1],[0,-14,2]]){oval(a+u,y+v,2,2,[gear,cream,shade(gear,1.25)][k]);box(a+u,y+v,1,1,'#ffd15a')}}
   if(extra===5){const a=x+(dx<0?-10:9),s=Math.round(sin(time*3));oval(a+s,y-2,8,8,'#ffd98a22');box(a,y-9,1,4,ink);box(a-2+s,y-6,5,7,ink);box(a-1+s,y-5,3,5,gear);box(a+s,y-4,1,3,'#fff3b8')}
   if(extra===6){const a=x+(dx>0?-8:8),j=Math.round(sin(time*5)>.8);oval(a,y-15-j,4,3,ink);oval(a,y-15-j,3,2,'#ffffff');box(a-2,y-15-j,4,1,gear);box(a+(dx<0?-4:3),y-17-j,2,1,'#f2a13b');box(a+(dx<0?-2:1),y-18-j,1,1,ink)}
+  if(extra>=8)accessory(x,y,extra-8,gear,time,dx)
   if(!away)swings()
   if(now?.sleep){const k=(time*.7)%1;c.globalAlpha=1-k;Motion.bubble(x+10,y-20-k*4,'zzz');c.globalAlpha=1}
  }
  function headwear(x,y,hat,cap,dark,trim,dx,away){
+  if(hat>=10){
+   const id=hat-10,shape=Math.floor(id/6)
+   if(shape===0){box(x-6,y-28,13,9,cap);box(x-10,y-20,21,2,dark)}
+   if(shape===1){oval(x+1,y-23,9,4,cap);box(x-7,y-21,15,2,dark)}
+   if(shape===2){box(x-7,y-26,15,6,cap);oval(x,y-20,11,2,dark)}
+   if(shape===3){
+    box(x-7,y-24,15,5,cap)
+    for(const k of [-6,0,6]){box(x+k-1,y-27,3,4,cap);box(x+k,y-28,1,1,cream)}
+   }
+   if(shape===4){box(x-8,y-24,17,5,cap);box(x+6,y-21,3,8,dark);box(x+9,y-20,2,5,cap)}
+   stitch(x,y-22,id%6,cap===trim?trimColor(cap):trim)
+   return
+  }
   if(hat===0||hat===6){
    if(hat===0){box(x-10,y-19,21,3,ink);box(x-9,y-19,19,2,cap);box(x-6,y-24,13,5,cap);box(x-4,y-25,9,1,trim);box(x-6,y-21,13,2,dark)}
    else{box(x-8,y-25,17,5,ink);box(x-7,y-25,15,4,'#fbf6e6');box(x-6,y-21,13,3,cap);if(!away){box(x-6,y-18,13,1,ink);box(x-1,y-23,3,3,'#f0bd4a')}}
@@ -5186,6 +5389,43 @@ const Wardrobe=(()=>{
   if(hat===7)for(const k of [-1,1]){for(let j=0;j<5;j++)box(x+k*5-(4-j)/2,y-27+j,Math.max(1,j+1),1,j?cap:ink);if(!away)box(x+k*5-1,y-24,2,2,'#f7a7a9')}
   if(hat===8){box(x-8,y-22,3,13,ink);box(x+6,y-22,3,13,ink);box(x-7,y-24,15,5,ink);box(x-6,y-24,13,4,cap);box(x-7,y-21,2,12,cap);box(x+6,y-21,2,12,cap);if(away)box(x-6,y-21,13,12,cap);box(x-6,y-24,13,1,trim)}
   if(hat===9){const a=x+(dx<0?-4:4);box(a-4,y-25,9,8,ink);box(a-3,y-24,7,6,'#fffaf0');box(a-3,y-26,2,2,cap);box(a+2,y-26,2,2,cap);box(a-2,y-22,2,1,ink);box(a+1,y-22,2,1,ink);box(a,y-20,1,1,ink);box(a-3,y-20,1,1,cap);box(a+3,y-20,1,1,cap)}
+ }
+ function styleHair([,bangs,length,kind],x,y,hair,shine,trim,away,dx,step){
+  const shadow=shade(hair,.68)
+  box(x-6,y-20,13,4,hair);box(x-5,y-22,11,2,hair);box(x-3,y-23,7,1,hair)
+  box(x-3,y-22,4,1,shine)
+  for(let i=0;i<7;i++)box(x-6+i*2,y-17,i===6?1:2,Number(bangs[i]),hair)
+  if(away&&!['tails','braid','left','right'].includes(kind))box(x-5,y-17,11,length,hair)
+  for(const sign of [-1,1]){
+   const u=x+sign*6
+   const plait=kind==='braid'||(kind==='left'&&sign<0)||(kind==='right'&&sign>0)
+   const drop=plait||['left','right','tails'].includes(kind)?4:length
+   box(u-1,y-18,3,drop+1,hair);box(u+sign,y-17,1,drop,shadow)
+   box(u,y-18,1,Math.min(drop,3),shine)
+   if(kind==='wave')for(let j=0;j<length;j+=3){
+    const a=u+sign*(j%2+1)
+    oval(a,y-17+j,2,2,hair);box(a,y-18+j,1,1,shine)
+   }
+   if(kind==='buns'||kind==='bun'&&sign===1){
+    const a=kind==='bun'?x:u
+    oval(a,y-23,4,4,shadow);oval(a,y-24,3,3,hair);box(a-1,y-26,2,1,shine);box(a-2,y-21,5,1,trim)
+   }
+   if(kind==='ears')for(let j=0;j<5;j++)box(u-sign*2-Math.floor(j/2),y-26+j,j+1,1,j===3?trim:hair)
+   if(plait||kind==='tails'){
+    const tail=kind==='tails',v=y-(tail?19:14)
+    for(let j=0;j<length;j+=2){
+     const a=u+sign*(tail?3:1+j%4/2)+Math.round(step*j/length)-dx
+     if(tail){box(a-1,v+j,3,2,hair);box(a+sign*2,v+j,1,1,shadow)}
+     else oval(a,v+j,1,1,hair)
+     box(a,v+j,1,1,shine)
+     if(j+2>=length)box(a-1,v+j,3,1,trim)
+    }
+    box(u+(sign<0?-3:0),v-1,4,2,trim)
+   }
+   if(kind==='stars')for(const j of [0,6]){
+    box(u-1,y-15+j,3,1,trim);box(u,y-16+j,1,3,cream)
+   }
+  }
  }
  // Borrow the shared brush for one small picture.
  function portrait(canvas,wear,{x,y,step=0,time=0,dx=0,dy=1,scene=false}){
@@ -5204,7 +5444,7 @@ const Wardrobe=(()=>{
   oval(w/2,h-8,19,5,'#b4472d');oval(w/2,h-8,16,4,'#d9764f')
  }
 
- const tabs=[['套裝'],['帽子',0,1,hats],['上衣',2,3,tops],['下身',11,12,legwear],['鞋子',13,14,footwear],['髮型',5,6,cuts],['配件',8,9,extras],['膚色',7,null,skinNames],['滾邊與郵袋']]
+ const tabs=[['套裝'],['帽子',0,1,hats],['上衣',2,3,tops],['下身',11,12,legwear],['鞋子',13,14,footwear],['髮型',5,6,cuts],['配件',8,9,extras],['膚色',7,null,skinNames],['滾邊與郵袋'],['穿搭碼']]
  let tab=0
  function commit(op,n){
   const old=arch.wardrobe,next=apply(old,op,n)
@@ -5223,7 +5463,7 @@ const Wardrobe=(()=>{
   const big=dlg.querySelector('canvas'),note=dlg.querySelector('output'),goods=dlg.querySelector('.goods'),bar=dlg.querySelector('.tabs')
   const say=t=>note.textContent=t
   const worn=()=>String(draft)===String(current())
-  const summary=()=>say(hats[draft[0]]+' · '+tops[draft[2]]+' · '+legwear[draft[11]]+' · '+footwear[draft[13]]+(draft[8]?' · '+extras[draft[8]]:'')+(worn()?'':'　尚未穿上'))
+  const summary=()=>say(cuts[draft[5]]+' · '+hats[draft[0]]+' · '+tops[draft[2]]+' · '+legwear[draft[11]]+' · '+footwear[draft[13]]+(draft[8]?' · '+extras[draft[8]]:'')+(worn()?'':'　尚未穿上'))
   tabs.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{tab=i;fill()};bar.append(b)})
   function choose(i,n){draft[i]=n;fill(true);summary()}
   function tile(label,wear,on,fn){
@@ -5234,12 +5474,19 @@ const Wardrobe=(()=>{
   }
   function swatches(label,i,colors,labels){
    const box=document.createElement('div'),title=document.createElement('p'),line=document.createElement('div')
-   title.textContent=label+'　'+labels[draft[i]];line.className='dyes'
+   title.textContent=label+'　'+(labels[draft[i]]??draft[i]);line.className='dyes'
    colors.forEach((col,n)=>{
     const b=document.createElement('button')
     b.style.setProperty('--dye',col);b.setAttribute('aria-label',label+' '+labels[n]);b.setAttribute('aria-pressed',draft[i]===n)
     b.onclick=()=>choose(i,n);line.append(b)
    })
+   if(i===6){
+    const pick=document.createElement('input')
+    pick.type='color';pick.value=locks[draft[i]]??draft[i]
+    pick.setAttribute('aria-label','自選髮色')
+    pick.onchange=()=>choose(i,pick.value)
+    line.append(pick)
+   }
    box.append(title,line);return box
   }
   // Rebuilding keeps the scroll position and the focused choice.
@@ -5260,15 +5507,37 @@ const Wardrobe=(()=>{
       if(drop.dataset.sure){if(commit('drop',i)){fill(true);say('已刪除「'+name+'」。')}else say('無法儲存，套裝沒有變更。');return}
       drop.dataset.sure='1';drop.textContent='確定刪除'
      }
-     cell.append(tile(name,wear,String(wear)===String(draft),()=>{draft=wear.slice();fill(true);summary()}),drop);mine.append(cell)
+     const full=expand(wear)
+     cell.append(tile(name,full,String(full)===String(draft),()=>{draft=full;fill(true);summary()}),drop);mine.append(cell)
     })
     if(!arch.wardrobe.sets.length)mine.textContent='搭配好之後按「存成套裝」，之後一鍵就能換上。'
     if(!arch.wardrobe.sets.length)mine.className=''
     goods.append(title,mine)
-   }else if(tab===tabs.length-1)goods.append(swatches('滾邊',4,dyes,dyeNames),swatches('郵袋',10,dyes,dyeNames))
+   }else if(tab===tabs.length-1){
+    const text=document.createElement('p'),code=document.createElement('input')
+    const load=document.createElement('button'),select=document.createElement('button')
+    text.textContent='複製這串穿搭碼分享目前的造型，或貼上朋友的代碼試穿。包含膚色與髮型，按「穿上」才會變更。'
+    code.value=encode(draft);code.style.width='100%';code.spellcheck=false
+    code.setAttribute('aria-label','穿搭代碼')
+    select.textContent='選取我的穿搭碼'
+    select.onclick=()=>{code.value=encode(draft);code.focus();code.select()}
+    load.textContent='試穿代碼'
+    load.onclick=()=>{
+     const next=decode(code.value.trim())
+     if(!next)return say('穿搭碼無效，請貼上完整的 EV1 或 EV2 代碼。')
+     draft=next;summary()
+    }
+    goods.append(text,code,select,load)
+   }else if(tab===tabs.length-2)goods.append(swatches('滾邊',4,dyes,dyeNames),swatches('郵袋',10,dyes,dyeNames))
    else{
     const [,part,dye,names]=tabs[tab]
-    names.forEach((name,n)=>{const wear=draft.slice();wear[part]=n;grid.append(tile(name,wear,draft[part]===n,()=>choose(part,n)))})
+    names.forEach((name,n)=>{
+     const wear=draft.slice()
+     wear[part]=n
+     // Thumbnails show the cut without headgear. The mirror keeps the complete outfit.
+     if(part===5){wear[0]=1;wear[8]=0}
+     grid.append(tile(name,wear,draft[part]===n,()=>choose(part,n)))
+    })
     if(dye!==null)goods.append(swatches('染色',dye,part===5?locks:dyes,part===5?lockNames:dyeNames))
     goods.append(grid)
    }
@@ -5310,7 +5579,7 @@ const Wardrobe=(()=>{
   }
   document.body.append(dlg);dlg.showModal();fill();summary();raf=requestAnimationFrame(paint)
  }
- return {start,valid,apply,current,tint,figure,portrait,open,legwear,footwear,looks,limits,slots,hats,tops,cuts,extras,dyes}
+ return {fits,legacy,encode,decode,start,valid,apply,current,tint,figure,portrait,open,legwear,footwear,looks,limits,slots,hats,tops,cuts,extras,dyes}
 })()
 if(typeof module!=='undefined')module.exports=Wardrobe
 
@@ -6313,10 +6582,34 @@ const Townsfolk=(()=>{
  const start=()=>({heart:Array(count).fill(0),done:Array(count).fill(0),seen:Array(count).fill(0),gift:Array(count).fill(0),ties:Array(count).fill(0),mend:0,trade:[0,0,0,0,0],shops:shops.map(()=>[0,0,0,0])})
  const keys=Object.keys(start())
  const arr=(v,n,fn)=>Array.isArray(v)&&v.length===n&&Array.from(v).every(fn)
+ // Optional in older saves. Each resident retains their first conversation,
+ // most recent gift and the previous favourite gift day. Never store free text.
+ const favourite=i=>hash(i,3)%4
+ const blankBook=()=>Array.from({length:count},()=>[0,0,0,0])
+ function memoryValid(d,day){
+  if(!Object.hasOwn(d,'memories'))return true
+  return arr(d.memories,count,(r,i)=>arr(r,4,x=>num(x,day+4))&&
+   r[0]<=d.seen[i]&&r[1]<=d.gift[i]&&(!r[1]?!r[2]:r[2]>=1&&r[2]<=4)&&(!r[3]||r[3]<r[1]))
+ }
+ function rumour(d,i,day){
+  const from=prev(i),row=d.memories?.[from]
+  if(!row||day<=1||d.seen[i]===day)return null
+  if(row[3]!==day-1&&(row[1]!==day-1||row[2]!==favourite(from)+1))return null
+  return {from,text:people[from].name+' 昨天收到你送的'+likes[favourite(from)]+'，見人就說你記得那是最愛。'}
+ }
+ function recall(d,i,day){
+  const row=d.memories?.[i]
+  if(!row)return ''
+  const out=[]
+  if(row[0])out.push('第 '+row[0]+' 天第一次聊天')
+  if(row[1])out.push('第 '+row[1]+' 天收到'+likes[row[2]-1]+(row[2]-1===favourite(i)?' ♥':''))
+  if(d.done[i])out.push('一起完成 '+d.done[i]+' 件委託')
+  return out.join('　')
+ }
  function valid(d,day=1e9){
-  return !!d&&Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k))&&arr(d.heart,count,x=>num(x,full))&&arr(d.done,count,x=>num(x,3))
+  return !!d&&Object.keys(d).length===keys.length+Number(Object.hasOwn(d,'memories'))&&keys.every(k=>Object.hasOwn(d,k))&&arr(d.heart,count,x=>num(x,full))&&arr(d.done,count,x=>num(x,3))
    &&arr(d.seen,count,x=>num(x,day))&&arr(d.gift,count,x=>num(x,day))&&arr(d.ties,count,x=>num(x,4))&&num(d.mend,day)
-   &&arr(d.trade,5,x=>num(x,1e6))&&d.trade[0]<=day&&arr(d.shops,shops.length,r=>arr(r,4,x=>num(x,1e6))&&r[1]<=day&&r[2]<=3&&r[3]<=r[0])
+   &&memoryValid(d,day)&&arr(d.trade,5,x=>num(x,1e6))&&d.trade[0]<=day&&arr(d.shops,shops.length,r=>arr(r,4,x=>num(x,1e6))&&r[1]<=day&&r[2]<=3&&r[3]<=r[0])
  }
 
  // Every neighbour is tied to the next one in the same district.
@@ -6392,8 +6685,23 @@ const Townsfolk=(()=>{
   const warm=(k,n)=>{d.heart[k]=Math.min(full,d.heart[k]+n)}
   const store=k=>spare[k]??=structuredClone(a[k])
   switch(op){
-   case 'talk':if(!num(i,count-1)||d.seen[i]===day)return false;d.seen[i]=day;warm(i,1+job(a,14,1)+Number(annals().blessed(a,day,3))+root('Heir').count(a,2));break
-   case 'gift':if(!num(i,count-1)||!num(j,3)||d.gift[i]===day)return false;d.gift[i]=day;warm(i,(hash(i,3)%4===j?3:1)+job(a,8,1));if(j<3)bag[j]--;else bread--;break
+   case 'talk':{
+    if(!num(i,count-1)||d.seen[i]===day)return false
+    const news=rumour(d,i,day)
+    d.memories??=blankBook()
+    if(!d.seen[i])d.memories[i][0]=day
+    d.seen[i]=day
+    warm(i,1+Number(!!news)+job(a,14,1)+Number(annals().blessed(a,day,3))+root('Heir').count(a,2));break
+   }
+   case 'gift':{
+    if(!num(i,count-1)||!num(j,3)||d.gift[i]===day)return false
+    d.gift[i]=day
+    d.memories??=blankBook()
+    const record=d.memories[i]
+    if(record[2]===favourite(i)+1)record[3]=record[1]
+    record[1]=day;record[2]=j+1
+    warm(i,(favourite(i)===j?3:1)+job(a,8,1));if(j<3)bag[j]--;else bread--;break
+   }
    case 'mend':if(!num(i,count-1)||d.mend===day||bond(d,i,day)>3||d.ties[i]>3)return false;d.mend=day;d.ties[i]++;warm(i,2);warm(next(i),2);break
    case 'favour':{
     if(!num(i,count-1)||!ready(a,s,i))return false
@@ -6616,9 +6924,12 @@ const Townsfolk=(()=>{
    paintView();sh.every(110,paintView)
    sh.el(sh.body,'p','「'+(sh.state.say??(first?p.hello:words2(i,line)))+'」','say')
    sh.el(sh.body,'p',hearts(d.heart[i])+'　住在'+districts[p.home]+'　喜歡'+likes[hash(i,3)%4])
+   const memory=recall(d,i,s.day),news=rumour(d,i,s.day)
+   if(memory)sh.el(sh.body,'p',memory,'memories')
+   if(news)sh.el(sh.body,'p',news.text+'　今天聊天額外增加 1 點好感。','rumour')
    const row=sh.row()
-   sh.button(row,first?'聊聊 ♥':'再聊一句',()=>{line++;const text=words2(i,line);sh.state.say=text;if(first)go(sh,'今天聊過了，感情好了一點。','talk',i);else sh.draw()},{cls:'main'})
-   likes.forEach((n,j)=>sh.button(row,'送'+n,()=>{sh.state.say=j===hash(i,3)%4?'是'+n+'！你怎麼知道我喜歡？':'謝謝你，我會好好用。';go(sh,'收下了禮物。','gift',i,j)},{off:d.gift[i]===s.day||(j<3?s.bag[j]:s.bread)<1}))
+   sh.button(row,first?'聊聊 ♥':'再聊一句',()=>{line++;const text=news?.text??words2(i,line);sh.state.say=text;if(first)go(sh,'今天聊過了，感情好了一點。','talk',i);else sh.draw()},{cls:'main'})
+   likes.forEach((n,j)=>sh.button(row,'送'+n,()=>{sh.state.say=j===favourite(i)?'是'+n+'！我一定要告訴'+people[next(i)].name+'。':'謝謝你，我會好好用。';go(sh,'收下了禮物。','gift',i,j)},{off:d.gift[i]===s.day||(j<3?s.bag[j]:s.bread)<1}))
    sh.el(sh.body,'h3','委託 '+d.done[i]+' / 3')
    const t=task(d,i)
    if(!t)sh.el(sh.body,'p','三件事都辦好了。「'+p.tasks[2].thanks+'」')
@@ -6707,7 +7018,7 @@ const Townsfolk=(()=>{
    train(row);sh.el(row,'span','今天還有 '+now.left+' 位客人　評價 '+'★'.repeat(rank(d.shops[k]))+'☆'.repeat(5-rank(d.shops[k])))
   }})
  }
- return {sky,busy,chore,people,districts,shops,goods,start,valid,act,open,visit,shop,crowd,wander,mood,draw,stall,board,product,customer,demand,rate,sold,have,ready,known,task,partner,bond,next,tie,centres,look,hearts,reward,pool}
+ return {favourite,rumour,recall,sky,busy,chore,people,districts,shops,goods,start,valid,act,open,visit,shop,crowd,wander,mood,draw,stall,board,product,customer,demand,rate,sold,have,ready,known,task,partner,bond,next,tie,centres,look,hearts,reward,pool}
 })()
 if(typeof module!=='undefined')module.exports=Townsfolk
 
@@ -9740,7 +10051,8 @@ const Heir=(()=>{
  // head is the name of whoever runs the house now, and -1 for the traveller who arrived with the first boat.
  const start=()=>({kid:null,line:[],head:-1,since:1,gift:0})
  const limits=[10,16,8,16,16,6,10,6,8,16,16,6,16,6,16]
- const looks=v=>Array.isArray(v)&&v.length===15&&v.every((n,i)=>num(n,limits[i]-1))
+ // Keep the original child seed ranges so existing children retain their faces.
+ const looks=v=>v?.length===15&&(typeof module==='undefined'?Wardrobe:require('./wardrobe.js')).fits(v)
  const row=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(x=>num(x,1e9))
  const valid=(d,day=1e9)=>!!d&&typeof d==='object'&&Object.keys(d).length===5&&(d.kid===null||row(d.kid,6)&&d.kid[0]>0&&d.kid[0]<=day&&d.kid[1]<names.length&&d.kid[5]<=day&&d.kid[2]+d.kid[3]+d.kid[4]<=day)
   &&Array.isArray(d.line)&&d.line.length<=20&&d.line.every((r,i)=>Array.isArray(r)&&r.length===6&&num(r[0]+1,names.length)&&looks(r[1])&&num(r[2],2)&&num(r[3],day)&&num(r[4]+1,24)&&num(r[5],day)&&(!i||r[5]>=d.line[i-1][5]))
@@ -9922,10 +10234,27 @@ const Diary=(()=>{
  const brief=()=>{if(guiding(arch,s)){const r=lessons[arch.diary.page];return ready(arch,s)?r[0]+'有話跟你說':learned(arch,s,arch.diary.page)?'明天再找'+r[0]:r[0]+'教你'+r[2]}const n=total();return n?n+' 件事可以做':'今天的事都做完了'}
 
  function face(row,x,y,t=0){const [kind,i]=row[1];kind==='folk'?Townsfolk.draw(i,x,y,0,t):person(x,y,kind==='kin'?4+i:i,0,t)}
+ function bulletin(a,day){
+  if(!num(day,1e9)||!day)return null
+  const events=typeof module==='undefined'?Happenings:require('./happenings.js')
+  const town=typeof module==='undefined'?Townsfolk:require('./townsfolk.js')
+  const id=events.open(a.happenings,day)
+  const headline=id>=0?events.list[id][0]:day===1?'回聲港迎來新住戶':'今日的求助已解決'
+  const report=id>=0?events.list[id][2]:day===1?'到廣場認識鄰居，明天起留意港口消息。':'謝謝你伸出援手，明天再來看看吧。'
+  const market=['作物','花果','動物產品'].map((name,k)=>({name,percent:Math.round(town.rate(a,day,k)*100)}))
+  return {headline,report,market,sky:town.sky(day),tomorrow:town.sky(day+1)}
+ }
  function dayPage(sh){
   const list=today(),n=list.flat().length
   if(guiding(arch,s))guideCard(sh,arch.diary.page,true)
   sh.el(sh.body,'p',n?'點一項就帶你過去。全部不做也沒關係，明天都還在，除了標「只有今天」的。':'今天沒有什麼非做不可的事。去散散步，或早點睡。')
+  const paper=bulletin(arch,s.day)
+  const details=sh.el(sh.body,'details','','gazette')
+  sh.el(details,'summary','回聲港早報 · '+paper.headline)
+  sh.el(details,'p',paper.report)
+  sh.el(details,'p','今日'+paper.sky+'，明日'+paper.tomorrow+'。')
+  sh.el(details,'p','今日售價相對基準　'+paper.market.map(m=>m.name+' '+m.percent+'%').join('　'))
+  sh.button(details,'看市場行情',()=>{sh.close();Townsfolk.open(2)})
   list.forEach((l,k)=>{
    if(!l.length)return
    sh.el(sh.body,'h3',heads[k]+'　'+l.length);const grid=sh.row('tasks')
@@ -9958,7 +10287,7 @@ const Diary=(()=>{
   }
  }
  const open=(tab=0)=>s.end!==-1?panel('燈火仍明','看完祭典後再翻開手帳吧。'):Sheet.open({id:'diary',title:'今日手帳',tabs:['今天','十天引導 '+arch.diary.page+'/10','這一週'],tab,paint:sh=>[dayPage,guidePage,weekPage][sh.tab](sh)})
- return {lessons,prize,start,valid,act,ready,guiding,learned,today,total,brief,open}
+ return {bulletin,lessons,prize,start,valid,act,ready,guiding,learned,today,total,brief,open}
 })()
 if(typeof module!=='undefined')module.exports=Diary
 
@@ -9983,8 +10312,13 @@ const Menu=(()=>{
    for(const [id,name,fn] of rows){const b=make('button','tile'),pic=make('canvas');pic.width=96;pic.height=44;pic.setAttribute('aria-hidden','true');News.picture(id,pic);b.append(pic,make('span','',name));if(waiting(id)){b.classList.add('due');b.title='有事情在等你'}press(b,fn);grid.append(b)}
    hub.append(part)
   }
+  const destinations=make('div','destinations')
+  for(const [name,fn] of [['港區地圖',()=>Harbor.atlas()],['港口商會',()=>Enterprise.open()],['海風庭院',()=>Sanctuary.open()],['遠洋探險',()=>Expedition.open()],['回聲港年誌',()=>Chronicle.open()]]){
+   const b=make('button','',name);press(b,fn);destinations.append(b)
+  }
+  box2.insertBefore(destinations,last)
   const chips=make('div','chips')
-  for(const [name,fn] of [['群島來信',Letters.hub],['成就與年報',()=>Album.open()],['相簿',()=>Annals.open(4)],['拍照模式',()=>{Harbor.open();Harbor.photo()}],['這次更新',News.open],['聲音',()=>Sound.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],...webLinks,['重新遊玩',restart]]){const b=make('button','',name);press(b,fn);chips.append(b)}
+  for(const [name,fn] of [['群島來信',Letters.hub],['成就與年報',()=>Album.open()],['相簿',()=>Annals.open(4)],['旅人名片與動作',()=>Harbor.profile()],['拍照模式',()=>{Harbor.open();Harbor.photo()}],['這次更新',News.open],['聲音',()=>Sound.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],...webLinks,['重新遊玩',restart]]){const b=make('button','',name);press(b,fn);chips.append(b)}
   box2.insertBefore(hub,last);box2.insertBefore(chips,last)
   hub.querySelector('button').focus({preventScroll:true})
  }
@@ -10710,9 +11044,30 @@ const Reserve=(()=>{
   }
   return used(rows)<=capacity
  }
+ const bins=()=>({names:['隨身材料','農園','果園','牧場'],tags:[]})
+ const title=v=>typeof v==='string'&&/^[\p{L}\p{N}·]{1,8}$/u.test(v)
+ function validBins(b,stock){
+  return b&&Object.keys(b).length===2&&Array.isArray(b.names)&&b.names.length===4&&
+   new Set(b.names).size===4&&Array.from(b.names).every(title)&&Array.isArray(b.tags)&&b.tags.length<=stock.size&&
+   Array.from(b.tags).every(t=>Array.isArray(t)&&t.length===2&&stock.has(t[0])&&[0,1,2,3].includes(t[1]))&&
+   new Set(b.tags.map(t=>t[0])).size===b.tags.length
+ }
+ function rename(a,i,name){
+  if(!Number.isInteger(i)||i<0||i>3||!title(name))return false
+  const b=structuredClone(a.bins??bins())
+  if(b.names.includes(name))return false
+  b.names[i]=name;a.bins=b;return true
+ }
+ const bin=(a,id)=>a.bins?.tags.find(t=>t[0]===id)?.[1]??'bfoh'.indexOf(id[0])
+ function sort(a,id,i){
+  if(![0,1,2,3].includes(i)||!a.chest.some(t=>t[0]===id)||bin(a,id)===i)return false
+  const b=a.bins??bins()
+  a.bins={...b,tags:[...b.tags.filter(t=>t[0]!==id),[id,i]]}
+  return true
+ }
  function valid(a,s,orchard){
   const stock=inventory(a,s)
-  if(!check(a.chest,stock)||!validStudy(a.study,s.day))return false
+  if(!check(a.chest,stock)||Object.hasOwn(a,'bins')&&!validBins(a.bins,new Map(a.chest))||!validStudy(a.study,s.day))return false
   // Keep locked hybrids and animal products subject to the same provenance checks in storage.
   for(const [id,n] of a.chest)if(id[0]==='o'){
    const i=Number(id.slice(1))
@@ -10735,21 +11090,1546 @@ const Reserve=(()=>{
   }
   if(used([...box])>capacity)return false
   a.chest=[...box]
+  if(a.bins)a.bins={...a.bins,tags:a.bins.tags.filter(t=>box.has(t[0]))}
   s.bag=stock.b.slice(0,3);s.bread=stock.b[3]
   a.fields={...a.fields,stock:stock.f}
   a.orchard={...a.orchard,stock:stock.o}
   a.homestead={...a.homestead,store:stock.h}
   return true
  }
- return {capacity,used,study,valid,move}
+ return {bins,bin,sort,rename,capacity,used,study,valid,move}
 })()
 if(typeof module!=='undefined')module.exports=Reserve
 
 </script><script>
 'use strict'
+// 船位、潛點與礦洞都可中途離開。海圖上的像素座標也是存檔座標。
+const Expedition=(()=>{
+ const regions=[
+  ['霜月群島',[48,37],'#b4edff','冰層吸光，潛水每步耗氧兩格。','雪羽魟','長角冰鯨','霜鈴','白鹿','不融雪晶'],
+  ['翡翠雨林',[157,28],'#57d891','藤根包著雙倍晶礦。','苔葉龍','綠背巨龜','青苔','樹蛙','雨滴琥珀'],
+  ['星砂沙洲',[266,43],'#ffdc80','星砂映出沉船，無需救援圖。','金砂蝶','星河鯨鯊','流沙','寄居蟹','星軌盤'],
+  ['赤焰火山',[268,125],'#ff785a','火口的守護者多兩點生命。','熔岩蝦','紅帆巨魷','炭火','火蜥','熔金面具'],
+  ['雲海浮島',[156,135],'#eee2ff','上升氣流讓航速加快。','羽鰭魚','雲紋飛鯨','捲雲','風隼','天空之羽'],
+  ['月影深淵',[46,120],'#b69cfa','暗洞中只看得清身邊的路，礦燈能照亮全圖。','月盞水母','深淵巨鰻','微光','月兔','潮汐之眼']
+ ].map(([name,pos,color,rule,small,large,spirit,boss,relic])=>({name,pos,color,rule,small,large,spirit,boss,relic}))
+ const upgrades=['引擎・航速','船帆・借風','船艙・氧氣','礦燈・照明與採礦','護甲・生命','潮杖・攻擊']
+ const start=()=>({x:158,y:80,lands:0,rescues:0,wrecks:0,species:0,spirits:0,relics:0,ore:0,parts:[0,0,0,0,0,0],mode:0,level:1,seed:0,dive:null,mine:null})
+ const num=(v,max)=>Number.isSafeInteger(v)&&v>=0&&v<=max
+ const exact=(obj,keys)=>!!obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).length===keys.length&&keys.every(k=>Object.hasOwn(obj,k))
+ const bit=i=>1<<i
+ const near=d=>regions.findIndex(({pos:[x,y]})=>Math.hypot(d.x-x,d.y-y)<=21)
+ const air=d=>54+12*d.parts[2]+(d.spirits&1?12:0)
+ const chart=(d,i)=>i===2||!!(d.rescues&bit(i))
+ const active=d=>d.mine||d.dive
+ const keys=Object.keys(start())
+ function valid(d){
+  if(!exact(d,keys)||!num(d.x,312)||d.x<8||!num(d.y,152)||d.y<10||!num(d.ore,99999)||!num(d.mode,1)||!num(d.level,2)||!num(d.seed,65535))return false
+  if(!Array.isArray(d.parts)||d.parts.length!==6||!Array.from(d.parts).every(v=>num(v,3)))return false
+  if(![d.lands,d.rescues,d.wrecks,d.spirits,d.relics].every(v=>num(v,63))||!num(d.species,262143))return false
+  if((d.rescues|d.wrecks|d.spirits)&~d.lands||d.relics&~d.spirits||d.wrecks&~(d.rescues|4))return false
+  if(regions.some((_,i)=>d.species&(3<<(2*i))&&!(d.lands&bit(i))))return false
+  if((d.species>>12)&~((d.rescues|4)&d.lands))return false
+  const i=near(d),m=d.mine,v=d.dive
+  if((m!==null||v!==null)&&(i<0||!(d.lands&bit(i))))return false
+  if(v!==null){
+   if(m!==null||!v||!num(v.x,12)||!num(v.y,6)||!num(v.air,air(d))||!v.air)return false
+   return exact(v,['x','y','air'])||(exact(v,['x','y','air','grotto'])&&v.grotto===true&&chart(d,i)&&tunnel(i).includes(v.y*13+v.x))
+  }
+  if(m===null)return true
+  if(!exact(m,['floor','p','lit','seed','region','notes'])||m.region!==i||m.seed!==d.seed||!num(m.floor,4)||!m.floor||!num(m.p,90)||!num(m.lit,3)||!num(m.notes,5))return false
+  if(m.floor>1&&!(d.spirits&bit(i)))return false
+  return m.floor===4?m.p===90&&m.lit===3&&m.notes<melody(d).length:m.notes===0&&cave(m).walk.includes(m.p)
+ }
+ const dirs=[[1,0],[0,1],[-1,0],[0,-1]]
+ const arrows='→↓←↑'
+ function sea(d,day){
+  return {wind:day%4,current:(day+1+Math.floor(d.x/80)+Math.floor(d.y/80))%4,wave:(day+Math.floor(d.x/40)+Math.floor(d.y/40))%4}
+ }
+ function sail(d,dx,dy,day,boat){
+  if(active(d)||!Math.hypot(dx,dy))return d
+  const {wind,current,wave}=sea(d,day),crew=k=>boat.crew.includes(k)
+  const speed=5+d.parts[0]+boat.hull*.4+crew(0)+(Math.abs(d.x-156)<33&&d.y>100?2:0)-Math.max(0,wave-boat.hull-Number(crew(3)))*.65
+  const move=(delta,axis,max,min)=>{
+   const windPush=dirs[wind][axis],flow=dirs[current][axis]
+   const push=(v,n)=>delta*v<0&&crew(4)?0:v*n
+   return Math.max(min,Math.min(max,Math.round(d[axis?'y':'x']+delta*speed/Math.hypot(dx,dy)+push(windPush,.7+(windPush*delta>0?d.parts[1]*.65:0))+push(flow,1))))
+  }
+  return {...d,x:move(dx,0,312,8),y:move(dy,1,152,10)}
+ }
+ // Seeded depth-first spanning tree on a 7 × 4 lattice. Intermediate cells form corridors.
+ function cave(m){
+  let state=m.seed*73+m.region*137+m.floor*733
+  const random=n=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return Math.floor(state/4294967296*n)}
+  const seen=new Set([0]),stack=[0]
+  while(stack.length){
+   const p=stack.at(-1),choices=dirs.map(([x,y])=>p+2*x+26*y).filter(q=>num(q,90)&&Math.abs(q%13-p%13)<=2&&!seen.has(q))
+   if(!choices.length){stack.pop();continue}
+   const q=choices[random(choices.length)]
+   seen.add((q+p)/2);seen.add(q);stack.push(q)
+  }
+  const cells=[...seen].filter(p=>p!==0&&p!==90&&!(p%2))
+  const order=Array.from({length:3},()=>cells.splice(random(cells.length),1)[0])
+  return {walk:[...seen],order}
+ }
+ const tunnel=i=>cave({region:i,seed:0,floor:1}).walk
+ const samples=['冰晶海綿','翡翠珊瑚','星砂貝','赤焰海星','浮雲海蛞蝓','月影海葵']
+ const melody=d=>Array.from({length:3+d.level},(_,k)=>(d.seed+d.mine.region+k*k+k*d.mine.region)%3)
+ const count=n=>n.toString(2).split('1').length-1
+ function fight(d){
+  const enemy=7+d.level*4+(near(d)===3?2:0)
+  return {seed:d.seed,region:near(d),level:d.level,hp:12+d.parts[4]*4+count(d.spirits),enemy,max:enemy,attack:1+d.parts[5],turn:0,skill:0,dodge:0,guard:0,rest:0,delay:18-d.level*4}
+ }
+ // One tick is 0.1 s. A visible countdown gives time to parry or dodge.
+ function tick(f,key){
+  if(!f.hp||!f.enemy)return
+  f.turn++
+  for(const k of ['rest','skill','dodge','guard'])if(f[k])f[k]--
+  if(!f.rest){
+   if(key==='attack'){f.enemy-=f.attack;f.rest=3}
+   if(key==='skill'&&!f.skill){f.enemy-=f.attack+3;f.skill=24;f.rest=4}
+   if(key==='guard'){f.guard=6;f.rest=5}
+   if(key==='dodge'){f.dodge=4;f.rest=8}
+  }
+  f.enemy=Math.max(0,f.enemy)
+  if(f.enemy&&f.turn%f.delay===0&&!f.dodge)f.hp=Math.max(0,f.hp-(f.guard?1:3+f.level))
+ }
+ const price=(d,k)=>3*(d.parts[k]+1)
+ function change(old,op,a=0,b=0,boat={crew:[]}){
+  const d=structuredClone(old),i=near(d),flag=bit(i),m=d.mine,v=d.dive
+  const gain=n=>{d.ore=Math.min(99999,d.ore+n)}
+  const finish=()=>{gain(6);d.relics|=flag;d.mine=null}
+  if(op==='mode'||op==='level'){
+   if(!num(a,op==='mode'?1:2))return null
+   d[op]=a
+   if(m)m.notes=0
+   return d
+  }
+  if(op==='step'){
+   if(!dirs.some(([x,y])=>x===a&&y===b))return null
+   if(v){
+    if(!num(v.x+a,12)||!num(v.y+b,6))return null
+    if(v.grotto&&!tunnel(i).includes((v.y+b)*13+v.x+a))return null
+    v.x+=a;v.y+=b;v.air-=i===0?2:1
+    if(v.air<=0)d.dive=null
+   }else if(m&&m.floor<4){
+    const q=m.p+a+b*13
+    if(!cave(m).walk.includes(q)||Math.abs(q%13-m.p%13)>1)return null
+    m.p=q
+   }else return null
+   return d
+  }
+  if(v){
+   if(op==='surface')d.dive=null
+   else if(v.grotto){
+    if(op!=='sample'||v.y*13+v.x!==tunnel(i)[8]||d.species&bit(12+i))return null
+    d.species|=bit(12+i);gain(4)
+   }else if(op==='grotto'&&v.x===6&&v.y===6&&chart(d,i))d.dive={x:0,y:0,air:v.air,grotto:true}
+   else if(op==='treasure'&&v.x===6&&v.y===6&&chart(d,i)&&!(d.wrecks&flag)){d.wrecks|=flag;gain(8)}
+   else if(op==='photo'){
+    const large=v.x===10&&v.y===5
+    if(!large&&!(v.x===3&&v.y===3))return null
+    const mask=bit(i*2+Number(large))
+    if(d.species&mask)return null
+    d.species|=mask;gain(2)
+   }else return null
+   return d
+  }
+  if(m){
+   if(op==='leave')d.mine=null
+   else if(op==='switch'&&m.floor<4&&m.lit<3&&cave(m).order[m.lit]===m.p)m.lit++
+   else if(op==='descend'&&m.floor<4&&m.lit===3&&m.p===90){
+    gain((2+d.parts[3])*(i===1?2:1));d.spirits|=flag
+    if(++m.floor<4){m.lit=0;m.p=0}
+   }else if(op==='song'&&m.floor===4&&!d.mode&&num(a,2)){
+    const notes=melody(d)
+    m.notes=a===notes[m.notes]?m.notes+1:0
+    if(m.notes===notes.length)finish()
+   }else if(op==='win'&&m.floor===4&&d.mode&&a?.hp>0&&a.enemy===0&&a.seed===m.seed&&a.region===i&&a.level===d.level)finish()
+   else return null
+   return d
+  }
+  if(op==='upgrade'){
+   if(!num(a,5)||d.parts[a]>=3||d.ore<price(d,a))return null
+   d.ore-=price(d,a);d.parts[a]++
+   return d
+  }
+  if(i<0)return null
+  if(op==='land'&&!(d.lands&flag))d.lands|=flag
+  else if(!(d.lands&flag))return null
+  else if(op==='rescue'&&!(d.rescues&flag)){d.rescues|=flag;gain(3+(boat.crew.includes(8)?2:0))}
+  else if(op==='dive')d.dive={x:6,y:0,air:air(d)}
+  else if(op==='shortcut'&&(d.wrecks&flag))[d.x,d.y]=regions[(i+3)%6].pos
+  else if(op==='mine'){
+   d.seed=(d.seed+1)%65536
+   d.mine={p:0,lit:0,floor:1,region:i,notes:0,seed:d.seed}
+  }else return null
+  return d
+ }
+ // All drawing stays at integer pixel coordinates inside Sheet.ink.
+ const ink='#172942',foam='#eaffef',sun='#ffd766'
+ function box(x,y,w,h,color){
+  c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)
+ }
+ function disc(x,y,rx,ry,color){
+  for(let h=-ry;h<=ry;h++){
+   const n=Math.floor(rx*Math.sqrt(1-(h/ry)**2))
+   box(x-n,y+h,n*2+1,1,color)
+  }
+ }
+ function label(x,y,t,color=foam){
+  c.textAlign='center';c.font='bold 10px sans-serif'
+  c.fillStyle=ink;c.fillText(t,x+1,y+1)
+  c.fillStyle=color;c.fillText(t,x,y)
+ }
+ function island(i,x,y,t){
+  const color=regions[i].color
+  disc(x,y+3,24,7,'#379da9');disc(x,y+2,21,6,'#9cdacf')
+  disc(x,y,18,6,ink);disc(x,y-1,17,5,i===3?'#814d4b':color)
+  if(i===0||i===3){
+   for(const [offset,size] of (i?[[0,19]]:[[-7,11],[4,17],[11,8]])){
+    for(let h=0;h<size;h++){
+     const w=1+Math.floor(h*.68)
+     box(x+offset-w,y-size+h,2*w+1,1,h<6?color:'#527494')
+     box(x+offset-w,y-size+h,w,1,h<6?(i?sun:foam):i?'#583941':'#779ccd')
+     if(i&&h%4!==3)box(x+(h%6)-2,y-size+h,3,1,color)
+    }
+   }
+   if(i)for(let n=0;n<6;n++)box(x+n*3-8,y-18-(t+n*7)%9,2,2,sun)
+  }else if(i===1||i===2){
+   for(const a of i===1?[-10,9,0]:[7]){
+    const h=a?12:18
+    box(x+a-1,y-h,3,h,'#884e38')
+    disc(x+a,y-h,8,i===1?8:3,'#1b6d57')
+    disc(x+a-2,y-h-2,6,i===1?6:2,'#7bd06e')
+    box(x+a-4,y-h-4,4,2,'#d9f78f')
+   }
+   if(i===2)for(let n=0;n<4;n++)box(x-12+n*4,y-5+(n%2)*4,2,2,foam)
+  }else if(i===4){
+   for(let h=0;h<11;h++)box(x-11+h,y+h,23-2*h,1,h<3?'#61b78a':'#836791')
+   for(let n=-1;n<=1;n++)disc(x+n*9,y-5+Math.round(Math.sin(t/5+n)),7,4,foam)
+   box(x-3,y-19,7,13,'#9774aa');box(x-5,y-20,11,4,sun);box(x-1,y-13,3,5,foam)
+  }else{
+   disc(x,y-1,14,4,'#4a3673');disc(x,y-1,10,3,ink)
+   disc(x,y-15,8,8,sun);disc(x+3,y-17,7,7,'#244d72')
+   for(const a of [-12,12]){box(x+a,y-9,2,9,'#503f78');box(x+a,y-10,2,3,foam)}
+  }
+ }
+ function ocean(d,t){
+  for(let y=0;y<8;y++)box(0,y*20,320,20,['#265477','#246486','#207397','#227f9c','#227793','#236587','#24567e','#244d72'][y])
+  for(let n=0;n<180;n++){
+   const x=(n*57+Math.floor(t/2))%320,y=(n*n*13+n*7)%157
+   box(x,y,5,1,n%4?'#4090aa':'#78c7cd');box(x+5,y-1,2,1,'#4090aa')
+  }
+  for(let i=0;i<6;i++){
+   const [x,y]=regions[i].pos
+   if(d.wrecks&bit(i)){
+    const [u,v]=regions[(i+3)%6].pos
+    for(let n=0;n<40;n++)box(x+(u-x)*n/40,y+(v-y)*n/40,2,1,sun)
+   }
+   island(i,x,y,t)
+   box(x-25,y+8,50,13,ink)
+   label(x,y+18,regions[i].name,d.lands&bit(i)?sun:foam)
+   if(!(d.rescues&bit(i)))label(x+22,y-6,'!',sun)
+  }
+  const {x,y}=d
+  disc(x,y+4,12,3,'#183e61');box(x-9,y,19,4,ink);box(x-7,y,15,3,'#d98a54')
+  box(x,y-14,1,14,ink);box(x,y-14,6,3,'#ff634c')
+  for(let k=0;k<9;k++)box(x-k-1,y-10+k,k+1,1,foam)
+  box(x-9,y+5,12,1,foam)
+ }
+ const point=p=>[16+p%13*24,12+Math.floor(p/13)*22]
+ function swimmer(x,y){
+  disc(x,y+5,6,3,ink);box(x-3,y-1,7,7,'#e56742');disc(x,y-4,6,5,ink)
+  box(x-4,y-6,9,5,sun);box(x-2,y-5,7,3,'#53bfc8');box(x+2,y-5,2,2,foam)
+  box(x-5,y+6,4,2,sun);box(x+2,y+6,4,2,sun)
+ }
+ function fish(x,y,color,size,t){
+  const s=size
+  for(let h=0;h<6*s;h++)box(x-12*s+h,y-6*s+h,1,12*s-2*h,color)
+  disc(x,y,9*s,5*s,ink);disc(x,y,8*s,4*s,color);box(x-4*s,y+2*s,10*s,s,foam)
+  box(x+3*s,y-2*s,2*s,2*s,ink);box(x+4*s,y-2*s,s,s,foam)
+  for(let a=0;a<3;a++)box(x-4*s+a*2*s,y-s+Math.round(Math.sin(t/4+a)),s,3*s,'#475781')
+ }
+ function underwater(d,t){
+  const i=near(d),v=d.dive,color=regions[i].color
+  if(v.grotto){
+   box(0,0,320,160,ink)
+   const walk=tunnel(i)
+   for(const p of walk){
+    const [x,y]=point(p)
+    box(x-12,y-11,24,22,'#225c7e');box(x-7,y+6,5,1,'#5195ad')
+    if(p===walk[8]&&!(d.species&bit(12+i))){
+     disc(x,y,8,7,color);label(x,y+4,'✦',sun)
+    }
+   }
+   swimmer(...point(v.y*13+v.x))
+   return
+  }
+  for(let y=0;y<8;y++)box(0,y*20,320,20,['#5bbdcc','#2994ac','#277f9e','#226b8a','#1b527a','#1a466e','#193961',ink][y])
+  for(let n=0;n<30;n++){
+   box(n*37%320,149-(n*47+t)%146,2,2,'#92e7dd')
+   disc(n*21%320,159,10,3+n%11,'#344a68')
+  }
+  for(const x of [0,300]){
+   for(let k=0;k<6;k++)box(x,158-k*7,18-k*2,7,k%2?color:'#6a759e')
+  }
+  if(chart(d,i)){
+   disc(160,145,25,21,'#486182');disc(160,145,18,17,ink)
+   box(143,145,33,6,'#9c6040');box(166,126,2,19,'#ac8558')
+   if(!(d.wrecks&bit(i))){box(153,138,14,9,sun);box(153,141,14,2,'#a45939')}
+  }
+  fish(88,78,color,1,t);fish(256,122,color,2,t)
+  swimmer(...point(v.y*13+v.x))
+ }
+ function cavern(d,t,battle){
+  const m=d.mine,i=m.region,r=regions[i]
+  box(0,0,320,160,ink)
+  if(m.floor===4){
+   for(let k=0;k<16;k++){box(k*21,0,16,15+k*k%28,'#324160');disc(k*21,152,14,8+k%6,r.color)}
+   disc(220,100,39,10,'#0c1c36')
+   for(const side of [-1,1]){disc(220+side*20,52,6,15,r.color);disc(220+side*30,83,7,9,r.color)}
+   disc(220,76,26,24,r.color);disc(220,74,19,11,ink)
+   for(const side of [-1,1])box(218+side*8,71,4,6,sun)
+   label(220,122,r.boss+'守護者')
+   swimmer(battle?.dodge?51:80,88)
+   if(battle?.guard)box(90,75,4,25,'#70e8f4')
+   if(battle&&battle.delay-battle.turn%battle.delay<=5)label(125,86,'◀ ◀ ◀',sun)
+   if(!d.mode)label(80,62,'♪  ♫  ♪',sun)
+   return
+  }
+  const {walk,order}=cave(m)
+  for(const p of walk){
+   const [x,y]=point(p),[u,v]=point(m.p)
+   if(i===5&&!d.parts[3]&&Math.hypot(x-u,y-v)>74&&!order.includes(p)&&p!==90)continue
+   box(x-12,y-11,24,22,'#46516a');box(x-10,y-8,20,16,'#586780')
+   box(x+4,y+3,4,2,'#66728a')
+   const n=order.indexOf(p)
+   if(n>=0){
+    disc(x,y,9,9,n<m.lit?'#22845b':ink);label(x,y+4,n<m.lit?'✓':String(n+1),n===m.lit?sun:r.color)
+   }
+   if(p===90)label(x,y+4,'▼',m.lit===3?sun:foam)
+  }
+  swimmer(...point(m.p))
+ }
+ const tones=['泉','石','風']
+ const levels=['悠遊','標準','挑戰']
+ const encounters=['雪橇翻在浮冰間，兩盞燈還亮著。','藤網纏住了渡河人的船槳。','採砂船擱淺，船尾升起紅旗。','漁人被火山灰困在灣口。','送信人的風箏纏上了浮島。','研究船在黑潮裡失去動力。']
+ function open(){
+  return Sheet.open({id:'expedition',title:'六海遠征',tabs:['遠洋海圖','船塢與整備','遠洋圖鑑'],paint})
+ }
+ function paint(sh){
+  const d=arch.expedition,boat=arch.seafaring,i=near(d),r=regions[i],flag=bit(i),v=d.dive,m=d.mine
+  const text=(parent,t)=>sh.el(parent,'span',t)
+  const write=(next,msg)=>{
+   if(!next||!valid(next)){sh.note('這裡無法行動。');return}
+   sh.act(()=>{arch.expedition=next;return true},msg)
+  }
+  const run=(op,a,b)=>{
+   const next=change(d,op,a,b,boat)
+   if(!next)return sh.note('這裡無法行動。')
+   const earned=next.ore-d.ore
+   let msg={land:'已記下登岸位置。',rescue:'小艇已靠岸，領到標有海底洞穴的藏寶圖。',photo:'已記錄海洋生物。',treasure:'發現隱藏航線！',shortcut:'穿過暗流抵達彼岸。',upgrade:'已完成整備。',leave:'離開礦洞，再進入時地形會改變。',descend:'礦石已入袋，'+r?.spirit+'精靈與你同行。'}[op]||''
+   if(v&&!next.dive&&op==='step')msg='氧氣用盡，已安全上浮。'
+   if(m&&op==='song'&&next.mine&&!next.mine.notes)msg='音調不合，從頭再試一次。'
+   if(m&&!next.mine&&op!=='leave')msg='守護者送給你「'+r.relic+'」。'
+   write(next,msg+(earned>0?' 晶礦 +'+earned:''))
+  }
+  const action=(parent,label,op,a,main=false)=>sh.button(parent,label,()=>run(op,a),{cls:main?'main':''})
+  sh.key=null
+  if(sh.tab===1){
+   const row=sh.row()
+   sh.el(row,'strong','晶礦 '+d.ore+'　'+Seafaring.hulls[boat.hull][0])
+   text(row,'船員 '+(boat.crew.map(k=>Seafaring.crew[k][0]).join('、')||'尚未招募'))
+   sh.button(row,'改造船體',()=>{sh.close();Seafaring.open(0)},{off:!!active(d)})
+   sh.button(row,'招募船員',()=>{sh.close();Seafaring.open(2)},{off:!!active(d)})
+   sh.el(sh.body,'p','船體減輕浪高影響。渡川加快航速，錨叔穩船，帆子可抵抗逆流，苗醫讓救援多得 2 晶礦。')
+   const cards=sh.row('cards')
+   upgrades.forEach((name,k)=>{
+    const card=sh.card(cards,name,'等級 '+d.parts[k]+' / 3')
+    const cost=price(d,k)
+    sh.button(card,d.parts[k]===3?'已滿級':'升級・'+cost+' 晶礦',()=>run('upgrade',k),{off:!!active(d)||d.parts[k]===3||d.ore<cost})
+   })
+   if(active(d))sh.el(sh.body,'p','上浮或離開礦洞後即可整備。')
+   sh.el(sh.body,'h3','守護者試煉')
+   const settings=sh.row()
+   ;['和平合奏','即時戰鬥'].forEach((name,k)=>sh.button(settings,name,()=>run('mode',k),{on:k===d.mode}))
+   levels.forEach((name,k)=>sh.button(settings,name,()=>run('level',k),{on:k===d.level}))
+   sh.el(sh.body,'p','兩條路線都能獲得相同晶礦和遺物。難度會改變合奏長度與守護者強度，切換後重試本次試煉。')
+   return
+  }
+  if(sh.tab===2){
+   sh.el(sh.body,'h3','航海日誌　登岸 '+count(d.lands)+'/6　救援 '+count(d.rescues)+'/6　生物 '+count(d.species)+'/18　遺物 '+count(d.relics)+'/6')
+   const cards=sh.row('cards')
+   regions.forEach((region,k)=>{
+    const f=bit(k)
+    const card=sh.card(cards,region.name+'　'+region.pos.join(', '),region.rule,()=>{
+     box(0,0,108,50,'#244d72');island(k,34,31,0);fish(84,28,region.color,1,0)
+    },108,50)
+    for(const line of [d.lands&f?'已登岸':'尚未登岸',d.rescues&f?'小艇已脫險':'求援中',d.wrecks&f?'暗流通往'+regions[(k+3)%6].name:'未打撈沉船',d.species&bit(k*2)?region.small:'小型生物 ？',d.species&bit(k*2+1)?region.large:'大型生物 ？',d.species&bit(k+12)?samples[k]:'洞穴生物 ？',d.spirits&f?region.spirit+'精靈':'精靈 ？',d.relics&f?region.relic:'遺物 ？'])text(card,line)
+   })
+   return
+  }
+  const hero=sh.row('hero')
+  const view=sh.canvas(hero,320,160,()=>{},v?'海底洞穴':m?'礦洞地圖':'六區海圖，點選目的地航行')
+  view.dataset.voyage=''
+  const side=sh.el(hero,'div','','side')
+  const location=sh.el(side,'strong',r?.name||'回聲港外海')
+  const status=text(side,'')
+  let pos=d,target=null,battle=null,command='',t=0
+  const draw=()=>{
+   Sheet.ink(view,()=>{
+    if(v)underwater(d,t)
+    else if(m)cavern(d,t,battle)
+    else ocean(pos,t)
+   })
+  }
+  const nav=()=>{
+   const {wind,current,wave}=sea(pos,s.day)
+   location.textContent=(regions[near(pos)]?.name||'外海')+'　'+pos.x+', '+pos.y
+   status.textContent='風向 '+arrows[wind]+'　洋流 '+arrows[current]+'　浪高 '+wave+' m'
+  }
+  draw()
+  const controls=sh.row()
+  if(m?.floor===4){
+   location.textContent=r.boss+'守護者・'+levels[d.level]
+   if(!d.mode){
+    const notes=melody(d)
+    status.textContent='依序合奏　'+notes.map((n,k)=>k<m.notes?'✓':tones[n]).join(' · ')
+    tones.forEach((tone,k)=>action(controls,tone,'song',k))
+   }else{
+    status.textContent='守護者出招前會出現箭頭，閃避可躲過攻擊，防禦可減傷。離開畫面會重置對戰。'
+    const buttons=[],keys=['attack','guard','dodge','skill']
+    const begin=sh.button(side,'開始試煉',()=>{
+     battle=fight(d);command='';begin.disabled=true
+     buttons.forEach(b=>b.disabled=false)
+    },{cls:'main'})
+    ;['攻擊 Z','防禦 X','閃避 C','潮擊 V'].forEach((name,k)=>buttons.push(sh.button(controls,name,()=>{command=keys[k]},{off:true})))
+    sh.key=e=>{const k=['z','x','c','v'].indexOf(e.key.toLowerCase());if(k>=0&&battle)command=keys[k]}
+    sh.every(100,()=>{
+     if(!battle||!sh.dialog.open)return
+     tick(battle,command);command=''
+     draw()
+     status.textContent='生命 '+battle.hp+' · 對手 '+battle.enemy+'　'+((battle.delay-battle.turn%battle.delay)/10).toFixed(1)+' 秒後攻擊　潮擊 '+(battle.skill?(battle.skill/10).toFixed(1)+' 秒':'就緒')
+     if(!battle.enemy)return run('win',battle)
+     if(!battle.hp){battle=null;begin.disabled=false;buttons.forEach(b=>b.disabled=true);status.textContent='先喘口氣，可重試或到整備切換和平合奏。'}
+    })
+   }
+   action(side,'離開礦洞','leave')
+   return
+  }
+  const move=(x,y)=>{
+   if(active(d))return run('step',x,y)
+   write(sail(pos,x,y,s.day,boat),'')
+  }
+  dirs.forEach(([x,y],k)=>sh.button(controls,arrows[k],()=>move(x,y)).setAttribute('aria-label','向'+'右下左上'[k]))
+  sh.key=e=>{
+   const key=e.key.toLowerCase(),k=[['arrowright','d'],['arrowdown','s'],['arrowleft','a'],['arrowup','w']].findIndex(keys=>keys.includes(key))
+   if(k>=0){e.preventDefault();move(...dirs[k])}
+  }
+  if(v){
+   status.textContent='氧氣 '+v.air+' / '+air(d)+'　位置 '+v.x+', '+v.y
+   if(v.grotto){
+    text(side,d.species&bit(i+12)?'已觀察到'+samples[i]+'。':'沿著水道尋找發光的洞穴生物 ✦。')
+    if(change(d,'sample'))action(side,'記錄洞穴生物','sample',0,true)
+   }else text(side,'生物在 (3,3) 與 (10,5)。'+(chart(d,i)?'海底洞穴入口與沉船在 (6,6)。':'先救援小艇取得海底洞穴位置。'))
+   if(change(d,'photo'))action(side,'拍攝生物','photo',0,true)
+   if(change(d,'treasure'))action(side,'打撈寶箱','treasure',0,true)
+   if(change(d,'grotto'))action(side,'進入海底洞穴','grotto')
+   action(side,'上浮','surface')
+  }else if(m){
+   const n=cave(m).order.indexOf(m.p)
+   status.textContent='礦坑 '+m.floor+' / 3 層　機關 '+m.lit+' / 3'
+   text(side,'依序啟動 1、2、3，再走到右下角 ▼。'+r.rule)
+   if(n===m.lit)action(side,'啟動機關 '+(n+1),'switch',0,true)
+   if(m.p===90&&m.lit===3)action(side,m.floor===3?'拜訪守護者':'開採並下樓','descend',0,true)
+   action(side,'離開礦洞','leave')
+  }else{
+   nav()
+   view.style.cursor='crosshair'
+   view.onclick=e=>{
+    const rect=view.getBoundingClientRect()
+    target={x:(e.clientX-rect.left)*320/rect.width,y:(e.clientY-rect.top)*160/rect.height,steps:0}
+    sh.note('航行中，按方向鍵接手操舵。')
+   }
+   if(!r)text(side,'點選島嶼航行，或用方向鍵操舵。黃色驚嘆號是小艇求救訊號。')
+   else if(!(d.lands&flag)){text(side,r.rule);action(side,'登岸','land',0,true)}
+   else{
+    if(!(d.rescues&flag)){text(side,encounters[i]);action(side,'救援失聯小艇','rescue',0,true)}
+    action(side,'潛水','dive')
+    action(side,'進入礦洞','mine')
+    if(d.wrecks&flag)action(side,'暗流往'+regions[(i+3)%6].name,'shortcut')
+   }
+  }
+  text(controls,'方向鍵 / WASD　晶礦 '+d.ore)
+  sh.every(90,()=>{
+   if(!sh.dialog.open)return
+   if(target){
+    const dx=target.x-pos.x,dy=target.y-pos.y
+    if(Math.hypot(dx,dy)<9||++target.steps>110)return write(pos,'已下錨。')
+    pos=sail(pos,dx,dy,s.day,boat)
+    nav()
+   }
+   if(!Motion.calm())t++
+   if(target||(!m&&!Motion.calm()))draw()
+  })
+ }
+ return {start,valid,open,regions,change,sail,sea,near,cave,melody,fight,tick}
+})()
+if(typeof module!=='undefined')module.exports=Expedition
+
+</script><script>
+'use strict'
+// A neighbour keeps one personal memory. The master ledger stores dates and choices, never generated prose.
+const Chronicle=(()=>{
+ const node=typeof module!=='undefined'
+ const T=node?require('./townsfolk.js'):Townsfolk,N=node?require('./annals.js'):Annals
+ const hash=(...v)=>(node?require('./homestead.js'):Homestead).hash(...v)
+ const life=`第一次替回港的船敲了十三下鐘|把第一把補好的傘送給了常淋雨的哨兵|養出了傍晚才開的花|在台下聽孩子講完自己的故事|在掃乾淨的街心畫出第一張跳格子圖
+把失傳的茶譜藏進杯底|縫了一件能穿兩面的婚服|燒出一隻沒有裂痕的大缸|把雜貨櫃最矮的一格留給孩子|做了一顆吃完才會變色的糖
+替最後一箱行李找到失散的主人|留下一張永遠有效的回程票|把祖父教的繩結打成了鞦韆|在大霧裡認出第一艘船|把舊船舵送給下一位船長
+讓廢棄船板再次浮上水面|終於敢站在桅頂看日出|獨自釘好第一艘小船|找到讓船底一年不漏的油方|把斷錨打成新村的門鐘
+收回荒田的第一把稻穗|讓老牛在新田邊退休|把自己種的豆子煮成一家人的晚餐|找回三十年前封存的種子|替總被拔掉的野花留了一畦
+替迷路的小馬找回母親|剪出完整的一張羊毛毯|打出一對走路無聲的蹄鐵|帶領羊群穿過初雪的山口|閉著眼也能分辨每一隻羊的鈴聲
+把農園鑰匙交給年輕人保管|替無名蕨畫下第一張圖鑑|把一冬落葉變成春泥|等到蜂后第一次飛回來|在圍籬下留了一道兔子門
+決定種回砍過的第一棵松樹|雕了一尾會搖尾巴的木魚|照著鋸齒的節奏寫了首歌|發現雨後會發亮的小菇|找到失散多年的林間古道
+把出坑的路標重新漆亮|鑿通一條聞得到海風的坑道|把兩半水晶做成一對耳環|載了最後一車石頭去築橋|在礦壁上發現貝殼的影子
+擠出足夠全村喝一杯的牛奶|把牧場四季織進同一張毯子|開封等了整年的第一輪起司|教會小狗帶羊群平安回家|在草垛頂上看到了整片星空
+第一次把船划到湖心過夜|替新星取了母親的名字|編出能載小貓過河的籃子|放走追了三年的大魚|在最吵的碼頭帶大家安靜了一分鐘
+為無名的捐贈者留了一面牆|從殘碑拓出最後一個字|為整條街畫了長卷|拼回碎成百片的陶罐|用手勢帶完第一團客人
+找到逾期二十年的借書人|把第一本詩集寄給遠方的朋友|替兩封錯過的家書補上地址|編了一個讓大人也睡著的故事|把散落的船誌重新裝訂
+讓窗沿的玫瑰開過整個冬天|把最瘦弱的苗養成了樹|為新村的第一場婚禮紮花|調出雨剛停時的街道氣味|把一座松林種進淺盤裡
+在菜單寫上父親的家常菜|把洗過萬次的碗擺進櫥窗|第一次獨自掌勺辦桌|讓冰甜點撐過了盛夏午後|記住每一桌客人的老位子
+替會館掛上歡迎夜歸人的燈|讓吵了十年的兩家人坐在同一桌|織好送給新生兒的小襪子|替會館的夜班留了一張畫|搬來一架大家都可以彈的鋼琴
+把珍藏的第一顆彈珠送給新手|教會小客人套中最大的熊|吹出能裝下自己的泡泡|把船笛聲編進祭典鼓點|親手讓潮水帶走一座沙城
+在不需要值夜的晚上看了一次星星|搓出一根能燃到天亮的燈芯|準確報出暴雨停下的時刻|用霧號迎回迷途的船隊|替最後一級石階嵌入夜光石
+讓磨坊在微風裡轉起來|烤出故鄉麥田的味道|修好停轉多年的西翼|畫出一條不必爬坡的送貨路|用紙做了一座會轉的小磨坊
+把無名墓旁的花送回故鄉|在紀念碑背面刻下工匠的名字|決定把旅行的最後一站當成家|在水面找到缺少的第十三根柱子|在陰天也能聽潮報時`.split(/[|\r\n]+/)
+ const story=[
+  [1,'缺頁','港務簿裡有十三份燈油收據，海圖上卻只有十二座塔。于晴在最後一張背面畫了一個圈。','拓印油漬|請船長辨認|訪問敲鐘人'],
+  [29,'退潮線','圈裡浮出一行鹽字。「第十三盞，會走路。」潮溝裡還拴著一截斷纜。','測量水道|撈起斷纜|沿岸問路'],
+  [85,'沒有地址的信','守一翻開一本泡爛的值班簿。每一頁的簽名都不同，輪到最後一天，紙上竟有一個小手印。','比對墨跡|修補船誌|尋找孩子'],
+  [113,'海平線以外','去年那些光點又來了。白天，它是十二艘漁船。夜裡，第十三道光從船與船之間升起。','畫下星位|出航追光|敲鐘回應'],
+  [169,'輪值','老帆說，那年風暴沖走了塔基，漁民便輪流提燈引路。日子一久，人人只記得光，沒人記得塔。','立下潮標|重造燈船|召集守燈人'],
+  [225,'下一班','第三年春天，霧裡又有船迷航。你把第一盞新燈交出去。過去兩年，誰接過最多次燈，誰就接下這一班。','交給潮汐站|交給船隊|交給街坊']
+ ].map(([day,title,line,picks])=>({day,title,line,picks:picks.split('|')}))
+ const endings=['星圖之港 · 潮標把航線留給每位旅人。','不沉的燈塔 · 燈船每夜駛向海平線。','百家燈火 · 每一扇窗都有人等船回來。']
+ const industries=['潮汐研究所','夜航船隊','海街合作社']
+ const sum=r=>r.reduce((a,b)=>a+b,0),year=N.yearOf,season=d=>Math.floor((d-1)/28),date=d=>(d-1)%112+1
+ const guest=d=>(d-1)*37%100,birthday=i=>i*31%112+1
+ const range=n=>Array.from({length:n},(_,i)=>i),num=(x,max)=>Number.isSafeInteger(x)&&x>=0&&x<=max
+ const arr=(v,n,fn)=>Array.isArray(v)&&v.length===n&&Array.from(v).every(fn)
+ const vec=(v,n,m)=>arr(v,n,x=>num(x,m)),rows=(v,n,fn)=>Array.isArray(v)&&v.length<=n&&Array.from(v).every((r,i)=>Array.isArray(r)&&fn(r,i))
+ const start=()=>({last:0,wallet:range(100).map(i=>5+i%6),memory:Array(100).fill(0),visit:0,help:[0,0],birthday:0,party:0,
+  book:[],routes:[0,0,0],votes:[],damage:0,repairs:0,shipped:0,market:0,festival:[],games:[[],[],[]],score:[0,0,0],years:[]})
+ const keys=Object.keys(start())
+ function valid(d,day=1e9){
+  if(!d||typeof d!=='object'||Object.keys(d).length!==keys.length||!keys.every(k=>Object.hasOwn(d,k))||!num(day,1e9)||!day||!num(d.last,day))return false
+  const t=d.last
+  if(!vec(d.help,2,1e9)||d.help[0]>t||d.help[1]>99||!vec(d.wallet,100,40)||!arr(d.memory,100,(n,i)=>num(n,t)&&(!n||guest(n)===i))
+    ||!['visit','birthday','party','market','shipped'].every(k=>num(d[k],t))||d.visit&&d.memory[guest(d.visit)]===0
+    ||d.market%7||!num(d.damage,3)||!num(d.repairs,t)||d.repairs+d.damage>3*Math.floor((t+69)/112)||!vec(d.routes,3,season(t)+1)||sum(d.routes)>season(t)+1)return false
+  if(!rows(d.book,story.length,(r,i)=>vec(r,2,1e9)&&r[0]>=story[i].day&&r[0]<=t&&r[1]<3&&(!i||r[0]>d.book[i-1][0])))return false
+  if(!rows(d.votes,16,(r,i)=>vec(r,5,1e9)&&r[0]>0&&r[0]<=t&&(!i||season(r[0])>season(d.votes[i-1][0]))&&r[1]<3&&r[r[1]+2]>0&&sum(r.slice(2))===101))return false
+  if(d.votes.length!==Math.min(16,sum(d.routes))||range(3).some(k=>d.votes.filter(r=>winner(r.slice(2),r[1])===k).length>d.routes[k]))return false
+  if(d.memory.some(v=>v>d.visit)||d.shipped&&!sum(d.routes)||d.birthday&&!range(100).some(i=>birthday(i)===date(d.birthday)))return false
+  if(!vec(d.score,3,336)||d.score[0]>Math.floor((date(t)+6)/28)||d.score[1]>date(t)||d.score[2]>date(t)*3
+   ||Boolean(d.score[1])!==Boolean(d.visit&&year(d.visit)===year(t)))return false
+  return arr(d.games,3,(r,k)=>moves(r,t)&&(!k?new Set(r).size===r.length:true))
+    &&moves(d.festival,t)&&(!d.festival.length||(t-1)%28>=21)&&(d.festival.length<3||d.score[0]>0)
+    &&rows(d.years,30,(r,i)=>vec(r,5,1e9)&&r[0]>0&&r[0]<year(t)&&r[1]<=4&&r[2]<=112&&r[3]<=336&&r[4]>=100&&r[4]<=112&&(!i||r[0]>d.years[i-1][0]))
+ }
+ const moves=(r,t)=>Array.isArray(r)&&r.length<=(t?3:0)&&vec(r,r.length,2)
+ const winner=(counts,preferred)=>counts[preferred]===Math.max(...counts)?preferred:counts.indexOf(Math.max(...counts))
+ function ending(d){
+  if(d.book.length<story.length)return -1
+  return winner(range(3).map(i=>d.book.filter(r=>r[1]===i).length),d.book.at(-1)[1])
+ }
+ const likes=['金麥','銀魚','松木','麵包'],hobbies=['採花','觀潮','下棋','踏青','讀詩','釣魚','唱歌','看星星']
+ const rest=(day,i)=>day%7===i%7||birthday(i)===date(day)
+ const spent=(day,i)=>1+hash(i,day,78)%5
+ function profile(a,day,i){
+  const p=N.life(a,i),d=a.chronicle,t=a.townsfolk,off=rest(day,i),h=hobbies[hash(i,22)%8],like=T.favourite(i),j=T.next(i)
+  const friend=T.people[j].name,bond=T.bond(t,i,day),cash=d.wallet[i],prev=i-i%5+(i+4)%5
+  const seen=d.visit===day&&[guest(day),T.next(guest(day))].includes(i)
+  const helped=d.help[0]===day&&d.help[1]===i
+  const need=helped?'心願已達成':seen?'想留張合照':!cash?'想吃點東西':bond<4?'想和'+friend+'和好':off?'想去'+h:'想找人聊聊'
+  const mood=helped?'安心':seen||t.gift[i]===day?'雀躍':!cash?'疲倦':bond<4?'鬧彆扭':off?'自在':'專心'
+  const rumour=T.rumour(t,i,day)?.text||(d.memory[prev]&&day>d.memory[prev]?T.people[prev].name+'說，你見證了這件事。'+life[prev]+'。':'')
+  const work=p.job+'值班',schedule=off?['睡到自然醒',h,'拜訪'+friend]:i%3===0?[work,h,'回家']:i%3===1?['採買',work,'找'+friend]:[h,'採買',work]
+  const best=!cash?0:bond<4?1:off?2:1
+  return {...p,off,h,friend,bond,cash,need,mood,best,rumour,schedule,trait:['慢熟','活潑','細心','豪爽','好奇'][hash(i,91)%5],
+   like:likes[like],avoid:likes[(like+2)%4],memory:d.memory[i]?'第 '+d.memory[i]+' 天，'+life[i]+'。':''}
+ }
+ function wake(a,s){
+  const day=s.day,old=a.chronicle
+  if(!valid(old,day))return false
+  if(old.last===day)return true
+  const d=structuredClone(old)
+  if(old.last&&year(old.last)!==year(day)){
+   d.years.push([year(old.last),...old.score,N.people(a)])
+   d.years=d.years.slice(-30);d.score=[0,0,0]
+  }
+  if(!old.last||season(old.last)!==season(day))d.festival=[]
+  d.games=[[],[],[]]
+  d.last=day
+  if(date(day)===43)d.damage=Math.max(d.damage,Math.max(1,3-d.routes[0]))
+  for(let i=0;i<100;i++)d.wallet[i]=Math.max(0,Math.min(40,d.wallet[i]+(rest(day,i)?0:3+i%2)-spent(day,i)))
+  if(!valid(d,day))return false
+  a.chronicle=d
+  return true
+ }
+ function ballot(a,day,k){
+  const votes=[0,0,0]
+  votes[k]++
+  for(let i=0;i<100;i++){
+   const preference=hash(i,season(day),N.life(a,i).home)%3
+   votes[a.townsfolk.heart[i]+talent(a,2)>hash(day,i)%20?k:preference]++
+  }
+  return votes
+ }
+ // Generations bring their own trade to the harbour. Each talent stacks at most three times.
+ const talent=(a,k)=>Math.min(3,a.heir.line.filter(row=>row[2]===k).length)
+ const legacy=a=>talent(a,0)*2+talent(a,1)+talent(a,2)
+ const cargo=a=>5+Math.min(25,sum(a.chronicle.routes)+2*a.chronicle.routes[1])+legacy(a)
+ const target=(day,g,n)=>hash(g===3?season(day):day,g,n,209)%3
+ const pattern=day=>range(3).map(i=>target(day,3,i))
+ function exhibit(day,m){
+  switch(season(day)%4){
+   case 0:return new Set(m).size*2
+   case 1:return m.reduce((n,x,i)=>n+(x===target(day,3,i)?2:0),0)
+   case 2:return m.length<3?0:Math.max(0,6-2*Math.abs(sum(m)-3))
+   case 3:return m.length<3?0:(m[0]===m[2]?4:0)+(m[1]!==m[0]?2:0)
+  }
+ }
+ const points=(day,g,m)=>g===3?exhibit(day,m):m.reduce((n,x,i)=>{
+  const rival=target(day,g,i)
+  if(!g)return n+((x-rival+3)%3===1?2:x===rival?1:0)
+  return n+(x===rival?2:g<3&&i&&m[i-1]===x?0:1)
+ },0)
+ function act(a,s,op,i=0,j=0){
+  const day=s.day
+  if(s.end!==-1||!valid(a.chronicle,day)||!num(i,99)||!num(j,2))return false
+  const next={...a}
+  if(!wake(next,s))return false
+  const d=structuredClone(next.chronicle),t=structuredClone(a.townsfolk),bag=s.bag.slice()
+  let energy=s.energy,money=a.home.coins
+  const warm=(k,n)=>t.heart[k]=Math.min(20,t.heart[k]+n)
+  switch(op){
+   case 'visit':
+    if(guest(day)!==i||d.visit===day)return false
+    energy--;d.visit=day;d.memory[i] ||=day;d.score[1]++
+    warm(i,2);warm(T.next(i),1);t.ties[i]=Math.min(4,t.ties[i]+1);d.wallet[i]=Math.min(40,d.wallet[i]+2)
+    break
+   case 'help':{
+    if(d.help[0]===day)return false
+    const p=profile(next,day,i)
+    d.help=[day,i];energy--
+    if(j===0)d.wallet[i]=Math.min(40,d.wallet[i]+3)
+    if(j===1&&p.bond<4){t.ties[i]=Math.min(4,t.ties[i]+1);warm(T.next(i),1)}
+    if(j===2&&p.off)d.wallet[i]=Math.min(40,d.wallet[i]+1)
+    warm(i,j===p.best?2:1)
+    break
+   }
+   case 'birthday':
+    if(birthday(i)!==date(day)||d.birthday===day)return false
+    d.birthday=day;warm(i,3);break
+   case 'party':
+    if(a.journey.birthday!==date(day)||d.party===day)return false
+    d.party=day;money+=12;break
+   case 'vote':{
+    if(i>2||d.votes.length&&season(d.votes.at(-1)[0])===season(day))return false
+    const v=ballot(a,day,i)
+    d.routes[winner(v,i)]++;d.votes.push([day,i,...v]);d.votes=d.votes.slice(-16);break
+   }
+   case 'repair':
+    if(!d.damage)return false
+    energy--;d.damage--;d.repairs++;break
+   case 'ship':
+    if(d.damage||!sum(d.routes)||d.shipped===day)return false
+    energy--;d.shipped=day;money+=cargo(next);break
+   case 'chapter':
+    if(i>2||d.book.length===story.length||story[d.book.length].day>day||d.book.at(-1)?.[0]===day)return false
+    d.book.push([day,i]);break
+   case 'market':
+    if(day%7||d.market===day||i>2||!bag[i])return false
+    bag[i]--;d.market=day;money+=12+Math.min(25,d.routes[2]*2)+talent(a,1);break
+   case 'festival':
+   case 'play':{
+    const g=op==='festival'?3:i,x=g===3?i:j
+    if(op==='play'&&i>2||x>2||g===3&&(day-1)%28<21)return false
+    const m=g===3?d.festival:d.games[g]
+    if(m.length>=3||!g&&m.includes(x))return false
+    m.push(x)
+    if(m.length===3){
+     const score=points(day,g,m)
+     if(g===3)d.score[0]++
+     else if(score>=4)d.score[2]++
+     money+=score*(g===3?5:2)
+    }
+    break
+   }
+   default:return false
+  }
+  if(!num(energy,6)||!num(money,1e12)||!valid(d,day)||!T.valid(t,day))return false
+  a.chronicle=d;a.townsfolk=t;a.home={...a.home,coins:money};s.energy=energy;s.bag=bag
+  return true
+ }
+ // The harbour and annual reel share the same small lantern tower.
+ function beacon(x,y,stage,time,color){
+  const edge='#43394b'
+  for(let j=0;j<5;j++){
+   const w=10-j
+   box(x-w,y-5*j-5,w*2,5,edge);box(x-w+1,y-5*j-5,w*2-2,5,j%2?color:'#ffe8be')
+   box(x+w-4,y-5*j-5,3,5,'#44385a55')
+  }
+  box(x-2,y-7,4,7,edge);box(x-9,y-27,18,3,edge)
+  box(x-6,y-35,12,8,edge);box(x-4,y-34,8,7,stage?'#ffdc6d':'#74859a')
+  if(stage){
+   box(x-1,y-33,2,5,'#fffdec')
+   for(let j=0;j<stage*3;j++)box(x+8+j*3,y-31+Math.round(Math.sin(time*2+j*.2)*j/8),2,2,'#fff5b3aa')
+  }
+  for(let j=0;j<5;j++)box(x-9+j*2,y-36-j*2,18-j*4,2,j===4?edge:color)
+ }
+ const roofs=['#2d8787','#cb5446','#a75e98']
+ function draw(ox,oy,w,h,time){
+  const d=arch.chronicle,x=134*16-ox,y=132*16-oy
+  if(!d||x< -90||y<0||x>w+30||y>h+60||!(d.book.length||sum(d.routes)))return
+  beacon(x,y,d.damage?0:d.book.length,time,roofs[Math.max(0,ending(d))])
+  d.routes.forEach((n,i)=>{if(n)box(x-10+i*8,y+1,5,3,roofs[i])})
+ }
+ function scene(day,who,stage,time,k=season(day)%4){
+  const sky=['#f4bac0','#263967','#f4b576','#7e9fc6'][k],land=['#a4cf77','#edc684','#da9046','#e3f5ff'][k]
+  box(0,0,240,80,sky);oval(172,20,11,11,'#ffedbd')
+  for(let j=0;j<240;j++){
+   const y=Math.round(34+6*Math.sin(j*.06)+3*Math.cos(j*.16))
+   box(j,y,1,50-y,'#53658b')
+  }
+  box(0,44,240,23,'#3983a4')
+  for(let j=0;j<36;j++)box((hash(j)%240+Math.floor(time*6))%240,46+j%17,3+j%6,1,'#96d9d7')
+  box(0,63,240,17,land)
+  beacon(144,67,stage,time,roofs[k%3])
+  T.draw(who,84,71,0,time,1,1)
+  T.draw(T.next(who),110,71,0,time,-1,1)
+  for(let j=0;j<18;j++){
+   if(k===1){
+    for(let q=0;q<3;q++){
+     const r=5+((time+q*.3)%1.5)*10
+     box(30+q*81+Math.round(r*Math.sin(j)),18+Math.round(r*Math.cos(j)),2,2,['#ffca66','#ff959d','#a7fcf9'][q])
+    }
+   }else if(k===3)box(j*14,Math.floor((time*12+hash(j)%64)%64),2,2,'#fff')
+   else{
+    const x=j*13+5,y=71+j%6
+    if(x>70&&x<160)continue
+    box(x,y-7,1,9,'#558848');box(x-2,y-9,5,4,k?'#f6d15c':'#ef779d');box(x,y-8,2,2,'#fff4ce')
+   }
+  }
+ }
+ const text=(sh,msg,cls)=>sh.el(sh.body,'p',msg,cls),title=(sh,msg)=>sh.el(sh.body,'h3',msg)
+ const action=(sh,row,label,op,i=0,j=0,off=false,done='已記入年誌。')=>sh.button(row,label,()=>sh.act(()=>act(arch,s,op,i,j),done),{off,cls:off?'':'main'})
+ const jump=(sh,row,name,fn)=>sh.button(row,name,()=>{sh.close();fn()})
+ function neighbours(sh){
+  const d=arch.chronicle,t=arch.townsfolk,g=guest(s.day),i=sh.state.who??g,p=profile(arch,s.day,i),done=d.visit===s.day
+  title(sh,'今日來訪 · '+T.people[g].name)
+  text(sh,'「我和'+T.people[T.next(g)].name+'約好一起去'+profile(arch,s.day,g).h+'。你要不要也來？」','say')
+  const row=sh.row()
+  action(sh,row,done?'今天已赴約':'接受邀約 · 1 體力','visit',g,0,done||!s.energy,()=>T.people[g].name+life[g]+'。兩位街坊的感情更好了。')
+  sh.button(row,'看來訪者',()=>{sh.state.who=g;sh.draw()})
+  const select=sh.el(row,'select');select.setAttribute('aria-label','街坊名冊')
+  T.people.forEach(({name},k)=>{const o=sh.el(select,'option',name+(d.memory[k]?' ★':''));o.value=k;o.selected=k===i})
+  select.onchange=()=>{sh.state.who=Number(select.value);sh.draw()}
+  const hero=sh.row('hero')
+  sh.canvas(hero,96,62,()=>{box(0,0,96,62,'#fae9bd');box(0,49,96,13,'#94bf83');T.draw(i,34,55,0,0,1,1);T.draw(T.next(i),62,55,0,0,-1,1)},p.name+'與'+p.friend)
+  const side=sh.el(hero,'div','','side')
+  sh.el(side,'strong',p.name+' · '+p.job+'　'+T.hearts(t.heart[i]))
+  sh.el(side,'p',T.districts[p.home]+' · '+p.trait+'，愛'+p.h+'，喜歡'+p.like+'，不愛'+p.avoid+'。生日在年內第 '+birthday(i)+' 天。')
+  text(sh,(p.off?'休假':'當班')+' · 早、中、晚　'+p.schedule.map((label,k)=>k===shift()?'【'+label+'】':label).join(' → '))
+  text(sh,p.mood+' · '+p.need+'。今日採買預算 '+spent(s.day,i)+'，結餘 '+p.cash+' 貝幣。')
+  text(sh,p.friend+'是我的'+T.tie(i)+'，默契 '+p.bond+'/10。'+(p.rumour||''),'say')
+  text(sh,[p.memory,T.recall(t,i)].filter(Boolean).join('　')||'還沒有共同回憶。下一次來訪在第 '+(s.day+((i-g+100)*73%100||100))+' 天。')
+  const help=sh.row()
+  sh.el(help,'span',d.help[0]===s.day?'今天已陪伴街坊':'陪伴一人 · 1 體力')
+  ;['一起煮飯',p.bond<4?'幫忙說和':'談心','一起'+p.h].forEach((label,j)=>action(sh,help,label,'help',i,j,d.help[0]===s.day||!s.energy,j===p.best?'正是今天需要的陪伴，好感增加 2。':'謝謝你留時間給我，好感增加 1。'))
+  const links=sh.row()
+  jump(sh,links,'拜訪'+p.name,()=>T.visit(i))
+  jump(sh,links,'搬家與轉職',()=>N.open(2))
+  jump(sh,links,'家庭變化',()=>Heir.open(0))
+  if(p.bond<=3)sh.button(links,'陪兩人和好',()=>sh.act(()=>T.act(arch,s,'mend',i),'兩個人願意再聊聊了。'),{off:t.mend===s.day})
+ }
+ function tale(sh){
+  const d=arch.chronicle,n=d.book.length,r=story[n]
+  title(sh,'第二部 · 消失的第十三座燈塔　'+n+' / '+story.length)
+  sh.canvas(sh.row('hero'),240,80,()=>scene(s.day,85,n,.65,1),'守一和阿芯在海邊守夜')
+  if(r){
+   title(sh,'第 '+(n+1)+' 章　'+r.title)
+   if(s.day<r.day||d.book.at(-1)?.[0]===s.day)text(sh,'第 '+Math.max(s.day+1,r.day)+' 天再去收信。')
+   else{
+    text(sh,r.line,'say')
+    const row=sh.row()
+    r.picks.forEach((label,i)=>action(sh,row,label,'chapter',i))
+   }
+   text(sh,'從左至右分別支持潮汐站、船隊與街坊。最多次的選擇決定結局，同票時優先採用最後一票。')
+  }else text(sh,endings[ending(d)]+' 你可以繼續自由生活。','say')
+  d.book.forEach(([day,k],i)=>text(sh,'第 '+day+' 天 · '+story[i].title+'　'+story[i].picks[k]+'。'+story[i].line))
+ }
+ function council(sh){
+  const d=arch.chronicle,r=d.votes.at(-1),voted=r&&season(r[0])===season(s.day)
+  title(sh,'全鎮 '+N.people(arch)+' 位居民 · 第 '+year(s.day)+' 年'+ '春夏秋冬'[season(s.day)%4]+'季議案')
+  text(sh,'每季提一案。百位街坊各投一票，越熟悉的人越可能支持你。你的提案另有一票，同票時優先。')
+  const grid=sh.row('cards wide')
+  industries.forEach((name,i)=>{
+   const e=sh.card(grid,name+'　'+d.routes[i]+' 級',['減少風災損壞，最低一處','增加每日船運收入','提高週市集售價'][i],()=>{box(0,0,76,54,'#b6dee9');box(0,45,76,9,'#90ba77');beacon(25,47,d.routes[i]?3:0,0,roofs[i])},76,54)
+   action(sh,e,'提案並投票','vote',i,0,!!voted)
+  })
+  if(r)text(sh,'第 '+r[0]+' 天 · '+r.slice(2).join(' / ')+' 票，'+industries[winner(r.slice(2),r[1])]+'動工。')
+  title(sh,d.damage?'風災後停航 · 尚需修復 '+d.damage+' 處':'碼頭值班')
+  text(sh,'每年第 43 天風暴來襲。建設通過後每天可護送一班船。家族交棒 '+arch.heir.line.length+' 次，每趟多收 '+legacy(arch)+' 貝幣。')
+  text(sh,'家傳本領 · 航海每代多收 2 貝幣，農耕增加市集收益，讀書提高議案支持率。各計三代。')
+  const row=sh.row()
+  if(d.damage)action(sh,row,'重建 · 1 體力','repair',0,0,!s.energy)
+  else action(sh,row,'護航 · 1 體力 ＋'+cargo(arch)+' 貝幣','ship',0,0,!s.energy||!sum(d.routes)||d.shipped===s.day)
+  jump(sh,row,'迎接新住戶',()=>N.open(1));jump(sh,row,'家族傳承',()=>Heir.open(2))
+ }
+ const titles=['春日花卉展','夏夜煙火海灘派對','秋收豐收競賽','冬雪雕燈光節']
+ const choices=[
+  ['玫瑰','繡球','向日葵'],['紅焰','藍星','金雨'],['南瓜','蘋果','稻穗'],['雪兔','冰船','雪塔']
+ ]
+ const games=['船錨酒館 · 三色牌','草原賽馬','雙槳划船']
+ function contest(sh,g){
+  const d=arch.chronicle,k=season(s.day)%4,m=g===3?d.festival:d.games[g],n=m.length
+  const options=g===3?choices[k]:[['浪','船','礁'],['內道','中道','外道'],['左槳','雙槳','右槳']][g]
+  title(sh,(g===3?titles[k]:games[g])+'　'+n+' / 3')
+  if(g===3&&(s.day-1)%28<21)return text(sh,'每季最後七天舉行，第 '+(season(s.day)*28+22)+' 天開放。')
+  const score=points(s.day,g,m),rival=target(s.day,g,n)
+  text(sh,['船乘浪、礁擋船、浪淹礁。各牌限一次，勝得 2 分，平手 1 分。',
+   '選擇跑道，順風得 2 分，其他 1 分。逆風且連跑同道得 0 分。',
+   '跟著水流划槳得 2 分，其他 1 分。逆流且連用同一招得 0 分。',
+   ['插三枝花。每種不同的花得 2 分。','配合海灘樂隊的三拍，煙火顏色每對一次得 2 分。','裝滿 6 斤。南瓜 1 斤、蘋果 2 斤、稻穗 3 斤。誤差每斤扣 2 分。','雪雕排成一列。左右對稱得 4 分，中央與左側不同再得 2 分。'][k]][g])
+  if(g===3){
+   if(k===1)text(sh,'樂譜 · '+pattern(s.day).map(x=>options[x]).join(' → '))
+   if(k===2)text(sh,'目前 '+(m.length+sum(m))+' / 6 斤')
+   sh.canvas(sh.row('hero'),160,50,()=>{
+    box(0,0,160,50,['#bce0d4','#263967','#ffe79c','#514975'][k]);box(0,40,160,10,['#71a368','#3f83ad','#af7150','#e1f4fb'][k])
+    for(let z=0;z<3;z++){
+     const x=30+z*50,v=m[z],tone=['#ee707e','#65afeb','#ffd560'][v]
+     if(v===undefined){box(x-8,39,16,2,'#fff8da');continue}
+     if(k===0){
+      box(x-1,17,3,24,'#42855d');box(x+2,29,7,4,'#478758')
+      for(let j=0;j<6;j++)oval(x+Math.round(6*Math.cos(j)),17+Math.round(6*Math.sin(j)),4,4,tone)
+      oval(x,17,4,4,'#fff0aa')
+     }else if(k===1){
+      for(let j=0;j<18;j++)for(const r of [7,13,18])box(x+Math.round(Math.cos(j)*r),21+Math.round(Math.sin(j)*r),2,2,r===7?'#fff1bc':tone)
+     }else if(k===2){
+      for(let q=0;q<=v;q++){oval(x,35-q*10,11-q,6,['#ed9043','#e95f51','#dfad3b'][v]);box(x,27-q*10,3,4,'#608352')}
+      box(x-14,37,28,7,'#94603c')
+     }else{
+      const ice='#f4fcff'
+      if(!v){oval(x,32,10,9,ice);oval(x,20,7,7,ice);for(const dx of [-4,3]){box(x+dx,6,3,11,ice);box(x+dx,18,2,2,'#402953')}}
+      else if(v===1){box(x-15,33,30,5,ice);box(x-11,37,22,4,ice);box(x,12,2,22,ice);for(let q=0;q<18;q++)box(x+3,13+q,1+Math.floor(q*.6),1,ice)}
+      else{box(x-7,16,14,25,ice);box(x-10,13,20,4,ice);box(x-3,19,6,7,'#ffc568')}
+      box(x-17,40,34,2,tone)
+     }
+    }
+   },titles[k]+' · '+m.map(v=>options[v]).join('、'))
+  }
+  if(g===1||g===2)sh.canvas(sh.row('hero'),200,46,()=>{
+   box(0,0,200,46,g===1?'#cba06d':'#458fb4')
+   for(let j=0;j<20;j++)box(j*10,22,5,2,'#ffecc0')
+   for(let j=0;j<8;j++)box(178,j*6,5,6,j%2?'#fff6d8':'#43394b')
+   ;[score,Math.ceil(n*4/3)].forEach((v,i)=>{
+    const x=10+v*27,y=14+i*22,color=i?'#752e43':'#ffe0a0'
+    if(g===1){box(x-6,y-6,13,6,color);box(x+4,y-11,6,7,color);box(x-6,y,2,5,color);box(x+4,y,2,5,color);box(x-10,y-6,4,2,'#48302f')}
+    else{box(x-9,y-3,19,4,color);box(x-6,y+1,13,2,color);box(x,y-8,2,14,'#f8e0bc')}
+   })
+  },'上方是你，下方是對手')
+  if(n)text(sh,m.map((v,i)=>options[v]+(g?'':' 對 '+options[target(s.day,g,i)])).join(' → ')+'　'+score+' 分')
+  if(n===3)return text(sh,(score>=4?'獲勝！':'完賽。')+'獲得 '+score*(g===3?5:2)+' 貝幣。'+(g===3?'下季再來。':'明天再來。'),'say')
+  if(g!==3)text(sh,['對手亮牌','順風跑道','水流方向'][g]+' · '+options[rival])
+  const row=sh.row()
+  options.forEach((label,x)=>action(sh,row,label,g===3?'festival':'play',g===3?x:g,x,!g&&m.includes(x)))
+ }
+ function fair(sh){
+  const d=arch.chronicle,b=range(100).find(i=>birthday(i)===date(s.day)),k=season(s.day)%4
+  sh.canvas(sh.row('hero'),240,80,()=>scene(s.day,b??guest(s.day),d.book.length,.6),titles[k])
+  if(b!==undefined||arch.journey.birthday===date(s.day)){
+   title(sh,'驚喜生日派對')
+   const row=sh.row()
+   if(b!==undefined)action(sh,row,'為'+T.people[b].name+'唱生日歌','birthday',b,0,d.birthday===s.day,'壽星分了你一塊蛋糕，好感增加 3。')
+   if(arch.journey.birthday===date(s.day))action(sh,row,'拆開街坊送的禮物','party',0,0,d.party===s.day,'生日快樂！收到 12 貝幣。')
+  }
+  title(sh,'週市集')
+  if(s.day%7)text(sh,'下次開市在第 '+(s.day+7-s.day%7)+' 天。')
+  else{
+   text(sh,'每週賣一件特產，收入 '+(12+Math.min(25,d.routes[2]*2)+talent(arch,1))+' 貝幣。')
+   const row=sh.row()
+   likes.slice(0,3).forEach((label,i)=>action(sh,row,'賣出'+label,'market',i,0,!s.bag[i]||d.market===s.day))
+  }
+  contest(sh,3)
+  const nav=sh.row(),g=sh.state.game??0
+  games.forEach((label,i)=>sh.button(nav,label,()=>{sh.state.game=i;sh.draw()},{on:i===g}))
+  contest(sh,g)
+ }
+ function museum(sh){
+  const d=arch.chronicle,idx=sh.state.reel??d.years.length-1,r=d.years[idx]
+  title(sh,'回聲港紀念館 · '+d.memory.filter(Boolean).length+' / 100 段人生故事')
+  text(sh,'今年參展 '+d.score[0]+' 次，赴約 '+d.score[1]+' 次，競賽勝利 '+d.score[2]+' 次。歷年修繕 '+d.repairs+' 處。')
+  const row=sh.row()
+  jump(sh,row,'年度頒獎',()=>N.open(0));jump(sh,row,'鎮史大事記',()=>N.open(3))
+  if(r){
+   title(sh,'第 '+r[0]+' 年 · 四季回顧')
+   const reel=sh.row('hero'),view=sh.canvas(reel,240,80,()=>{},'本年度回顧影片'),caption=sh.el(sh.body,'p','','say')
+   let frame=0
+   function show(){
+    const seasonIndex=Math.floor(frame/20),day=(r[0]-1)*112+1+seasonIndex*28
+    const i=d.memory.findIndex(v=>v>=day&&v<day+28)
+    Sheet.ink(view,()=>scene(day,i>=0?i:guest(day),d.book.filter(([x])=>x<day+28).length,frame*.12,seasonIndex))
+    caption.textContent='春夏秋冬'[seasonIndex]+' · '+['完成 '+r[1]+' 次展演','與街坊赴約 '+r[2]+' 次','贏得 '+r[3]+' 場競賽','年末人口 '+r[4]+' 人'][seasonIndex]+(i<0?'。':'。'+T.people[i].name+life[i]+'。')
+   }
+   show()
+   const controls=sh.row()
+   for(const n of [-1,1])sh.button(controls,n<0?'上一年':'下一年',()=>{sh.state.reel=idx+n;sh.draw()},{off:!d.years[idx+n]})
+   sh.button(controls,'下一幕',()=>{frame=(Math.floor(frame/20)*20+20)%80;show()})
+   const play=sh.button(controls,'播放回顧',()=>{frame=0;show();play.disabled=true;sh.every(120,()=>{if(frame>=79){play.disabled=false;return}frame++;show()})})
+  }else text(sh,'每年有 112 天，明年春天來看第一部回顧。')
+  if(ending(d)>=0)text(sh,endings[ending(d)],'say')
+  for(const [day,k,...v] of d.votes.slice().reverse())text(sh,'第 '+day+' 天 · 提案「'+industries[k]+'」，最終通過「'+industries[winner(v,k)]+'」。')
+  for(const [i,v] of d.memory.entries())if(v)text(sh,'第 '+v+' 天 · '+T.people[i].name+life[i]+'。')
+ }
+ const open=(tab=0)=>Sheet.open({id:'chronicle',title:'回聲港年誌',tabs:['街坊','第十三座燈塔','村民大會','歲時祭','紀念館'],tab,paint:sh=>[neighbours,tale,council,fair,museum][sh.tab](sh)})
+
+ return {start,valid,wake,act,life,profile,guest,birthday,story,ending,ballot,pattern,points,draw,open}
+})()
+if(typeof module!=='undefined')module.exports=Chronicle
+
+</script><script>
+'use strict'
+const Sanctuary=(()=>{
+ const sea=typeof module==='undefined'?Seafaring:require('./seafaring.js')
+ const words=s=>s.trim().split(/\s+/)
+ const pets=words('三花貓 柴犬 垂耳兔 花栗鼠 耳廓狐 雪貂 玄鳳鸚鵡 虎皮鸚鵡 白文鳥 綠繡眼 斑鳩 小鵪鶉 刺蝟 天竺鼠 倉鼠 蜜袋鼯 龍貓 沙鼠 水獺 海豹 企鵝 陸龜 樹蛙 守宮 小鹿 羊駝 矮馬 山羊 浣熊 小熊貓')
+ // Stable collection numbers are persisted. Within a category the habitat follows the row.
+ const groups=[sea.fish.concat(words(`
+ 香魚 苦花 溪哥 鏟頷魚 馬口魚 臺灣石鮒 粗首馬口鱲 櫻花鉤吻鮭 泥鰍 溪鱧 高身鯝魚 細鯽 七星鱧 何氏棘魞 蓋斑鬥魚 白鰻 短吻紅斑吻蝦虎 禿頭鯊
+ 草魚 鯉魚 鰱魚 鱅魚 鱸鰻 烏鱧 鰣魚 鱒魚 鰟鮍 鰕虎魚 紅尾鴨嘴 花羅漢 孔雀魚 三角燈 紅蓮燈 玻璃貓魚 黑裙魚 銀龍魚
+ 烏魚 花身雞魚 金目鱸 虱目魚 彈塗魚 四指馬鮁 銀鱗鯧 大眼海鰱 斑點臭肚 紅槽 青嘴龍占 紅鼓魚 黑鯛 豆仔魚 大眼鯛 牛尾魚 金錢魚 臭肚魚
+ 皇帝神仙 太平洋天狗鯛 藍紋神仙 黃三角倒吊 雙色草莓魚 六線龍 蘇眉魚 蝴蝶鱸 清潔魚 珍珠狗頭 紫雷達 黑白關刀 黃尾藍雀 花園鰻 軍曹魚 老鼠斑 紅斑海金魚 橘點蝦虎
+ 黑鮪魚 長鰭鮪 黃鰭鮪 正鰹 鬼頭刀 黑皮旗魚 雨傘旗魚 劍旗魚 翻車魚 曼波鰻 狐鰹 秋刀魚 竹筴魚 鯖魚 沙丁魚 刀鯧 鋸鰩 姥鯊
+ 皇帶魚 水滴魚 鮟鱇魚 巨口鯊 六鰓鯊 皺鰓鯊 歐氏尖吻鯊 黑叉齒龍魚 桶眼魚 巨口魚 毒蛇魚 斧頭魚 獅子鼻魚 杜父魚 銀鮫 棘茄魚 囊鰓鰻 深海蜥魚`)),
+ words(`大鳳蝶 玉帶鳳蝶 青帶鳳蝶 無尾鳳蝶 斑鳳蝶 臺灣鳳蝶 烏鴉鳳蝶 黃裳鳳蝶 寬尾鳳蝶 紅紋鳳蝶 紋白蝶 淡黃蝶 橙端粉蝶 遷粉蝶 紫小灰蝶 琉璃小灰蝶 長尾水青蛾 皇蛾 天蠶蛾 斜紋夜蛾
+ 大紫斑蝶 小紫斑蝶 圓翅紫斑蝶 斯氏紫斑蝶 樺斑蝶 黑脈樺斑蝶 琉球青斑蝶 小青斑蝶 大白斑蝶 幻紫斑蝶 枯葉蝶 石牆蝶 紅蛺蝶 孔雀青蛺蝶 細蝶 雌紅紫蛺蝶 黃三線蝶 臺灣蛇目蝶 黑星弄蝶 大弄蝶
+ 獨角仙 鍬形蟲 長戟大兜蟲 竹節蟲 椿象 琉璃蟻 虎甲蟲 七星瓢蟲 二十八星瓢蟲 金龜子 叩頭蟲 吉丁蟲 天牛 象鼻蟲 葉金花蟲 糞金龜 黑翅螢 山窗螢 大端黑螢 黃緣螢
+ 杜松蜻蜓 霜白蜻蜓 猩紅蜻蜓 薄翅蜻蜓 廣腹蜻蜓 朱紅水生 褐斑蜻蜓 白刃蜻蜓 綠胸晏蜓 豆娘 水黽 龍蝨 田鱉 水蠆 蜉蝣 石蠅 石蛾 水螳螂 水蠍 紅娘華
+ 螳螂 蝗蟲 螽斯 紡織娘 蟋蟀 螻蛄 草蛉 銅綠金龜 大黑蟻 切葉蟻 熊蜂 蜜蜂 虎頭蜂 泥壺蜂 切葉蜂 食蚜蠅 花虻 黑蚱蟬 紅娘華蟬 高砂熊蟬`),
+ words(`三葉蟲 菊石 箭石 直角石 鸚鵡螺 海百合 海膽 砂錢 腕足貝 雙殼貝 珊瑚 石燕 筆石 牙形石 貨幣蟲 層孔蟲 薄殼蝦 海蠍 奇蝦 螺旋藻
+ 霸王龍齒 三角龍角 劍龍背板 甲龍尾錘 腕龍趾骨 鴨嘴龍喙 翼龍翼骨 魚龍脊椎 蛇頸龍肋骨 劍齒虎犬齒 猛獁象牙 古馬蹄 長毛犀頭骨 巨齒鯊牙 鯨耳骨 古龜甲 恐龍蛋 蕨葉印痕 矽化木 琥珀蚊
+ 石英 長石 雲母 方解石 石膏 岩鹽 螢石 磷灰石 滑石 剛玉 黃玉 鑽石 鋯石 金紅石 石榴石 橄欖石 透輝石 普通角閃石 蛇紋石 藍晶石
+ 自然金 自然銀 自然銅 黃鐵礦 黃銅礦 方鉛礦 閃鋅礦 赤鐵礦 磁鐵礦 孔雀石 藍銅礦 辰砂 錫石 輝鉬礦 輝銻礦 鈦鐵礦 軟錳礦 黑鎢礦 白鎢礦 菱錳礦
+ 紫水晶 煙水晶 髮晶 粉晶 瑪瑙 玉髓 蛋白石 翡翠 軟玉 海藍寶 祖母綠 紅寶石 藍寶石 電氣石 綠松石 月光石 拉長石 日光石 虎眼石 青金石`),
+ words(`石斧 石鏃 石刀 石錛 石錘 石鑿 石磨盤 穿孔石片 砥石 骨針 骨笛 骨梳 鹿角鉤 貝環 貝珠 玉玦 繩紋陶片 紅陶罐 黑陶碗 紡輪
+ 青銅鼎 銅鏡 銅錢 鐵劍 箭囊扣 虎符 瓦當 屋脊獸 陶俑 彩繪磚 燈盞 百合香爐 青瓷盞 白瓷壺 漆盤 銀簪 金耳墜 玉佩 玻璃珠 竹簡
+ 古錨 羅盤 星盤 六分儀 船鐘 桅杆帽 帆扣 銅望遠鏡 貨艙鎖 瓷枕 航海圖 鯨油燈 船長印 紅帆布 商船旗 雙耳瓶 鹽罐 船票 水手刀 船首像
+ 郵筒鑰匙 鉛字 木刻版 活字盤 老照相機 留聲筒 手搖電話 黃銅懷錶 懷舊車票 蒸汽表 煤油燈 閘門輪 燈塔透鏡 鐵道釘 琉璃窗 花磚 打字機 漁會章 收音機 琺瑯招牌`)]
+ const names=groups.flat(),bases=[0,180,280,380],type=i=>i<180?0:i<280?1:i<380?2:3
+ const sites=[words('回聲內海 遠洋群島 高山溪流 湖泊 河口 珊瑚礁 大洋 深溝'),words('花圃 蝶谷 老樹 溼地 草原'),words('海床岩層 化石谷 礦脈 金屬坑 晶洞'),words('史前聚落 王城遺址 沉船 港站')]
+ const site=i=>type(i)?Math.floor((i-bases[type(i)])/20):i<72?Math.floor(i/36):2+Math.floor((i-72)/18)
+ const start=()=>({level:0,plan:{items:[[0,90,900,0,0]],decor:[0,0,0,0]},pets:[],follow:-1,
+  found:[],photos:[],tank:[],displays:[],trip:0,guest:-1,party:0})
+ const num=(n,m)=>Number.isSafeInteger(n)&&n>=0&&n<=m
+ const list=(a,m,fn)=>Array.isArray(a)&&a.length<=m&&Array.from(a).every(fn)
+ const vec=(a,n,m)=>list(a,n,x=>num(x,m))&&a.length===n
+ const distinct=a=>new Set(a).size===a.length
+ const W=17,N=204,stairs=42,door=127,gate=178
+ const zone=(d,z,p)=>{
+  const x=p%W,y=Math.floor(p/W),l=4-d.level
+  if(x>l&&x<16-l&&y>=2&&y<=6)return 1
+  if(z)return -1
+  if(p===door)return 1
+  return x>=l&&x<=16-l&&y>=1&&y<=7?-1:0
+ }
+ const at=(d,z,p)=>d.plan.items.find(r=>r[0]===z&&r[1]===p)
+ function walk(d,z,p,step){
+  const q=p+step
+  if(![1,-1,W,-W].includes(step)||!num(q,N-1)||Math.abs(q%W-p%W)>1||zone(d,z,q)<0)return p
+  const item=at(d,z,q)
+  return item&&item[2]!==902?p:q
+ }
+ function safe(d,z){
+  const seen=new Set([stairs])
+  for(const p of seen)for(const step of [1,-1,W,-W])seen.add(walk(d,z,p,step))
+  return seen.has(z?110:gate)
+ }
+ function valid(d,day=1e9,owned){
+  if(!d||Object.keys(d).length!==11||!num(d.level,2)||!d.plan||Object.keys(d.plan).length!==2||
+    !vec(d.plan.decor,4,5)||!num(d.trip,1e9)||!num(d.party,day)||!(d.guest===-1||num(d.guest,99)))return false
+  const ids=new Set(),cells=new Set()
+  if(!list(d.plan.items,N*3,r=>{
+   if(!vec(r,5,904))return false
+   const [z,p,id,rot,dye]=r,k=z*N+p,a=zone(d,z,p)
+   if(z>d.level||p>=N||a<0||rot>3||dye>5||cells.has(k)||p===stairs||p===110||p===door||p===gate||
+    id<900&&(ids.has(id)||owned!==undefined&&(!Array.isArray(owned)||!owned.includes(id)))||
+    id>=901&&id<=903&&a!==0||id===904&&a!==1)return false
+   ids.add(id);cells.add(k);return true
+  }))return false
+  for(let z=0;z<=d.level;z++)if(!safe(d,z))return false
+  if(!list(d.pets,30,r=>vec(r,3,day>29?day:29)&&r[0]<30&&r[1]<=5&&r[1]<=r[2]&&r[2]<=day&&!!r[1]===!!r[2])||
+   !distinct(d.pets.map(r=>r[0]))||!(d.follow===-1||d.pets.some(r=>r[0]===d.follow)))return false
+  if(!list(d.found,460,r=>vec(r,3,1e9)&&r[0]<460&&r[1]>0&&r[1]<=day&&r[2]<=2)||!distinct(d.found.map(r=>r[0])))return false
+  const got=new Set(d.found.map(r=>r[0]))
+  return list(d.photos,460,i=>got.has(i))&&distinct(d.photos)&&list(d.tank,12,i=>got.has(i)&&i<180)&&distinct(d.tank)&&
+   list(d.displays,460,r=>vec(r,2,539)&&got.has(r[0]))&&[0,1].every(k=>distinct(d.displays.map(r=>r[k])))
+ }
+ const mastery=d=>d.pets.find(r=>r[0]===d.follow)?.[1]||0
+ const workshop=d=>d.plan.items.some(r=>r[2]===900)
+ function act(a,day,op,i,j,k){
+  const d=structuredClone(a.sanctuary),pet=d.pets.find(r=>r[0]===i)
+  let coins=a.home.coins,fields=a.fields
+  switch(op){
+   case 'place':d.plan.items.push([i,j,k,0,0]);break
+   case 'remove':case 'rotate':case 'dye':case 'remake':{
+    const item=at(d,i,j)
+    if(!item)return false
+    if(op==='remove')d.plan.items.splice(d.plan.items.indexOf(item),1)
+    if(op==='rotate')item[3]=(item[3]+1)%4
+    if(op==='dye'){if(!workshop(d))return false;item[4]=k}
+    if(op==='remake'){if(!workshop(d)||item[2]>=900||!num(k,899))return false;item[2]=k}
+    break
+   }
+   case 'restore':d.plan=structuredClone(i);break
+   case 'expand':coins-=40*(++d.level);break
+   case 'decor':if(!num(i,3))return false;d.plan.decor[i]=j;break
+   case 'craft':
+    if(!workshop(d)||!num(i,899)||fields.owned.includes(i))return false
+    coins-=10+Math.floor(i/60)*2
+    fields={...fields,owned:[...fields.owned,i]};break
+   case 'guest':d.guest=i;break
+   case 'party':if(d.party===day||!(a.heir?.kid||a.kin?.partner>=0||a.heir?.line?.length))return false
+    d.party=day;break
+   case 'adopt':if(pet)return false
+    coins-=10;d.pets.push([i,0,0]);d.follow=i;break
+   case 'follow':d.follow=i;break
+   case 'train':if(!pet||pet[2]===day)return false
+    pet[1]++;pet[2]=day;break
+   case 'transfer':if(!num(i,71)||!(a.seafaring?.best[i]>0))return false
+    d.found.unshift([i,day,0]);break
+   case 'survey':{
+    if(!num(i,3)||!num(j??0,sites[i].length-1))return false
+    const got=new Set(d.found.map(r=>r[0])),skill=mastery(d)
+    const pool=groups[i].map((_,n)=>bases[i]+n).filter(id=>!got.has(id)&&site(id)===(j??0))
+    if(!pool.length)return false
+    for(let n=0;n<1+Math.floor(skill/3)&&pool.length;n++){
+     const roll=(day*97+ ++d.trip*71+i*61)%997
+     const id=pool.splice(roll%pool.length,1)[0]
+     d.found.unshift([id,day,roll%31===0?2:roll%(14-skill*2)===0?1:0])
+    }
+    break
+   }
+   case 'photo':d.photos.unshift(i);break
+   case 'tank':
+    if(d.tank.includes(i))d.tank.splice(d.tank.indexOf(i),1)
+    else d.tank.push(i)
+    break
+   case 'show':d.displays=d.displays.filter(r=>r[0]!==i);d.displays.push([i,j]);break
+   case 'hide':if(!d.displays.some(r=>r[0]===i))return false
+    d.displays=d.displays.filter(r=>r[0]!==i);break
+   default:return false
+  }
+  if(coins<0||!valid(d,day,fields.owned))return false
+  a.sanctuary=d;a.fields=fields;a.home={...a.home,coins}
+  return true
+ }
+ const colors=['#ad724e','#53b1ab','#e89171','#ebc253','#90ab65','#9980c0'],ink='#382c40'
+ const tile=i=>i<900?Fields.label(i):['木工台','白柵欄','石板路','睡蓮池','隔間牆'][i-900]
+ function furniture(id,r,dye){
+  c.save();c.translate(10,10);c.rotate(r*Math.PI/2)
+  const icon=id<900?Fields.icons[id%60]:['7e18ff7e42424242','4242ff4242ff4242','ff00999900ff00ff','3c7effffffffff7e','ffff81ff81ffffff'][id-900]
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++)if(parseInt(icon.slice(y*2,y*2+2),16)&128>>x){
+   box(x*2-8,y*2-7,2,2,ink)
+   box(x*2-8,y*2-8,2,2,dye?colors[dye]:id<900?Fields.tone(id,x,y):['#d7893e','#fff6dd','#a59c96','#469dc7','#935744'][id-900])
+  }
+  if(id===903){box(-3,-3,7,4,'#83c468');box(1,-5,3,3,'#ffb1b9')}
+  c.restore()
+ }
+ function companion(id,x,y,t){
+  const tone=['#e48e42','#bc7350','#faf3df','#997467','#f1c074','#6f898c'][id%6],bird=id>=6&&id<12
+  const hop=Math.round(2*Math.sin(t*5))
+  y+=hop
+  box(x-5,y-8,10,8,ink);box(x-4,y-8,8,7,tone);box(x-2,y-4,4,3,'#fde2bb')
+  if(bird){box(x-7,y-5-hop,3,4,tone);box(x+4,y-5-hop,3,4,tone);box(x-1,y-5,2,2,'#d07944')}
+  else if(id>=18&&id<24){box(x-7,y-3,14,2,tone);box(x-3,y-9,6,1,ink)}
+  else for(const dx of [-4,2])box(x+dx,y-(id===2||id>=24?14:10),2,6,tone)
+  for(const dx of [-3,2])box(x+dx,y-6,1,2,ink)
+ }
+ function specimen(i,form,x,y,t=0){
+  const hue=form===2?'#ffdf54':form?'#fff8ed':colors[i%6],f=Math.round(Math.cos(t*4+i)*2)
+  switch(type(i)){
+   case 0:
+    box(x-8,y-2+f,4,5,hue);box(x-5,y-2,11,5,hue);box(x-2,y-4,4,8,hue)
+    box(x-3+i%3,y-2,1,5,ink);box(x+3,y-1,2,2,ink);break
+   case 1:
+    for(const dx of [-1,1]){box(x+dx*(4+f)-2,y-5,5,6,hue);box(x+dx*3-1,y,3,4,hue)}
+    box(x-1,y-4,2,9,ink);break
+   case 2:
+    for(let k=-6;k<=6;k++){const w=6-Math.abs(k);box(x-w,y+k,w*2,1,hue);box(x-w,y+k,1,1,'#fff')}
+    break
+   case 3:box(x-3,y-6,6,12,hue);box(x-5,y-2,10,6,hue);box(x-4,y-6,8,2,ink);box(x-4,y,8,1,ink)
+  }
+  if(form)box(x+6,y-6,2,2,'#fff')
+ }
+ function house(d,v,t){
+  const {z,p}=v,[wall,floor,roof,outer]=d.plan.decor
+  for(let q=0;q<N;q++){
+   const x=q%W*20,y=Math.floor(q/W)*20,a=zone(d,z,q)
+   c.save();c.translate(x,y)
+   if(a===0){
+    box(0,0,20,20,'#aad27d');box(q%15,6,2,3,'#7fb760')
+    if(q%7===1){box(6,9,5,3,'#fff1bb');box(8,8,1,5,'#ff9784')}
+   }else if(a===1){
+    box(0,0,20,20,floor?colors[floor]:'#e7bd86');box(0,0,20,1,'#53393535');box(0,10,20,1,'#53393535')
+    box(0,0,1,10,'#53393535');box(10,10,1,10,'#53393535')
+    if(q===stairs)for(let k=0;k<4;k++){box(k*3,16-k*4,8,4,ink);box(k*3,16-k*4,8,2,'#ffdf99')}
+    if(q===door){box(0,2,20,16,'#b54f46');box(2,4,16,12,'#ebbb61')}
+   }else if(z)box(0,0,20,20,ink)
+   else{
+    box(0,0,20,20,colors[outer]);box(1,2,18,17,colors[wall]);box(0,0,20,5,ink)
+    box(1,0,18,4,colors[roof]);box(2,6,16,1,'#ffdb97')
+    if(q%3===1){box(4,8,12,10,'#793f33');box(5,9,10,8,'#aaedf1');box(9,9,2,8,'#fff9da')}
+   }
+   const item=at(d,z,q)
+   if(item)furniture(...item.slice(2))
+   if(v.tool!=='走動'&&v.cell===q){c.strokeStyle='#fff';c.lineWidth=2;c.strokeRect(1,1,18,18)}
+   c.restore()
+  }
+  if(!z&&d.guest>=0)person(135,80,4+d.guest,0,t)
+  if(!z&&d.party===s.day){
+   if(arch.kin.partner>=0)person(205,81,4+arch.kin.partner,0,t)
+   if(arch.heir.kid)Heir.child(186,97,arch.heir,s.day,0,t)
+   if(arch.heir.line.length)person(148,100,6,0,t)
+  }
+  if(d.follow>=0)companion(d.follow,v.tail%W*20+10,Math.floor(v.tail/W)*20+16,t)
+  Wardrobe.figure(p%W*20+10,Math.floor(p/W)*20+19,Wardrobe.current(),v.step,t,v.dx,v.dy)
+ }
+ function select(sh,parent,labels,index,change,label){
+  const el=sh.el(parent,'select')
+  el.setAttribute('aria-label',label);el.style.maxWidth='100%'
+  labels.forEach(name=>sh.el(el,'option',name))
+  el.selectedIndex=index;el.onchange=()=>change(el.selectedIndex)
+  return el
+ }
+ function hit(view,e,w,h){
+  const r=view.getBoundingClientRect()
+  return Math.floor((e.clientX-r.left)*w/r.width)+w*Math.floor((e.clientY-r.top)*h/r.height)
+ }
+ function open(){
+  const v={z:0,p:gate,tail:gate,tool:'走動',cell:90,step:0,dx:0,dy:1,id:0,craft:1,kind:0,site:0,pet:0,hall:0,focus:null}
+  const past=[],future=[]
+  return Sheet.open({id:'sanctuary',title:'海風庭院',tabs:words('家園 工坊 夥伴 採集 水族館 博物館 相簿'),paint(sh){
+   const d=arch.sanctuary,{row,button,el,body,draw}=sh
+   sh.key=null
+   const go=(op,...args)=>sh.act(()=>act(arch,s.day,op,...args))
+   const pick=(bar,labels,key,label)=>select(sh,bar,labels,v[key],n=>{v[key]=n;draw()},label)
+   const note=t=>el(body,'p',t)
+   const tick=()=>Motion.calm()?0:performance.now()/1000
+   const edit=(op,...args)=>{
+    const before=d.plan
+    if(!go(op,...args)){sh.note('無法變更，請保留樓梯到大門的通道，確認位置、工作台與家具所有權。');return}
+    if(op!=='restore'){past.push(before);if(past.length>32)past.shift();future.length=0}
+   }
+   if(sh.tab===0){
+    const bar=row(),owned=arch.fields.owned.concat([900,901,902,903,904])
+    for(const t of words('走動 放置 旋轉 收起 染色 改造'))button(bar,t,()=>{v.tool=t;draw()},{on:v.tool===t})
+    select(sh,bar,owned.map(tile),owned.indexOf(v.id),i=>{v.id=owned[i];if(v.tool!=='改造')v.tool='放置';draw()},'家具')
+    const view=sh.canvas(row('hero'),340,240,()=>{},'海風庭院'),info=el(body,'span')
+    const show=()=>Sheet.ink(view,()=>house(d,v,tick()))
+    function update(){
+     info.textContent=(v.z+1)+' 樓 · '+(zone(d,v.z,v.p)?'屋內':'庭院')+'　方向鍵走動，金色門墊通往庭院。樓梯在屋內正上方。'
+     show()
+    }
+    function move(step){
+     const q=walk(d,v.z,v.p,step)
+     if(q===v.p)return
+     v.tail=v.p;v.p=q;v.step=1-v.step;v.dx=step%W;v.dy=Math.trunc(step/W);update()
+    }
+    const controls=row()
+    for(const [n,step] of [['←',-1],['↑',-W],['↓',W],['→',1]])button(controls,n,()=>move(step))
+    sh.key=e=>{
+     if(e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA')return
+     const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-W,ArrowDown:W,a:-1,d:1,w:-W,s:W}[e.key]
+     if(step){e.preventDefault();move(step)}
+    }
+    for(const dz of [-1,1])button(controls,dz<0?'下樓':'上樓',()=>{
+     if(v.p!==stairs)return sh.note('站在樓梯上才能換樓層。')
+     v.z+=dz;v.tail=v.p;draw()
+    },{off:!num(v.z+dz,d.level)})
+    if(d.level<2)button(controls,'加蓋一層並加寬 ◈ '+40*(d.level+1),()=>go('expand'))
+    view.onclick=e=>{
+     const p=hit(view,e,W,12),item=at(d,v.z,p)
+     v.cell=p
+     if(v.tool==='走動'){
+      if(item?.[2]===900){sh.tab=1;draw();return}
+      const delta=p-v.p
+      move(Math.abs(delta)>=W-1?Math.sign(delta)*W:Math.sign(delta));return
+     }
+     if(v.tool==='放置'&&v.p===p)return sh.note('請移開腳步再放置。')
+     edit(({放置:'place',旋轉:'rotate',收起:'remove',染色:'dye',改造:'remake'})[v.tool],v.z,p,v.tool==='染色'?((item?.[4]||0)+1)%6:v.id)
+    }
+    update();if(!Motion.calm())sh.every(150,show)
+    const hist=row()
+    for(const [label,src,dest] of [['復原',past,future],['重做',future,past]])button(hist,label,()=>{
+     if(!src.length)return
+     if(go('restore',src.at(-1))){dest.push(d.plan);src.pop();v.p=v.tail=stairs;draw()}
+    })
+    const plan=el(hist,'textarea')
+    plan.setAttribute('aria-label','庭院藍圖');plan.placeholder='複製或貼上藍圖';plan.rows=2
+    button(hist,'匯出藍圖',()=>{plan.value=JSON.stringify(d.plan);plan.select()})
+    button(hist,'套用藍圖',()=>{
+     if(plan.value.length>24000)return sh.note('藍圖太大。')
+     try{const data=JSON.parse(plan.value);v.p=v.tail=stairs;edit('restore',data)}catch{sh.note('請貼上完整藍圖。')}
+    })
+    const guest=row()
+    select(sh,guest,['送客',...Townsfolk.people.map(p=>p.name)],d.guest+1,n=>go('guest',n-1),'邀請居民')
+    if(d.guest>=0)el(guest,'span',Townsfolk.people[d.guest].name+'：「'+(arch.album.title>=0?Album.list[arch.album.title][0]:'旅人')+'，'+(d.plan.items.length>5?'好喜歡你挑的擺設！':'想一起布置客廳嗎？')+'」')
+    button(guest,d.party===s.day?'家人已到齊':'家庭聚會',()=>go('party'),{off:d.party===s.day||!(arch.kin.partner>=0||arch.heir.kid||arch.heir.line.length)})
+    return
+   }
+   if(sh.tab===1){
+    const bar=row()
+    words('牆紙 地板 屋頂 外牆').forEach((n,i)=>button(bar,n+' · '+words('松木 湖綠 珊瑚 蜂蜜 青苔 紫藤')[d.plan.decor[i]],()=>edit('decor',i,(d.plan.decor[i]+1)%6)))
+    note('木工台可製作、染色及改造家具。回家園選「染色」後點家具輪換色彩，或選「改造」再挑一件已收藏的款式替換。')
+    const form=row(),owned=arch.fields.owned.includes(v.craft)
+    select(sh,form,Fields.styles,Math.floor(v.craft/60),i=>{v.craft=i*60+v.craft%60;draw()},'材質')
+    select(sh,form,Fields.shapes,v.craft%60,i=>{v.craft=v.craft-v.craft%60+i;draw()},'造型')
+    sh.card(row('cards'),tile(v.craft),arch.fields.owned.length+' / 900',()=>{c.save();c.translate(14,8);furniture(v.craft,0,0);c.restore()})
+    button(form,owned?'帶去放置':'製作 ◈ '+(10+Math.floor(v.craft/60)*2),()=>{
+     if(!owned&&!go('craft',v.craft))return
+     v.id=v.craft;v.tool='放置';sh.tab=0;draw()
+    },{off:!owned&&!workshop(d)})
+    return
+   }
+   if(sh.tab===2){
+    const bar=row(),pet=d.pets.find(r=>r[0]===v.pet)
+    pick(bar,pets,'pet','選擇夥伴')
+    const view=sh.canvas(row('hero'),144,50,()=>{},'夥伴互動')
+    const show=()=>Sheet.ink(view,()=>{
+     box(0,0,144,50,'#bae6eb');box(0,35,144,15,'#a1cc73')
+     Wardrobe.figure(60,39,Wardrobe.current());companion(v.pet,83,38,tick())
+     if(v.love>performance.now()){box(80,15,7,4,'#da475b');box(82,19,3,2,'#da475b')}
+    })
+    show();sh.every(120,show)
+    if(!pet)button(bar,'領養 ◈ 10',()=>go('adopt',v.pet))
+    else{
+     button(bar,d.follow===v.pet?'休息':'跟隨',()=>go('follow',d.follow===v.pet?-1:v.pet))
+     button(bar,'摸摸',()=>{v.love=performance.now()+1800;show()})
+     button(bar,'訓練 '+pet[1]+' / 5',()=>go('train',v.pet),{off:pet[2]===s.day||pet[1]===5})
+    }
+    note('每天訓練一次。隨行時每級提高發現白化個體的機率，三級起協助搜尋第二件藏品。')
+    return
+   }
+   const records=new Map(d.found.map(r=>[r[0],r]))
+   const label=i=>['','白化 · ','金色 · '][records.get(i)[2]]+names[i]
+   const badge=[1,25,100,460].filter(n=>d.photos.length>=n).length
+   note('發現 '+d.found.length+' / 460　攝影 '+d.photos.length+'　'+['初訪','觀察員','攝影師','博物學家','群島館長'][badge]+'　攝影達 1、25、100、460 件可獲永久展館星章。')
+   const bar=row()
+   if(sh.tab===3){
+    select(sh,bar,words('水域生物 昆蟲蝴蝶 化石礦石 考古文物'),v.kind,n=>{v.kind=n;v.site=0;draw()},'調查種類')
+    pick(bar,sites[v.kind],'site','調查地點')
+    const targets=groups[v.kind].map((_,n)=>n+bases[v.kind]).filter(i=>site(i)===v.site)
+    const left=targets.filter(i=>!records.has(i)).length
+    button(bar,'調查',()=>{v.focus=null;go('survey',v.kind,v.site)},{off:!left})
+    el(bar,'span','尚有 '+left+' 件待發現'+(d.follow<0?'':' · '+pets[d.follow]+' 協助中'))
+    const old=arch.seafaring.best.findIndex((n,i)=>n>0&&!records.has(i))
+    if(old>=0)button(bar,'海釣轉入 · '+names[old],()=>{v.focus=null;go('transfer',old)})
+   }
+   if(sh.tab===4){
+    const view=sh.canvas(row('hero'),270,99,()=>{},'水族箱')
+    const show=()=>Sheet.ink(view,()=>{
+     const t=tick()
+     for(let k=0;k<3;k++)box(0,k*33,270,33,['#7ad6df','#4aacca','#307c9e'][k])
+     box(0,92,270,7,'#e9c888')
+     for(let k=0;k<16;k++){
+      box(k*17,83-k%5*3,3,9+k%5*3,'#4d996a')
+      box(k*17+4,90-Math.floor((t*10+k*23)%90),2,2,'#baf7fb')
+     }
+     d.tank.forEach((i,k)=>specimen(i,records.get(i)[2],Math.floor(135+Math.sin(t*.6+k*4)*115),14+k%4*20,t))
+    })
+    show();if(!Motion.calm())sh.every(100,show)
+    note('水族箱 '+d.tank.length+' / 12　'+d.tank.map(label).join('、'))
+   }
+   const options=sh.tab===6?d.photos:d.found.map(r=>r[0]).filter(i=>sh.tab!==4||i<180)
+   const id=options.includes(v.focus)?v.focus:options[0]
+   if(sh.tab===5){
+    pick(bar,words('拱廊 星廳 迴廊 長廳'),'hall','展廳')
+    const view=sh.canvas(row('hero'),300,180,()=>{
+     for(let p=0;p<135;p++){
+      const x=p%15*20,y=Math.floor(p/15)*20
+      box(x,y,20,20,p%2?'#cda579':'#f1d7a5')
+      if(p<badge){box(x+6,y+8,8,4,'#fff580');box(x+8,y+5,4,10,'#fff580')}
+     }
+     for(const [i,p] of d.displays)if(Math.floor(p/135)===v.hall){
+      const x=p%15*20+10,y=Math.floor(p%135/15)*20+10
+      box(x-9,y-8,18,17,i===id?'#bc4b41':ink);specimen(i,records.get(i)[2],x,y)
+     }
+    },'自由布展')
+    view.onclick=e=>{
+     const p=hit(view,e,15,9)+135*v.hall,existing=d.displays.find(r=>r[1]===p)
+     if(existing){v.focus=existing[0];draw()}
+     else if(id!==undefined)go('show',id,p)
+    }
+    note('點空格擺放或搬移，點展品查看。四廳共 540 格，已展示 '+d.displays.length+' 件。')
+    if(d.displays.some(r=>r[0]===id))button(bar,'撤展',()=>go('hide',id))
+   }
+   if(id===undefined){note('先到採集頁調查，拍照後即可收進相簿。');return}
+   const actions=row(),[,day,form]=records.get(id)
+   select(sh,actions,options.map(label),options.indexOf(id),n=>{v.focus=options[n];draw()},'藏品')
+   if(sh.tab===4)button(actions,d.tank.includes(id)?'移出':'放入水族箱',()=>go('tank',id))
+   if(sh.tab===3)button(actions,d.photos.includes(id)?'已拍攝':'拍照留念',()=>go('photo',id),{off:d.photos.includes(id)})
+   if(sh.tab===3||sh.tab===6){
+    const view=sh.canvas(row('hero'),112,54,()=>{
+     const k=type(id)
+     box(0,0,112,54,['#50adc5','#9ecd76','#99827a','#d7af72'][k])
+     for(let b=0;b<14;b++)box(b*8,44-(b+id)%6,5,10,'#ffffff44')
+     c.save();c.translate(56,27);c.scale(3,3);specimen(id,form,0,0);c.restore()
+    },label(id))
+    note(label(id)+' · '+sites[type(id)][site(id)]+' · 第 '+day+' 天 · '+'春夏秋冬'[Math.floor((day-1)/28)%4])
+    if(sh.tab===6)button(actions,'下載照片',()=>{
+     const link=document.createElement('a');link.href=view.toDataURL();link.download=label(id)+'.png';link.click()
+    })
+   }
+  }})
+ }
+
+ return {start,valid,walk,pets,groups,act,open,sites}
+})()
+if(typeof module!=='undefined')module.exports=Sanctuary
+
+</script><script>
+'use strict'
+// Farm and retail use one wallet. Display stock leaves the warehouse immediately.
+const Enterprise=(()=>{
+ const farm=()=>typeof module==='undefined'?Homestead:require('./homestead.js')
+ const names='麵包店 咖啡館 花店 魚市場 餐廳 家具店 服裝店 旅館 農產行 船具店'.split(' ')
+ const goods='番薯麵包 香草拿鐵 乾燥花 海魚拼盤 香煎蔬菜 松木椅 染布衫 住宿券 時蔬盒 防水帆'.split(' ')
+ const sources=[0,11,13,-1,3,-2,10,14,2,-2]
+ const crew='阿穗 芝芝 花芽 舟平 栗子 北森 織羽 夢子 禾風 洋一'.split(' ')
+ const zeros=n=>Array(n).fill(0)
+ const start=()=>({last:0,assistant:-1,facilities:0,stock:zeros(10),shelf:zeros(10),quality:zeros(10),price:zeros(10),shops:zeros(10),shift:zeros(10),sale:zeros(10),sold:zeros(10),seed:zeros(24),cargo:null,contracts:0,income:0,cost:0,log:[],harvest:0,award:0})
+ const keys=Object.keys(start()),num=(n,m=1e12)=>Number.isSafeInteger(n)&&n>=0&&n<=m
+ const arr=(v,n,m)=>Array.isArray(v)&&v.length===n&&Array.from(v).every(k=>num(k,m))
+ const order=day=>(day*7+3)%10
+ function valid(d,day=1e9){
+  return !!d&&Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k))&&num(d.last,day)&&Number.isInteger(d.assistant)&&d.assistant>=-1&&d.assistant<=2&&
+   num(d.facilities,31)&&arr(d.seed,24,3)&&arr(d.stock,10,999)&&arr(d.shelf,10,12)&&arr(d.quality,10,2)&&arr(d.price,10,2)&&arr(d.shops,10,1)&&arr(d.shift,10,2)&&arr(d.sale,10,day)&&arr(d.sold,10,1e9)&&
+   d.shops.every((v,i)=>v||!(d.shelf[i]||d.stock[i]||d.shift[i]||d.sale[i]||d.sold[i]||d.price[i]||d.quality[i]))&&
+   [d.income,d.cost,d.harvest].every(n=>num(n))&&num(d.contracts,day)&&num(d.award,Math.floor(day/112))&&
+   (d.cargo===null||arr(d.cargo,2,day+10)&&d.cargo[0]>0&&d.cargo[0]<=day&&d.cargo[1]===order(d.cargo[0])&&!!d.shops[d.cargo[1]])&&
+   Array.isArray(d.log)&&d.log.length<=28&&d.log.every((v,i)=>arr(v,4,1e12)&&v[0]>0&&v[0]<=day&&v[1]<=10&&v[2]<=1&&(!i||v[0]>=d.log[i-1][0]))
+ }
+ const base=i=>10+i*2
+ const area=(i,day)=>(i+Math.floor((day-1)/7))%3
+ const districts=['回聲港','白鹽港','紅帆埠']
+ const margin=(d,i,day)=>90+(day*11+i*7+area(i,day)*5)%31+Math.min(15,d.contracts)-Math.min(20,d.sold[i]%21)
+ const quote=(d,i,day)=>Math.round(base(i)*[1.35,1.7,2.15][d.price[i]]*(margin(d,i,day)+d.quality[i]*15)/100)
+ const demand=(d,i,day)=>Math.max(0,Math.min(8,Math.floor((margin(d,i,day)-65)/10)+d.quality[i]-2*d.price[i]))
+ const facilities=['溫室','蜂箱','魚塭','雞舍','牛棚']
+ const fee=[85,55,75,60,95]
+ function pay(t,k,n){
+  const d=t.enterprise
+  if(!num(t.home.coins+n)||!num(d[n>=0?'income':'cost']+Math.abs(n)))return false
+  t.home.coins+=n
+  if(n){
+   d[n>0?'income':'cost']+=Math.abs(n)
+   d.log.push([t.day,k,Number(n>0),Math.abs(n)])
+   if(d.log.length>28)d.log.shift()
+  }
+  return true
+ }
+ function sell(t,i,staff){
+  const d=t.enterprise,n=Math.min(d.shelf[i],demand(d,i,t.day))
+  if(!n||d.sale[i]===t.day)return false
+  const amount=quote(d,i,t.day)*n
+  if(staff&&!pay(t,i,-5)||!pay(t,i,amount))return false
+  d.shelf[i]-=n;d.sold[i]+=n;d.sale[i]=t.day
+  return true
+ }
+ function work(t,s,op,i,j){
+  const d=t.enterprise,H=farm(),h=t.homestead,day=s.day
+  if(op==='assistant'){
+   if(!num(i,2))return false
+   d.assistant=d.assistant===i?-1:i;return true
+  }
+  if(op==='build'){
+   if(!num(i,4)||d.facilities&(1<<i)||!pay(t,10,-fee[i]))return false
+   d.facilities|=1<<i;return true
+  }
+  if(op==='breed'||op==='plant'){
+   if(!num(i,23))return false
+   if(op==='breed'){
+    if(d.seed[i]===3)return false
+    for(let n=0;n<2;n++){
+     const k=H.best(h,i)
+     if(k===undefined)return false
+     h.store[i*3+k]--
+    }
+    d.seed[i]++;return true
+   }
+   const slot=h.beds.indexOf(null),before=t.home.coins
+   if(slot<0||!H.act(t,s,'plant',slot,i))return false
+   const cost=t.home.coins-before;t.home.coins=before
+   const p=t.homestead.beds[slot]
+   p[5]=Math.min(3,1+d.seed[i]);if(d.seed[i]===3)p[1]++
+   return pay(t,10,cost)
+  }
+  if(!num(i,9))return false
+  if(op==='open'){
+   if(d.shops[i]||!pay(t,i,-35-i*5))return false
+   d.shops[i]=1;return true
+  }
+  if(!d.shops[i])return false
+  switch(op){
+   case 'buy':if(!pay(t,i,-base(i)))return false;d.stock[i]++;break
+   case 'process':{
+    const crop=sources[i]
+    if(crop<0){
+     if(!s.bag[-crop])return false
+     s.bag[-crop]--
+    }else{
+     const q=H.best(h,crop)
+     if(q===undefined)return false
+     h.store[crop*3+q]--
+     d.quality[i]=Math.max(q,d.quality[i])
+    }
+    d.stock[i]+=2;break
+   }
+   case 'stock':if(!d.stock[i]||d.shelf[i]>=12)return false;d.stock[i]--;d.shelf[i]++;break
+   case 'return':if(!d.shelf[i])return false;d.stock[i]++;d.shelf[i]--;break
+   case 'price':if(!num(j,2)||d.price[i]===j||d.sale[i]===day)return false;d.price[i]=j;break
+   case 'shift':if(!num(j,2)||d.shift[i]===j)return false;d.shift[i]=j;break
+   case 'sell':return sell(t,i,false)
+   case 'dispatch':
+    if(d.cargo||i!==order(day)||d.stock[i]<4||!pay(t,i,-6))return false
+    d.stock[i]-=4;d.cargo=[day,i];break
+   default:return false
+  }
+  return true
+ }
+ function change(a,s,fn){
+  if(s.end!==-1||!arr(s.bag,3,1e10)||!num(s.day,1e9)||!s.day||!valid(a.enterprise,s.day))return false
+  const H=farm(),t=structuredClone({day:s.day,enterprise:a.enterprise,home:a.home,homestead:a.homestead})
+  Object.assign(t,{calling:a.calling,study:a.study})
+  const b={...s,bag:s.bag.slice()}
+  if(!fn(t,b)||!valid(t.enterprise,s.day)||!H.valid(t.homestead,s.day)||!num(t.home.coins)||!arr(b.bag,3,1e10))return false
+  a.home=t.home;a.homestead=t.homestead;a.enterprise=t.enterprise;s.bag=b.bag
+  return true
+ }
+ const act=(a,s,op,i,j)=>change(a,s,(t,b)=>work(t,b,op,i,j))
+ const scheduled=(mode,day)=>mode===1||mode===2&&day%7===0
+ function wake(a,s){
+  if(!a.enterprise||s.day<=a.enterprise.last)return false
+  return change(a,s,(t,b)=>{
+   const d=t.enterprise,H=farm(),day=s.day
+   d.last=day
+   if(d.cargo&&d.cargo[0]+2<=day){
+    const i=d.cargo[1]
+    if(pay(t,i,base(i)*7+10)){d.contracts++;d.cargo=null}
+   }
+   if(d.facilities||d.assistant>=0)t.homestead=structuredClone(H.settle(t.homestead,day))
+   if(d.facilities&1)for(const p of t.homestead.beds)if(p){p[2]=1;p[4]=0}
+   for(let n=1;n<5;n++){
+    const i=[0,1,3,0,4][n]
+    if(d.facilities&(1<<n)&&day%[1,3,4,2,5][n]===0&&d.shops[i]&&d.stock[i]<999)d.stock[i]++
+   }
+   if(d.assistant>=0&&t.home.coins>=4){
+    let jobs=0
+    for(let k=0;k<t.homestead.beds.length;k++){
+     const p=t.homestead.beds[k]
+     if(!p)continue
+     if(d.assistant!==1&&H.ripe(t.homestead,k,day)&&H.act(t,b,'harvest',k)){jobs++;d.harvest++;continue}
+     if(d.assistant!==0&&p[4]&&H.act(t,b,'pick',k))jobs++
+    }
+    if(d.assistant===2&&H.act(t,b,'water'))jobs++
+    if(jobs)pay(t,10,-4)
+   }
+   for(let i=0;i<10;i++)if(scheduled(d.shift[i],day)&&t.home.coins>=5&&t.home.coins+quote(d,i,day)*8<=1e12)sell(t,i,true)
+   if(day%112===0&&d.harvest>=10&&pay(t,10,80))d.award++
+   return true
+  })
+ }
+ function open(){
+  return Sheet.open({id:'enterprise',title:'港口商會',tabs:['我的商店','農場助手','商船訂單','收支帳本'],paint(sh){
+   const d=arch.enterprise,day=s.day,H=farm()
+   const text=t=>sh.el(sh.body,'p',t)
+   const action=(row,label,op,i,j,off=false)=>sh.button(row,label,()=>sh.act(()=>act(arch,s,op,i,j),label+' · 已記帳'),{off})
+   const select=(values,key)=>{
+    const picker=sh.el(sh.row(),'select')
+    picker.setAttribute('aria-label',key)
+    values.forEach((v,i)=>picker.add(new Option(v,i)))
+    picker.selectedIndex=sh.state[key]??0
+    picker.onchange=()=>{sh.state[key]=picker.selectedIndex;sh.draw()}
+    return picker.selectedIndex
+   }
+   if(!sh.tab){
+    const i=select(names.map((n,k)=>n+(d.shops[k]?' · 營業中':' · 招租')),'商店')
+    const price=quote(d,i,day),buyers=demand(d,i,day)
+    sh.canvas(sh.row('hero'),176,68,()=>{
+     box(0,0,176,68,'#9cdce0');box(0,44,176,24,'#e8bb81')
+     box(12,10,104,46,'#734035');box(16,15,96,36,'#98593e')
+     for(let n=0;n<12;n++){
+      const x=4+10*n,col=n%2?'#fff1ce':['#bc4342','#396e88','#508359'][i%3]
+      box(x,6,10,12,col);oval(x+5,18,5,3,col)
+      if(n<d.shelf[i]){const u=23+n%6*16,v=30+12*Math.floor(n/6);oval(u,v,5,4,['#f2bf55','#ba75a6','#75ab76'][i%3]);box(u-2,v-2,2,1,cream)}
+     }
+     box(10,48,108,8,'#512e35');box(10,48,108,2,'#e79257')
+     if(d.shops[i])Wardrobe.figure(139,56,Wardrobe.current())
+     if(buyers&&d.shelf[i])Townsfolk.draw((day+i)%100,162,61,0,0,-1,0)
+    })
+    text(districts[area(i,day)]+' · '+goods[i]+'　售價 '+price+'　預估客量 '+buyers+'　品牌 '+['街坊','精選','招牌'][d.quality[i]])
+    if(!d.shops[i])return action(sh.row(),'開設'+names[i]+' · '+(35+i*5),'open',i)
+    text('庫存 '+d.stock[i]+'　貨架 '+d.shelf[i]+'/12　累計售出 '+d.sold[i])
+    const row=sh.row(),src=sources[i]
+    action(row,'進貨 · '+base(i),'buy',i)
+    action(row,'加工 '+(src<0?['','銀魚','松木'][-src]:H.crops[src])+' → 2 份','process',i)
+    action(row,'上架','stock',i,null,!d.stock[i]||d.shelf[i]>=12)
+    action(row,'退回倉庫','return',i,null,!d.shelf[i])
+    const prices=sh.row()
+    ;['平價','標準','精品'].forEach((n,k)=>action(prices,(k===d.price[i]?'✓ ':'')+n,'price',i,k,d.sale[i]===day||k===d.price[i]))
+    action(prices,d.sale[i]===day?'今日已結帳':'招呼客人','sell',i,null,!d.shelf[i]||!buyers||d.sale[i]===day)
+    text(crew[i]+' · 排班從明天生效。自動成交才收 5 貝幣。高品質原料可提升品牌。')
+    const shifts=sh.row()
+    ;['自行經營','每日上工','每週第七天'].forEach((n,k)=>action(shifts,(k===d.shift[i]?'✓ ':'')+n,'shift',i,k,d.shift[i]===k))
+   }else if(sh.tab===1){
+    text('助手每天清晨協助露天農地，有工作才付 4 貝幣。再次選擇可停班。累計採收 '+d.harvest+' 畦，年度獎 '+d.award+' 次。')
+    const row=sh.row()
+    ;['採收','除蟲','採收、除蟲與澆水'].forEach((n,k)=>action(row,(k===d.assistant?'✓ ':'')+n,'assistant',k))
+    sh.button(row,'走訪農地',()=>{sh.close();H.open()})
+    const crop=select(H.crops,'品種')
+    text('育種 '+d.seed[crop]+'/3　每次消耗兩份，優先選高品質。滿級加速一天。')
+    const actions=sh.row()
+    action(actions,'選育 '+H.crops[crop],'breed',crop)
+    action(actions,'種在空地 · '+(10+2*(crop%5)),'plant',crop)
+    text('溫室每天防蟲補水。蜂箱、魚塭、雞舍、牛棚每 3、4、2、5 天供貨給咖啡館、魚市場、麵包店、餐廳各一份，需先開店。')
+    const build=sh.row()
+    facilities.forEach((f,k)=>action(build,f+(d.facilities&(1<<k)?' ✓':' · '+fee[k]),'build',k,null,!!(d.facilities&(1<<k))))
+   }else if(sh.tab===2){
+    const i=order(day)
+    text('商會聲望 '+d.contracts+'　每完成一單，售價係數提高一點，最多十五點。')
+    if(d.cargo)return text(goods[d.cargo[1]]+' × 4 已出港，第 '+(d.cargo[0]+2)+' 天自動結款。')
+    text(districts[area(i,day)]+' 急件 · '+goods[i]+' × 4　來自 '+names[i]+'，倉庫有 '+d.stock[i]+' 份。運費 6，兩天後收入 '+(base(i)*7+10)+'。')
+    action(sh.row(),'出貨','dispatch',i,null,d.stock[i]<4)
+   }else{
+    text('商會收入 '+d.income+'　成本 '+d.cost+'　現金淨流量 '+(d.income-d.cost))
+    text('最近 28 筆，不含自備原料的價值。')
+    for(const [at,i,plus,qty] of d.log.slice().reverse())sh.el(sh.body,'p','第 '+at+' 天　'+(names[i]||'農場')+'　'+(plus?'+':'−')+qty)
+   }
+  }})
+ }
+ return {start,valid,act,wake,open,order,demand,quote}
+})()
+if(typeof module!=='undefined')module.exports=Enterprise
+
+</script><script>
+'use strict'
 const Arch=(()=>{
  // Raise this whenever a save gains something the previous release would refuse, so that release stops writing.
- const format=13
+ const format=14
  const reserve=typeof module==='undefined'?Reserve:require('./reserve.js')
  const extensions=typeof module==='undefined'?{fields:Fields,tales:Tales,reef:Reef,almanac:Almanac}:
   {fields:require('./fields.js'),tales:require('./tales.js'),reef:require('./reef.js'),almanac:require('./almanac.js')}
@@ -10757,8 +12637,8 @@ const Arch=(()=>{
   {village:require('./village.js'),journey:require('./journey.js'),estate:require('./estate.js'),kin:require('./kin.js'),orchard:require('./orchard.js'),story:require('./story.js'),fair:require('./fair.js'),galley:require('./galley.js')}
  const letters=typeof module==='undefined'?Courier:require('./courier.js')
  // Records added since format 8: courier, isles and happenings in 9, wardrobe in 10, homestead, seafaring, townsfolk, saga, arcade, album, shores, deep, counter, calling, hearth, annals and derby in 11, manor, errand, cabin, parlor, exhibit, trail, ripple, heir and diary in 12. A file without one has simply not started it.
- const later=typeof module==='undefined'?{courier:letters,isles:Isles,happenings:Happenings,wardrobe:Wardrobe,homestead:Homestead,seafaring:Seafaring,townsfolk:Townsfolk,saga:Saga,arcade:Arcade,album:Album,shores:Shores,deep:Deep,counter:Counter,calling:Calling,hearth:Hearth,annals:Annals,derby:Derby,manor:Manor,errand:Errand,cabin:Cabin,parlor:Parlor,exhibit:Exhibit,trail:Trail,ripple:Ripple,heir:Heir,diary:Diary}:
-  {courier:letters,isles:require('./isles.js'),happenings:require('./happenings.js'),wardrobe:require('./wardrobe.js'),homestead:require('./homestead.js'),seafaring:require('./seafaring.js'),townsfolk:require('./townsfolk.js'),saga:require('./saga.js'),arcade:require('./arcade.js'),album:require('./album.js'),diary:require('./diary.js'),heir:require('./heir.js'),ripple:require('./ripple.js'),trail:require('./trail.js'),exhibit:require('./exhibit.js'),parlor:require('./parlor.js'),cabin:require('./cabin.js'),errand:require('./errand.js'),manor:require('./manor.js'),derby:require('./derby.js'),annals:require('./annals.js'),hearth:require('./hearth.js'),calling:require('./calling.js'),counter:require('./counter.js'),deep:require('./deep.js'),shores:require('./shores.js')}
+ const later=typeof module==='undefined'?{expedition:Expedition,chronicle:Chronicle,sanctuary:Sanctuary,enterprise:Enterprise,courier:letters,isles:Isles,happenings:Happenings,wardrobe:Wardrobe,homestead:Homestead,seafaring:Seafaring,townsfolk:Townsfolk,saga:Saga,arcade:Arcade,album:Album,shores:Shores,deep:Deep,counter:Counter,calling:Calling,hearth:Hearth,annals:Annals,derby:Derby,manor:Manor,errand:Errand,cabin:Cabin,parlor:Parlor,exhibit:Exhibit,trail:Trail,ripple:Ripple,heir:Heir,diary:Diary}:
+  {expedition:require('./expedition.js'),chronicle:require('./chronicle.js'),sanctuary:require('./sanctuary.js'),enterprise:require('./enterprise.js'),courier:letters,isles:require('./isles.js'),happenings:require('./happenings.js'),wardrobe:require('./wardrobe.js'),homestead:require('./homestead.js'),seafaring:require('./seafaring.js'),townsfolk:require('./townsfolk.js'),saga:require('./saga.js'),arcade:require('./arcade.js'),album:require('./album.js'),diary:require('./diary.js'),heir:require('./heir.js'),ripple:require('./ripple.js'),trail:require('./trail.js'),exhibit:require('./exhibit.js'),parlor:require('./parlor.js'),cabin:require('./cabin.js'),errand:require('./errand.js'),manor:require('./manor.js'),derby:require('./derby.js'),annals:require('./annals.js'),hearth:require('./hearth.js'),calling:require('./calling.js'),counter:require('./counter.js'),deep:require('./deep.js'),shores:require('./shores.js')}
  const islands='回聲港 霧笛礁 松脂島 珊瑚灣 風箏丘 沉鐘城 白鹽港 紅帆埠 琥珀林 月鯨海 極光臺 無名驛'.split(' ')
  // Name, discovery, promise A/B, permanent outcome A/B
  const people=[
@@ -10792,7 +12672,7 @@ const Arch=(()=>{
  const between=(n,a,b)=>Number.isSafeInteger(n)&&a<=n&&n<=b
  const vector=(a,n,lo,hi)=>Array.isArray(a)&&a.length===n&&a.every(x=>between(x,lo,hi))
  const start=home=>({
-  chest:[],study:reserve.study(),
+  chest:[],bins:reserve.bins(),study:reserve.study(),
   ...Object.fromEntries(Object.entries({...extensions,...frontier}).map(([name,rules])=>[name,rules.start()])),
   ...Object.fromEntries(Object.entries(later).map(([name,rules])=>[name,rules.start()])),home:home.start(),visited:0,unlocked:2,stories:Array(24).fill(0),policy:[-1,-1,-1],
   catBond:0,catDays:[0,0,0],following:false,partner:0,camp:null,news:null,careDay:0,habitats:0,history:[],projects:0,festivals:0,lastDay:0,trips:0,job:-1,sent:0,cargo:null,corrected:false,stampDay:0})
@@ -10913,7 +12793,7 @@ const Arch=(()=>{
   try{
    if(typeof raw!=='string'||raw.length>262144||new TextEncoder().encode(raw).length>262144)return null
    const data=JSON.parse(raw)
-   if(![5,6,7,8,9,10,11,12,format].includes(data.version)){
+   if(![5,6,7,8,9,10,11,12,13,format].includes(data.version)){
     const base=tide.read(raw)
     if(!base)return null
     const arch=start(home)
@@ -10939,13 +12819,18 @@ const Arch=(()=>{
     }
     for(const [name,rules] of Object.entries(later)){
      if(!Object.hasOwn(d,name))d[name]=rules.start()
-     else if(!rules.valid(d[name],base.day))return null
+     else if(!rules.valid(d[name],base.day,...(name==='sanctuary'?[d.fields.owned]:[])))return null
+    }
+    if(data.version<14){
+     const {wear,sets}=d.wardrobe
+     if(wear&&!later.wardrobe.legacy(wear)||sets.some(([,w])=>!later.wardrobe.legacy(w))||d.heir.line.some(([,w])=>!later.wardrobe.legacy(w)))return null
     }
     if(data.version<13){
      if(!Object.hasOwn(d,'chest'))d.chest=[]
      if(!Object.hasOwn(d,'study'))d.study=reserve.study()
      if(d.chest?.length||d.study?.last)return null
     }
+    if(!Object.hasOwn(d,'bins'))d.bins=reserve.bins()
     if(!reserve.valid(d,base,frontier.orchard))return null
     if(!Object.hasOwn(d,'catDays')){d.catDays=[0,0,0];d.catBond=0;d.following=false}
     if(!Object.hasOwn(d,'partner'))d.partner=0
@@ -12004,7 +13889,7 @@ function slots(data=null){
    .map(raw=>({raw,data:decode(raw)})).filter(x=>x.data).sort((a,b)=>b.data.base.day-a.data.base.day)
   if(daily.length)choices.push(['每日備份',()=>panel('每日備份','選擇一天預覽，還原到其他空槽。',daily.map(({raw,data})=>['第 '+data.base.day+' 天',()=>previewImport(raw)]))])
   if(VoyageVault.enabled)choices.push(['查看網站備份',rescueBrowser])
-  for(const [suffix,name] of [['.previous','上一代'],['.legacy','首次升級前'],['.before8','v8 升級前'],['.before9','v9 升級前'],['.before10','v10 升級前'],['.before11','v11 升級前'],['.before12','v12 升級前'],['.before13','v13 升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
+  for(const [suffix,name] of [['.previous','上一代'],['.legacy','首次升級前'],['.before8','v8 升級前'],['.before9','v9 升級前'],['.before10','v10 升級前'],['.before11','v11 升級前'],['.before12','v12 升級前'],['.before13','v13 升級前'],['.before14','v14 升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
    const raw=localStorage.getItem(saveKey+suffix)
    if(raw!==null)choices.push(['下載'+name,()=>downloadVoyage(raw)])
   }
@@ -12422,7 +14307,13 @@ const Controls=(()=>{
  const actions={up:'往北',down:'往南',left:'往西',right:'往東',run:'奔跑',use:'互動',guide:'導覽',bag:'背包',photo:'拍照'}
  const defaults={up:'w',down:'s',left:'a',right:'d',run:'shift',use:'e',guide:'h',bag:'b',photo:'p'}
  const fixed=new Set(['g','j','l','m','v','escape','enter','tab',' ','arrowup','arrowdown','arrowleft','arrowright'])
- const start=()=>({keys:{...defaults},font:1,calm:false,quest:true,zoom:1,stars:[],lesson:false,music:2,sfx:2,ambient:2,mute:false,news:''})
+ const slots=()=>Array.from({length:10},(_,i)=>i)
+ function swap(d,a,b){
+  if(![a,b].every(i=>Number.isInteger(i)&&i>=0&&i<10)||a===b)return false
+  ;[d.slots[a],d.slots[b]]=[d.slots[b],d.slots[a]]
+  return true
+ }
+ const start=()=>({slots:slots(),keys:{...defaults},font:1,calm:false,quest:true,zoom:1,stars:[],lesson:false,music:2,sfx:2,ambient:2,mute:false,news:''})
  function clean(raw){
   const d=start()
   if(!raw||typeof raw!=='object')return d
@@ -12432,6 +14323,7 @@ const Controls=(()=>{
   if(typeof raw.news==='string'&&raw.news.length<40)d.news=raw.news
   for(const k of ['calm','quest','lesson','mute'])if(typeof raw[k]==='boolean')d[k]=raw[k]
   if(Array.isArray(raw.stars))d.stars=[...new Set(raw.stars.filter(x=>typeof x==='string'&&/^[bfoh](0|[1-9]\d{0,2})$/.test(x)&&Number(x.slice(1))<({b:4,f:39,o:378,h:72})[x[0]]))]
+  if(Array.isArray(raw.slots)&&raw.slots.length===10&&slots().every(i=>raw.slots.includes(i)))d.slots=raw.slots.slice()
   const keys=raw.keys
   if(keys&&typeof keys==='object'){
    const next=Object.fromEntries(Object.keys(defaults).map(k=>[k,keys[k]]))
@@ -12469,6 +14361,7 @@ const Controls=(()=>{
    ['聲音',()=>Sound.open()],['左右手與高對比',()=>Journey.settings?Journey.settings():Journey.open()]])
  }
  function keyboard(){
+  Harbor.numberTools()
   panel('更改按鍵','選一個動作，再按下想用的鍵。',[...Object.keys(actions).map(k=>[actions[k]+'　'+data.keys[k].toUpperCase(),()=>capture(k)]),
    ['恢復預設',()=>{data.keys={...defaults};store();keyboard()}],['操作設定',open]])
  }
@@ -12486,7 +14379,7 @@ const Controls=(()=>{
   }
   window.addEventListener('keydown',listen,true)
  }
- return {actions,defaults,start,clean,bind,which,store,apply,open,get data(){return data}}
+ return {actions,defaults,swap,start,clean,bind,which,store,apply,open,get data(){return data}}
 })()
 if(typeof module!=='undefined')module.exports=Controls
 
@@ -12858,10 +14751,10 @@ const Satchel=(()=>{
   a.homestead?.store.forEach((n,k)=>add('h'+k,Homestead.crops[Math.floor(k/3)]+' · '+grades[k%3],'作物',n,Homestead.worth(k),'露天農地收成'))
   return rows
  }
- function view(rows,{kind=0,text='',sort='name',stars=[]}={}){
+ function view(rows,{kind=0,text='',sort='name',stars=[],favorites=false}={}){
   const word=text.trim().toLowerCase()
   const order={name:(a,b)=>a.name.localeCompare(b.name,'zh-Hant'),count:(a,b)=>b.count-a.count,price:(a,b)=>b.price-a.price}[sort]
-  return rows.filter(r=>(!kind||r.kind===kinds[kind])&&(!word||r.name.toLowerCase().includes(word)))
+  return rows.filter(r=>(!kind||r.kind===kinds[kind])&&(!favorites||stars.includes(r.id))&&(!word||[r.name,r.source,r.kind].some(field=>field?.toLowerCase().includes(word))))
    .sort((a,b)=>stars.includes(b.id)-stars.includes(a.id)||order(a,b)||a.id.localeCompare(b.id))
  }
  // Sells through each store's own rule, on a copy. Either the whole basket is sold or nothing is.
@@ -12870,7 +14763,7 @@ const Satchel=(()=>{
   if(s.end!==-1||!Array.isArray(basket)||!basket.length||new Set(basket.map(x=>x?.[0])).size!==basket.length)return null
   const next={home:structuredClone(a.home),fields:structuredClone(a.fields),orchard:structuredClone(a.orchard),...(a.homestead&&{homestead:structuredClone(a.homestead)}),...(a.townsfolk&&{townsfolk:a.townsfolk})},t=structuredClone(s),kindOf=new Map(items(a,s).map(r=>[r.id,r.kind]))
   for(const row of basket){
-   if(!Array.isArray(row)||typeof row[0]!=='string'||!/^[bfoh]\d{1,3}$/.test(row[0])||!Number.isInteger(row[1])||row[1]<1||row[1]>99)return null
+   if(!Array.isArray(row)||row.length!==2||!kindOf.has(row[0])||typeof row[0]!=='string'||!/^[bfoh]\d{1,3}$/.test(row[0])||!Number.isInteger(row[1])||row[1]<1||row[1]>99)return null
    const id=Number(row[0].slice(1)),before=next.home.coins
    if(row[0][0]==='b'){
     if(!Home.act(next.home,t,t.day,'sell',id,row[1]))return null
@@ -12886,12 +14779,34 @@ const Satchel=(()=>{
   }
   return {...next,base:t}
  }
+ const badges={
+  材料:['#4091b5',[0,2,62,251,255,62,2,0]],
+  作物:['#df9631',[8,44,58,28,46,28,8,8]],
+  花果:['#cc4c67',[6,12,126,255,255,126,60,0]],
+  動物產品:['#ad7846',[24,60,60,126,126,126,60,0]],
+  食物:['#c27333',[0,60,126,183,219,255,126,0]],
+  松木:['#8f5031',[6,15,31,62,124,248,240,96]]
+ }
+ function badge(r){
+  const icon=document.createElement('canvas')
+  icon.width=icon.height=8
+  icon.setAttribute('aria-hidden','true')
+  const brush=icon.getContext('2d'),[color,mask]=badges[r.name]||badges[r.kind]
+  mask.forEach((line,y)=>{
+   for(let x=0;x<8;x++)if(line&(128>>x)){
+    brush.fillStyle=y<2&&r.kind==='花果'?'#51844c':y>=6?'#704735':color
+    brush.fillRect(x,y,1,1)
+   }
+  })
+  return icon
+ }
+ let favorites=false
  let kind=0,sort='name',text='',picked=new Map()
  const total=rows=>rows.reduce((n,r)=>n+r.price*(picked.get(r.id)||0),0)
  function open(note=''){
   const rows=items(arch,s),stars=Controls.data.stars
   for(const id of picked.keys())if(!rows.some(r=>r.id===id))picked.delete(id)
-  const shown=view(rows,{kind,text,sort,stars})
+  const shown=view(rows,{kind,text,sort,stars,favorites})
   const again=()=>open()
   panel('背包','貝幣 '+arch.home.coins+'　'+rows.length+' 種物品'+(note?'\n'+note:''),[
    ['出售勾選　+'+total(rows)+' 貝幣',()=>{
@@ -12903,7 +14818,7 @@ const Satchel=(()=>{
   const list=document.createElement('div')
   list.className='satchel'
   const search=document.createElement('input')
-  search.placeholder='搜尋物品';search.value=text;search.maxLength=20;search.setAttribute('aria-label','搜尋物品')
+  search.placeholder='搜尋物品、來源或分類';search.value=text;search.maxLength=20;search.setAttribute('aria-label','搜尋物品')
   search.oninput=()=>{text=search.value;fill()}
   search.onkeydown=e=>{if(e.key!=='Escape')e.stopPropagation()}
   const tabs=document.createElement('div')
@@ -12913,10 +14828,15 @@ const Satchel=(()=>{
    b.textContent=name;b.setAttribute('aria-pressed',i===kind);b.onclick=()=>{kind=i;again()}
    tabs.append(b)
   })
+  const favorite=document.createElement('button')
+  favorite.textContent='只看最愛'
+  favorite.setAttribute('aria-pressed',favorites)
+  favorite.onclick=()=>{favorites=!favorites;again()}
+  tabs.append(favorite)
   const grid=document.createElement('ul')
   function fill(){
    grid.replaceChildren()
-   const visible=view(rows,{kind,text,sort,stars})
+   const visible=view(rows,{kind,text,sort,stars,favorites})
    for(const r of visible){
     const row=document.createElement('li'),name=document.createElement('span'),star=document.createElement('button')
     const less=document.createElement('button'),more=document.createElement('button'),n=picked.get(r.id)||0
@@ -12931,9 +14851,9 @@ const Satchel=(()=>{
     more.textContent='＋';more.setAttribute('aria-label','多賣一份 '+r.name);more.disabled=stars.includes(r.id)||n>=Math.min(99,r.count)
     less.onclick=()=>{n>1?picked.set(r.id,n-1):picked.delete(r.id);again()}
     more.onclick=()=>{picked.set(r.id,n+1);again()}
-    row.append(star,name,less,more);grid.append(row)
+    name.prepend(badge(r));row.append(star,name,less,more);grid.append(row)
    }
-   if(!visible.length)grid.textContent=rows.length?'沒有符合的物品。':'背包還是空的。去田地、釣台或柴堆看看吧。'
+   if(!visible.length)grid.textContent=rows.length?(favorites?'沒有符合的最愛。再按「只看最愛」顯示全部。':'沒有符合的物品。'):'背包還是空的。去田地、釣台或柴堆看看吧。'
   }
   fill()
   list.append(search,tabs,grid)
@@ -12950,7 +14870,16 @@ const Satchel=(()=>{
   picked.clear()
   return Sheet.open({id:'reserve',title:'家園收納箱',tabs:['存入','取回'],paint(sh){
    const take=sh.tab===1,stars=Controls.data.stars
-   const rows=take?stowed(arch,s):items(arch,s)
+   const bins=arch.bins??Reserve.bins(),selected=sh.state.bin??-1
+   const rows=(take?stowed(arch,s):items(arch,s)).filter(r=>selected<0||Reserve.bin(arch,r.id)===selected)
+   const tabs=sh.row()
+   ;['全部箱子',...bins.names].forEach((name,n)=>sh.button(tabs,name,()=>{sh.state.bin=n-1;sh.draw()},{on:n-1===selected}))
+   if(selected>=0){
+    const controls=sh.row(),input=sh.el(controls,'input')
+    input.value=bins.names[selected];input.maxLength=8;input.setAttribute('aria-label','箱子名稱')
+    sh.button(controls,'重新命名',()=>sh.act(()=>Reserve.rename(arch,selected,input.value.trim()),'已更新箱名。'))
+    sh.el(sh.body,'p','最多八個字，名稱不可重複。每種物品只佔一格，取空後回到預設分類。')
+   }
    const space=Reserve.capacity-Reserve.used(arch.chest)
    const verb=take?'取回':'存入'
    sh.el(sh.body,'strong','已收納 '+(Reserve.capacity-space)+' / '+Reserve.capacity+' 份')
@@ -12964,7 +14893,7 @@ const Satchel=(()=>{
    }
    const all=rows.filter(r=>take||!stars.includes(r.id)).map(r=>[r.id,r.count])
    const actions=sh.row()
-   sh.button(actions,take?'全部取回':'一鍵收納（保留最愛）',()=>transfer(all),{off:!all.length,cls:'main'})
+   sh.button(actions,selected>=0?(take?'取回這箱':'收納此分類'):take?'全部取回':'一鍵收納（保留最愛）',()=>transfer(all),{off:!all.length,cls:'main'})
    sh.button(actions,'回背包',()=>{sh.close();open()})
    if(!rows.length)return sh.el(sh.body,'p',take?'箱裡還沒有物品。':'背包還沒有物品。')
    const search=sh.el(sh.body,'input')
@@ -12978,6 +14907,13 @@ const Satchel=(()=>{
      if(!r.name.includes(word)&&!r.kind.includes(word))continue
      const card=sh.card(grid,(stars.includes(r.id)?'★ ':'')+r.name+' ×'+r.count,r.kind)
      const line=sh.el(card,'div','','row')
+     if(take){
+      const target=sh.el(line,'select')
+      target.setAttribute('aria-label',r.name+'移到箱子')
+      bins.names.forEach((name,i)=>target.add(new Option(name,i)))
+      target.selectedIndex=Reserve.bin(arch,r.id)
+      target.onchange=()=>sh.act(()=>Reserve.sort(arch,r.id,target.selectedIndex),'已移動整疊。')
+     }
      const max=Math.min(r.count,take?r.count:space)
      const input=sh.el(line,'input')
      input.type='number';input.min=1;input.max=max;input.value=1;input.setAttribute('aria-label',r.name+'數量')
@@ -13005,6 +14941,65 @@ const Satchel=(()=>{
  return {items,view,sell,kinds,open,chest,stowed,move:(...args)=>(node?require('./reserve.js'):Reserve).move(...args)}
 })()
 if(typeof module!=='undefined')module.exports=Satchel
+
+</script><script>
+'use strict'
+// Pixel weather is derived from the world clock. Never consume the gameplay RNG.
+const Breeze=(()=>{
+ const wrap=(x,n)=>Math.floor(x-n*Math.floor(x/n))
+ function air(rect,{w,h,sky,season,time,still,low}){
+  const t=still?0:time
+  if(sky==='海霧'){
+   rect(0,0,w,h,'#ecfbff30')
+   for(let i=0;i<(low?4:12);i++){
+    const a=wrap(i*139+t*(3+i%4),w+140)-140,b=wrap(i*83,h)
+    rect(a,b,140,5,'#f7ffff19')
+    rect(a+18,b-3,85,3,'#f7ffff19')
+   }
+  }
+  const snow=season===3,rain=!snow&&sky==='陣雨'
+  const wind=sky==='東風'?-1:sky==='西風'?1:0
+  if(rain)rect(0,0,w,h,'#2539621e')
+  if(!snow&&!rain&&!wind&&season===1)return
+  const count=Math.min(low?28:128,Math.ceil(w*h/(rain||snow?2300:12800)))
+  for(let j=0;j<count;j++){
+   const drift=rain?17:wind*24+5
+   const x=wrap(j*71+j*j*13+t*drift+(rain?0:6*Math.sin(t+j)),w)
+   const y=wrap(j*47+t*(rain?94:8+j%7),h)
+   if(snow){
+    const size=1+j%2
+    rect(x,y,size,size,'#fffdf2')
+   }else if(rain){
+    rect(x,y,1,2,'#ceeeffb0')
+    rect(x+1,y+2,1,2,'#ceeeff86')
+   }else{
+    const flip=Math.sin(t*3+j)>0
+    rect(x,y,flip?2:1,1,['#ffb1c9','#98d759','#e57835'][season])
+    rect(x+Number(flip),y+1,1,1,['#ffe8ed','#cde978','#ffd376'][season])
+   }
+  }
+ }
+ // NESW bit mask computed once per cached terrain chunk.
+ function coast(u,v,wet){
+  if(!wet(u,v))return 0
+  return (!wet(u,v-1))|(!wet(u+1,v)<<1)|(!wet(u,v+1)<<2)|(!wet(u-1,v)<<3)
+ }
+ function surf(rect,x,y,mask,phase,base=false){
+  for(let d=0;d<4;d++){
+   if(!(mask&(1<<d)))continue
+   for(let j=0;j<16;j+=4){
+    const depth=base?5:1+Math.round(1.4+1.4*Math.sin(phase+j*.28))
+    const k=d===1||d===2?16-depth:base?0:depth-1
+    const len=base?4:2+(j%8===0?1:0),thick=base?5:1
+    const color=base?'#58e2cb99':'#eaffefa8'
+    if(d%2)rect(x+k,y+j,thick,len,color)
+    else rect(x+j,y+k,len,thick,color)
+   }
+  }
+ }
+ return {air,coast,surf}
+})()
+if(typeof module!=='undefined')module.exports=Breeze
 
 </script><script>
 'use strict'
@@ -13693,12 +15688,13 @@ const Harbor=(()=>{
   panel('食物袋','麵包 ×'+s.bread+'\n'+(s.bread?'每位村民每天可以收一份。':'帶兩份金麥到風車磨坊就能烤麵包。'),[...hungry,['去風車磨坊',()=>goTo(16)],['雙園食堂的料理',()=>goTo(4)],['新廚房',()=>Homestead.open(1)]])
  }
  const toolset=[['鋤頭','hoe',()=>goTo('site0')],['水壺','can',()=>goTo(7,false)&&(after=waterAll,course.length||(after=null,waterAll()))],
-  ['釣竿','rod',()=>goTo('site1')],['斧頭','axe',()=>goTo('site2')],['食物','food',food],['背包','bag',()=>Satchel.open()],['衣櫥','coat',()=>Wardrobe.open()],['小馬','pony',()=>mount()]]
+  ['釣竿','rod',()=>goTo('site1')],['斧頭','axe',()=>goTo('site2')],['食物','food',food],['背包','bag',()=>Satchel.open()],['衣櫥','coat',()=>Wardrobe.open()],['小馬','pony',()=>mount()],
+  ['手帳','journal',()=>Diary.open()],['拍照','camera',()=>photo()]]
  // The pony waits wherever the traveller got off, and comes when whistled for.
- let riding=false,horse=null
+ let riding=false,horse=null,bike=false
  function mount(){
   if(!arch.hearth.pony)return Hearth.stable()
-  riding=!riding;horse=riding?null:[x,y,dx||1];doing=null
+  bike=false;riding=!riding;horse=riding?null:[x,y,dx||1];doing=null
   Motion.burst('dust',x*tile,y*tile-1,9,-dx);Sound.work(riding?'wood':'soil');Sound.chime(riding?[784,988]:[660])
  }
  // Photo mode: pose, turn, tint and frame. Nothing here is saved.
@@ -13708,10 +15704,116 @@ const Harbor=(()=>{
   title:()=>'回聲港 · '+'春夏秋冬'[Letters.season()]+'季 '+((s.day-1)%28+1)+' 日'
  }
  const turns=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]]
+ // Poses are local to this visit. A work action, movement or changing scene ends them.
+ let gesture=null
+ function bicycle(){
+  if(riding)mount()
+  bike=!bike;gesture=null;doing=null;halt()
+ }
+ function cycle(a,b,t,moving){
+  const f=dx||1
+  for(const k of [-1,1]){
+   const u=a+k*8
+   oval(u,b-3,5,5,ink);oval(u,b-3,4,4,'#dcf4df');oval(u,b-3,3,3,'#5f8b87')
+   const angle=moving?t*10:0
+   line(u,b-3,u+Math.round(cos(angle)*3),b-3+Math.round(sin(angle)*3),cream)
+   line(u,b-3,a,b-8,'#cf553d',2)
+  }
+  line(a-8,b-3,a+8,b-3,'#f8bc46',2)
+  line(a+f*8,b-3,a+f*7,b-14,ink,2);line(a+f*5,b-14,a+f*10,b-14,wood,2)
+  person(a,b-6,3,moving?Math.round(sin(t*10)):0,t,dx,dy,{name:'ride',t:0})
+ }
+ function atlas(){
+  show();if(hidden)photo()
+  menu.hidden=true
+  if(!map)chart()
+  let zoom=1,focus=[x,y],pin=null,search='',filter=0
+  Sheet.open({id:'atlas',title:'回聲港地圖',paint(sh){
+   const side=256/zoom,clamp=n=>Math.max(0,Math.min(size-side,Math.round(n-side/2)))
+   const left=clamp(focus[0]),top=clamp(focus[1])
+   const px=u=>(u-left)*zoom,py=v=>(v-top)*zoom
+   const view=sh.canvas(sh.body,256,256,()=>{
+    c.drawImage(map,left/2,top/2,side/2,side/2,0,0,256,256)
+    for(const r of stops)if(r.person){const at=spotOf(r);box(px(at.x)-1,py(at.y)-1,3,3,'#814b61')}
+    oval(px(x),py(y),4,4,cream);oval(px(x),py(y),2,2,'#dc472e')
+    if(pin){const a=px(pin[0]),b=py(pin[1]);box(a,b-10,1,11,ink);box(a+1,b-10,7,5,'#ffd146')}
+   },'紅點是你，紫點是居民。點陸地插旗。')
+   view.className='mapview'
+   view.onclick=e=>{
+    const rect=view.getBoundingClientRect(),u=Math.floor(left+(e.clientX-rect.left-view.clientLeft)*side/view.clientWidth),v=Math.floor(top+(e.clientY-rect.top-view.clientTop)*side/view.clientHeight)
+    if(!walk(u,v))return sh.note('這一格不能走，請點道路或草地。')
+    pin=focus=[u,v];sh.draw()
+   }
+   const bar=sh.row()
+   for(const n of [1,2,4])sh.button(bar,n+' 倍',()=>{zoom=n;sh.draw()},{on:n===zoom})
+   sh.button(bar,'我的位置',()=>{focus=[x,y];sh.draw()})
+   sh.button(bar,bike?'停放單車':'騎腳踏車',()=>{sh.close();bicycle();root.querySelector('.menu').focus({preventScroll:true})})
+   if(pin)sh.button(bar,'走到旗子 '+pin.join('、'),()=>{sh.close();navigate(...pin)})
+   sh.el(sh.body,'p','紅點是你，紫點是居民。點陸地插旗，再放大或出發。商會每日可營業一次。')
+   const row=sh.row(),query=sh.el(row,'input'),group=sh.el(row,'select')
+   query.placeholder='找地點或居民';query.value=search;query.setAttribute('aria-label',query.placeholder)
+   group.setAttribute('aria-label','地圖分類')
+   ;['附近','地點','居民'].forEach((n,i)=>group.add(new Option(n,i)))
+   group.selectedIndex=filter
+   const list=sh.row()
+   function fill(){
+    list.replaceChildren()
+    const candidates=stops.filter(r=>(!filter||Boolean(r.person)===(filter===2))&&r.name.includes(search.trim()))
+    const dist=r=>Math.hypot(x-spotOf(r).x,y-spotOf(r).y)
+    for(const r of candidates.sort((a,b)=>dist(a)-dist(b)).slice(0,12)){
+     sh.button(list,r.name+' · '+Math.ceil(dist(r))+' 格',()=>{sh.close();goTo(r.id)})
+    }
+    if(!candidates.length)sh.el(list,'p','沒有符合的目標。')
+   }
+   query.oninput=()=>{search=query.value;fill()}
+   group.onchange=()=>{filter=group.selectedIndex;fill()}
+   fill()
+  }})
+ }
+ function profile(){
+  show()
+  if(hidden)photo()
+  menu.hidden=true
+  const levels=Calling.jobs.map(({name},i)=>({name,level:Calling.level(Calling.xp(arch,i))}))
+  const best=levels.slice().sort((a,b)=>b.level-a.level)[0]
+  const role=levels[arch.calling.job]||best
+  const title=best.level===1?'初來的旅人':(role.level===50?'大師':'見習')+' · '+role.name
+  Sheet.open({id:'traveller',title:'旅人名片與動作',paint(sh){
+   const pic=sh.canvas(sh.body,480,200,()=>{
+    box(0,0,480,200,'#123e48');box(6,6,468,188,'#fff1cd');box(12,12,456,176,'#194f59')
+    const tile=document.createElement('canvas')
+    tile.width=52;tile.height=54
+    Wardrobe.portrait(tile,Wardrobe.current(),{x:26,y:46,scene:true})
+    c.drawImage(tile,18,19,156,162)
+    c.fillStyle='#ffd16c';c.font='bold 18px sans-serif';c.fillText('回聲港   /   第 '+s.day+' 天',194,52)
+    c.fillStyle='#fff1cd';c.font='bold 24px sans-serif';c.fillText(title,194,91,260)
+    c.font='16px sans-serif';c.fillText('第 '+(arch.heir.line.length+1)+' 代  ·  收藏 '+arch.fields.owned.length+' 件',194,127)
+    c.fillText('專長最高等級  '+best.level+' / 50',194,155)
+   },title+'，第 '+s.day+' 天')
+   pic.style.width='min(100%,480px)';pic.style.height='auto';pic.style.position='static'
+   const row=sh.row()
+   sh.button(row,'下載名片',()=>{
+    const a=document.createElement('a')
+    a.href=pic.toDataURL('image/png');a.download='回聲港旅人-'+s.day+'.png';a.click()
+   })
+   sh.button(row,'試衣間',()=>{sh.close();Wardrobe.open()})
+   sh.el(sh.body,'p','選一個動作回到港區，走動即可停止。減少動態時會保持定格。')
+   const actions=sh.row()
+   for(const [label,name] of Motion.poses.slice(0,-1))sh.button(actions,label,()=>{
+    sh.close()
+    if(riding)mount()
+    bike=false;doing=null;gesture=name||null;rested=performance.now()
+   },{on:(gesture||'')===name})
+   sh.el(sh.body,'h3','職業履歷')
+   const jobs=sh.row('tasks')
+   for(const {name,level} of levels)sh.el(jobs,'div',name+' · Lv. '+level,'card')
+  }})
+ }
  function photo(){
+  gesture=null
   hidden=!hidden
   root.classList.toggle('photo',hidden)
-  if(hidden){halt();menu.hidden=true;doing=null;fillStudio()}
+  if(hidden){bike=false;halt();menu.hidden=true;doing=null;fillStudio()}
  }
  function fillStudio(){
   const bar=root.querySelector('.studio'),at=[...bar.children].indexOf(document.activeElement)
@@ -13741,6 +15843,7 @@ const Harbor=(()=>{
   })
  }
  function press(){
+  gesture=null
   if(hidden)return snap()
   if(!menu.hidden){menu.hidden=true;return}
   if(near<0){halt();menu.hidden=false;return menu.firstChild?.focus()}
@@ -13759,6 +15862,8 @@ const Harbor=(()=>{
   food:'............/............/...kkkkkk.../..kggllggk../.kgglggglgk./.kggggggggk./.kwggggggwk./.kwwwwwwwwk./..kkkkkkkk..',
   coat:'............/..kkk..kkk../.kbbbkkbbbk./kbbbbwwbbbbk/kbkbbwwbbkbk/kkkbbwwbbkkk/..kbbwwbbk../..kbbwwbbk../..kbbwwbbk../..kkkkkkkk..',
   pony:'......kk..../.....kwwkk../....kwwwwwk./...kwwkwwwk./..kwwwwkwwk./..krwwwkkkk./.krwwwwk..../.krwwwwwk.../.krwwwwwwk../.kkkkkkkkk..',
+  journal:'..kkkkkkkk../.krrwwwwwrk./.krrkkkkkrk./.krrwwwwwrk./.krrwkkkwrk./.krrwwwwwrk./.krrwwwwwrk./.krrrrrrrrk./..kkkkkkkk..',
+  camera:'....kkkk..../...kbbbbk.../.kkkkkkkkkk./krrrkkkkrrrk/kbbkwwwwkbbk/kbbkwbbwkbbk/kbbkwwwwkbbk/kbbbkkkkbbbk/.kkkkkkkkkk.',
   bag:'....kkkk..../...kw..wk.../..kkkkkkkk../.krrrrrrrrk./.krrrrrrrrk./.kkkkggkkkk./.krrrggrrrk./.krrrrrrrrk./.krrrrrrrrk./..kkkkkkkk..'
  }
  // Tool pictures are drawn from the same pixels as the world.
@@ -13767,6 +15872,19 @@ const Harbor=(()=>{
   e.width=e.height=12;e.setAttribute('aria-hidden','true')
   emblems[name].split('/').forEach((row,j)=>[...row].forEach((k,i)=>{if(paints[k]){g.fillStyle=paints[k];g.fillRect(i,j,1,1)}}))
   return e
+ }
+ function numberTools(){
+  if(!tools)return
+  Array.from(tools.children).forEach((b,i)=>{
+   const digit=String((i+1)%10)
+   if(Controls.which(Controls.data,digit)){
+    delete b.dataset.digit
+    b.removeAttribute('aria-keyshortcuts')
+   }else{
+    b.dataset.digit=digit
+    b.setAttribute('aria-keyshortcuts',digit)
+   }
+  })
  }
  function build(){
   root=document.createElement('div')
@@ -13790,13 +15908,38 @@ const Harbor=(()=>{
   use.onclick=press
   // A clicked button must not swallow the next space bar.
   root.addEventListener('click',e=>{if(e.detail&&root.contains(document.activeElement))document.activeElement.blur()})
-  for(const [name,icon,fn] of toolset){
-   const b=document.createElement('button')
-   b.className=icon
-   b.append(emblem(icon),name)
-   b.onclick=()=>s.end>=0?festival():fn()
-   tools.append(b)
+  let dragged=-1
+  const arrange=(from,to)=>{
+   if(!Controls.swap(Controls.data,from,to))return
+   Controls.store()
+   renderTools()
+   numberTools()
+   tools.children[to].focus()
   }
+  function renderTools(){
+   tools.replaceChildren()
+   Controls.data.slots.forEach((id,i)=>{
+    const [name,icon,fn]=toolset[id]
+    const b=document.createElement('button')
+    b.className=icon
+    b.append(emblem(icon),name)
+    b.onclick=()=>s.end>=0?festival():fn()
+    b.title=name+' · 拖曳或按 Alt + 左右鍵交換位置'
+    b.draggable=true
+    b.ondragstart=e=>{dragged=i;e.dataTransfer.setData('text/plain',name)}
+    b.ondragover=e=>{if(dragged>=0)e.preventDefault()}
+    b.ondragend=()=>{dragged=-1}
+    b.ondrop=e=>{e.preventDefault();const from=dragged;dragged=-1;arrange(from,i)}
+    b.onkeydown=e=>{
+     if(!e.altKey||!['ArrowLeft','ArrowRight'].includes(e.key))return
+     e.stopPropagation();e.preventDefault()
+     arrange(i,i+(e.key==='ArrowLeft'?-1:1))
+    }
+    tools.append(b)
+   })
+  }
+  renderTools()
+  numberTools()
   radar=document.createElement('canvas')
   radar.width=radar.height=128;radar.className='radar'
   radar.setAttribute('aria-label','回聲港小地圖，點選最近建築前往')
@@ -13881,7 +16024,13 @@ const Harbor=(()=>{
  }
  function chunk(cx,cy,season){
   const id=cx+cy*16
-  if(chunks.has(id))return chunks.get(id)
+  if(chunks.has(id)){
+   const cached=chunks.get(id)
+   chunks.delete(id)
+   chunks.set(id,cached)
+   return cached
+  }
+  const shorelines=[]
   const layer=document.createElement('canvas')
   layer.width=layer.height=256
   const original=c
@@ -13891,11 +16040,19 @@ const Harbor=(()=>{
     const u=cx*16+a,v=cy*16+b
     const type=extra.has(u+size*v)&&kind(u,v)==='sea'?'sand':built[0]&&footbridge(u,v)||built[1]&&pier(u,v)?'bridge':kind(u,v)
     ground(a*tile,b*tile,type,(u*71+v*119+u*v)%397,season,kind(u,v+1),kind(u,v-1))
+    if(type==='sea'||type==='river'){
+     const mask=Breeze.coast(u,v,wet)
+     if(mask){
+      Breeze.surf(box,a*tile,b*tile,mask,0,true)
+      shorelines.push([u*tile,v*tile,mask])
+     }
+    }
    }
   }finally{c=original}
   if(chunks.size>=24)chunks.delete(chunks.keys().next().value)
-  chunks.set(id,layer)
-  return layer
+  const cached={layer,shorelines}
+  chunks.set(id,cached)
+  return cached
  }
  function key(e){
   const k=e.key.toLowerCase(),action=Controls.which(Controls.data,k)
@@ -13907,6 +16064,13 @@ const Harbor=(()=>{
   if(hidden)return true
   if(action==='guide'){halt();menu.hidden=!menu.hidden;if(!menu.hidden)menu.firstChild.focus();return true}
   if(!menu.hidden)return false
+  if(!action&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&/^[0-9]$/.test(k)){
+   e.preventDefault()
+   tools.children[(Number(k)+9)%10].click()
+   return true
+  }
+  if(!action&&k==='u'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){atlas();return true}
+  if(!action&&k==='q'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){profile();return true}
   if(action==='use'){e.preventDefault();press();return true}
   if(action==='bag'){halt();Satchel.open();return true}
   if(['up','down','left','right','run'].includes(action)){
@@ -13955,7 +16119,7 @@ const Harbor=(()=>{
   if(!moved){moved=true;lessonStep()}
   dx=Math.sign(Math.round(vx*2));dy=Math.sign(Math.round(vy*2))
   const fast=held.has('run')||held.has('padrun')||padRun
-  const step=Math.min(course.length?length:9,dt*(course.length?22:fast?11:6)*(Homestead.eaten(arch.homestead,s.day,1)?1.35:1)*(riding?1.5:1)*(1+Ripple.gain(arch,0)/100))
+  const step=Math.min(course.length?length:9,dt*(course.length?22:fast?11:6)*(Homestead.eaten(arch.homestead,s.day,1)?1.35:1)*(riding?1.5:bike?1.35:1)*(1+Ripple.gain(arch,0)/100))
   const u=x+step*vx/length,v=y+step*vy/length
   if(walk(Math.round(u),Math.round(y)))x=u
   if(walk(Math.round(x),Math.round(v)))y=v
@@ -13971,6 +16135,9 @@ const Harbor=(()=>{
  const greeted=new Map(),moods=new Map()
  const facing={site0:[1,-1],site1:[0,1],site2:[0,-1]}
  function perform(name,{item='',spot=''}={}){
+  gesture=null
+  if(bike&&['stretch','look','doze'].includes(name))return
+  bike=false
   if(!active||!Motion.acts[name]||Motion.calm())return
   if(riding)mount()
   doing={name,item,at:0,hit:0,...Motion.acts[name]}
@@ -14047,8 +16214,8 @@ const Harbor=(()=>{
   const dt=Math.min(.05,(ms-last)/1000)
   last=ms
   if(!idle||casting){Motion.drift(dt);if(!idle){float(ms);greet(ms)}}
-  if(moving){doing=null;rested=ms}
-  else if(!idle&&!doing&&!hidden&&ms-rested>9000){if(rested)perform(s.energy<=1?'doze':['stretch','look'][floor(ms/1000)%2]);rested=ms}
+  if(moving){gesture=null;doing=null;rested=ms}
+  else if(!gesture&&!idle&&!doing&&!hidden&&ms-rested>9000){if(rested)perform(s.energy<=1?'doze':['stretch','look'][floor(ms/1000)%2]);rested=ms}
   if(moving){
    const u=Math.round(x),v=Math.round(y),quick=held.has('run')||held.has('padrun')||padRun
    const under=pier(u,v)||crossing(u)&&Math.abs(y-135)<3?'bridge':kind(u,v),trace=prints.at(-1)
@@ -14092,7 +16259,14 @@ const Harbor=(()=>{
    c=ctx
    box(0,0,w,h,'#237ea0')
    for(let a=Math.max(0,floor(ox/256));a<=Math.min(15,floor((ox+w)/256));a++){
-    for(let b=Math.max(0,floor(oy/256));b<=Math.min(15,floor((oy+h)/256));b++)ctx.drawImage(chunk(a,b,season),a*256-ox,b*256-oy)
+    for(let b=Math.max(0,floor(oy/256));b<=Math.min(15,floor((oy+h)/256));b++){
+     const {layer,shorelines}=chunk(a,b,season)
+     ctx.drawImage(layer,a*256-ox,b*256-oy)
+     if(!arch.almanac.low)for(const [u,v,mask] of shorelines){
+      if(u>=ox-tile&&v>=oy-tile&&u<ox+w&&v<oy+h)
+       Breeze.surf(box,u-ox,v-oy,mask,time*2+(u+v)*.07)
+     }
+    }
    }
    if(!arch.almanac.low&&s.end<0&&s.energy>1)skyglass(ox,oy,w,h,time,false)
    footprints(ox,oy,ms,season)
@@ -14105,7 +16279,7 @@ const Harbor=(()=>{
    for(const g of grounds)if(g.under&&shown(g.mid[0]*tile-ox,g.mid[1]*tile-oy,g.reach||130))g.under(ox,oy,time)
    if(built[0]){const a=(river(121)+5)*tile-ox,b=121*tile-oy;if(shown(a,b))wheel(a,b,time)}
    // Trees, people and buildings share one back-to-front order.
-   const sprites=[],busy=hidden?studio.act(time):still?null:work(ms),fast=held.has('run')||held.has('padrun')||padRun
+   const sprites=[],busy=hidden?studio.act(time):gesture?{name:gesture,t:.5}:still?null:work(ms),fast=held.has('run')||held.has('padrun')||padRun
    w2=w/2;h2=h*.58
    for(let v=Math.max(0,floor(oy/tile));v<=Math.min(size-1,(oy+h)/tile+5);v++)for(let u=Math.max(0,floor(x-w/32)-1);u<=Math.min(size-1,x+w/32+1);u++){
     if(!woods[u+size*v])continue
@@ -14153,6 +16327,7 @@ const Harbor=(()=>{
    const stride2=moving?Math.round(sin(ms/1000*(fast?25:19))):0
    if(horse&&arch.hearth.pony)at(horse[0],horse[1],(a,b)=>{for(const k of [0,1])Hearth.pony(a,b,arch.hearth.pony,0,time,horse[2],0,k)})
    sprites.push([y+.01,()=>{
+    if(bike)return cycle(w/2,h*.58,time,moving)
     if(!riding)return person(w/2,h*.58,3,stride2,time,dx,dy,busy,fast)
     Hearth.pony(w/2,h*.58,arch.hearth.pony,stride2,time,dx,dy,0);person(w/2,h*.58-13-Math.abs(stride2),3,0,time,dx,dy,{name:'ride',t:0});Hearth.pony(w/2,h*.58,arch.hearth.pony,stride2,time,dx,dy,1)
    }])
@@ -14189,6 +16364,7 @@ const Harbor=(()=>{
    })
    waterway(ox,oy,w,h,time)
    square(ox,oy,w,h)
+   Chronicle.draw(ox,oy,w,h,time)
    if(!still)Motion.paint(ox,oy)
    if(!hidden||studio.people)for(const r of everyone()){
     const say=moods.get(r.name)
@@ -14205,14 +16381,7 @@ const Harbor=(()=>{
     lamps.push([186*tile-ox+30,184*tile-oy-60,90,'255,226,150'])
     Wildlife.glow(ctx,lamps.filter(([a,b,r])=>a>-r&&a<w+r&&b>-r&&b<h+r),time,s.end>=0||!s.energy?1:s.energy===1?.75:.4)
    }
-   if(!still){
-    if(sky==='海霧')box(0,0,w,h,'#ecfbff38')
-    if(sky==='陣雨'||season===3)for(let j=0;j<85;j++){
-     const a=(j*71+time*12)%w,b=(j*47+time*(season===3?12:94))%h
-     if(season===3)box(a,b,2,2,cream)
-     else line(a,b,a-1,b+4,'#d3f4ffac')
-    }
-   }
+   Breeze.air(box,{w,h,sky,season,time,still,low:arch.almanac.low})
    if(hidden){Motion.tint(ctx,w,h,studio.look);if(!bare)Motion.border(ctx,w,h,studio.frame,1,studio.title())}
   }finally{c=original;seed=previousSeed}
   near=-1
@@ -14418,7 +16587,7 @@ const Harbor=(()=>{
  }
  function hide(){
   if(!active)return
-  remember();halt();active=false;cancelAnimationFrame(raf)
+  bike=false;gesture=null;remember();halt();active=false;cancelAnimationFrame(raf)
   if(hidden)photo()
   document.body.classList.remove('roaming')
   root.hidden=true
@@ -14432,7 +16601,7 @@ const Harbor=(()=>{
  function update(){tally();if(active){root.classList.toggle('left',arch.journey.flip);refreshHud()}}
  // Step ashore at the end of the south pier.
  function dock(){halt();[x,y]=safe(128,213);remember();if(active)refreshHud()}
- return {goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
+ return {atlas,get bike(){return bike},profile,get gesture(){return gesture},numberTools,goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
   get active(){return active},get spot(){return [x,y]}}
 })()
 if(typeof module!=='undefined')module.exports=Harbor
@@ -14654,7 +16823,7 @@ function commit(action,i,v){
  if(action==='land')Arch.rescue(arch,s.day,i)
  const skill=['farm','fish','wood','bake','land'].indexOf(action)
  if(skill>=0)arch.home.xp[skill]=Math.min(1e9,arch.home.xp[skill]+5)
- if(action==='sleep'||action==='continue'){settle();Calling.wake(arch,s);Annals.wake(arch,s);Ripple.wake(arch,s)}
+ if(action==='sleep'||action==='continue'){settle();Calling.wake(arch,s);Annals.wake(arch,s);Ripple.wake(arch,s);Enterprise.wake(arch,s);Chronicle.wake(arch,s)}
  save();refresh();chime()
  if(action==='sleep'||action==='continue')Motion.day('第 '+s.day+' 天','春夏秋冬'[Letters.season()]+'季 '+((s.day-1)%28+1)+' 日 · '+Letters.weather())
  if(!persistent&&!locked)toast('無法存檔')

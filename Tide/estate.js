@@ -35,6 +35,21 @@ const Estate=(()=>{
   const q=p+dx+dy*W
   return Math.abs(dx)+Math.abs(dy)===1&&bounded(p%W+dx,W)&&bounded(q,N)&&[0,1,4,8,9].includes(floor[q])?q:p
  }
+ // Allow older enclosed rooms to load for repair. New designs need a path
+ // from the entrance stairs to the yard and room to step off every landing.
+ function blockedFloor(floors){
+  for(const [z,floor] of floors.entries()){
+   const seen=new Set([landing])
+   let edge=false
+   for(const p of seen){
+    if(p<W||p>=N-W||p%W===0||p%W===W-1){edge=true;break}
+    for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]])seen.add(step(floor,p,dx,dy))
+   }
+   if(seen.size===1||(!z&&!edge))return z+1
+  }
+  return 0
+ }
+ const encode=floors=>JSON.stringify({format:'EV-HOME-1',floors})
  function editor(initial,owned){
   const past=[],future=[]
   let current=initial
@@ -52,15 +67,26 @@ const Estate=(()=>{
    }
    next[z][i]=t
    if(!valid(next,1,owned))return false
+   return replace(next)
+  }
+  function importPlan(text){
+   if(typeof text!=='string'||text.length>8192)return false
+   try{
+    const data=JSON.parse(text)
+    if(data?.format!=='EV-HOME-1'||Object.keys(data).length!==2||!valid(data.floors,1,owned)||blockedFloor(data.floors))return false
+    return replace(data.floors)
+   }catch{return false}
+  }
+  function replace(next){
    past.push(current)
    if(past.length>64)past.shift()
    future.length=0;current=next
    return true
   }
-  return {value:()=>current,paint,undo:()=>swap(past,future),redo:()=>swap(future,past)}
+  return {value:()=>current,importPlan,paint,undo:()=>swap(past,future),redo:()=>swap(future,past)}
  }
  function save(a,next,day,commit){
-  if(!valid(next,day,a.fields.owned))return false
+  if(!valid(next,day,a.fields.owned)||blockedFloor(next))return false
   const old=a.estate
   a.estate=next
   try{if(commit())return true}catch{}
@@ -203,6 +229,29 @@ const Estate=(()=>{
   tools.forEach((name,i)=>select.add(new Option(name,i)))
   for(const id of owned)select.add(new Option('家具 · '+Fields.label(id),10+id))
   select.value='1'
+  const file=document.createElement('input')
+  file.type='file';file.accept='.json';file.hidden=true
+  d.append(file)
+  file.onchange=async()=>{
+   const source=file.files[0]
+   file.value=''
+   if(!source)return
+   const before=h.value()
+   let text=''
+   try{if(source.size<=8192)text=await source.text()}catch{}
+   if(!d.open)return
+   if(before!==h.value()||walking){message.textContent='編輯狀態已改變，請再匯入一次。';return}
+   if(!h.importPlan(text)){message.textContent='未匯入。請確認檔案格式、家具所有權與樓梯通道。';return}
+   pos=landing;hint()
+   message.textContent='已預覽三層配置，可復原。按儲存藍圖才會寫入。'
+  }
+  button(build,'匯入配置',()=>file.click())
+  button(build,'下載配置',()=>{
+   if(blockedFloor(h.value())){message.textContent='請先疏通樓梯與一樓出口。';return}
+   const link=document.createElement('a')
+   link.href='data:application/json;charset=utf-8,'+encodeURIComponent(encode(h.value()))
+   link.download='海風別院.json';link.click()
+  })
   button(build,'復原',()=>{if(h.undo())hint();else message.textContent='沒有可復原的步驟。'})
   button(build,'重做',()=>{if(h.redo())hint();else message.textContent='沒有可重做的步驟。'})
   walk.hidden=true
@@ -223,6 +272,12 @@ const Estate=(()=>{
    if(e.target===canvas&&!walking&&[' ','Enter'].includes(e.key)){e.preventDefault();place()}
   }
   button(actions,'儲存藍圖',()=>{
+   const blocked=blockedFloor(h.value())
+   if(blocked){
+    z=blocked-1;pos=landing;hint()
+    message.textContent=blocked===1?'請留一條從樓梯走到庭院邊界的通道。':blocked+' 樓的樓梯被包圍了，請移開旁邊的物件。'
+    return
+   }
    message.textContent=s.end===-1&&save(arch,h.value(),s.day,commitVoyage)?
     '三層藍圖已儲存。':'無法儲存，原配置未變，請重試。'
   })
@@ -235,6 +290,6 @@ const Estate=(()=>{
   const timer=setInterval(()=>{tick++;render()},350)
   d.onclose=()=>{clearInterval(timer);d.remove()}
  }
- return {start,valid,open,save,editor,step}
+ return {start,valid,open,save,editor,step,encode,blockedFloor}
 })()
 if(typeof module!=='undefined')module.exports=Estate

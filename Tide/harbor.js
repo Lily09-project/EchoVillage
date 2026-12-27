@@ -684,12 +684,13 @@ const Harbor=(()=>{
   panel('食物袋','麵包 ×'+s.bread+'\n'+(s.bread?'每位村民每天可以收一份。':'帶兩份金麥到風車磨坊就能烤麵包。'),[...hungry,['去風車磨坊',()=>goTo(16)],['雙園食堂的料理',()=>goTo(4)],['新廚房',()=>Homestead.open(1)]])
  }
  const toolset=[['鋤頭','hoe',()=>goTo('site0')],['水壺','can',()=>goTo(7,false)&&(after=waterAll,course.length||(after=null,waterAll()))],
-  ['釣竿','rod',()=>goTo('site1')],['斧頭','axe',()=>goTo('site2')],['食物','food',food],['背包','bag',()=>Satchel.open()],['衣櫥','coat',()=>Wardrobe.open()],['小馬','pony',()=>mount()]]
+  ['釣竿','rod',()=>goTo('site1')],['斧頭','axe',()=>goTo('site2')],['食物','food',food],['背包','bag',()=>Satchel.open()],['衣櫥','coat',()=>Wardrobe.open()],['小馬','pony',()=>mount()],
+  ['手帳','journal',()=>Diary.open()],['拍照','camera',()=>photo()]]
  // The pony waits wherever the traveller got off, and comes when whistled for.
- let riding=false,horse=null
+ let riding=false,horse=null,bike=false
  function mount(){
   if(!arch.hearth.pony)return Hearth.stable()
-  riding=!riding;horse=riding?null:[x,y,dx||1];doing=null
+  bike=false;riding=!riding;horse=riding?null:[x,y,dx||1];doing=null
   Motion.burst('dust',x*tile,y*tile-1,9,-dx);Sound.work(riding?'wood':'soil');Sound.chime(riding?[784,988]:[660])
  }
  // Photo mode: pose, turn, tint and frame. Nothing here is saved.
@@ -699,10 +700,116 @@ const Harbor=(()=>{
   title:()=>'回聲港 · '+'春夏秋冬'[Letters.season()]+'季 '+((s.day-1)%28+1)+' 日'
  }
  const turns=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]]
+ // Poses are local to this visit. A work action, movement or changing scene ends them.
+ let gesture=null
+ function bicycle(){
+  if(riding)mount()
+  bike=!bike;gesture=null;doing=null;halt()
+ }
+ function cycle(a,b,t,moving){
+  const f=dx||1
+  for(const k of [-1,1]){
+   const u=a+k*8
+   oval(u,b-3,5,5,ink);oval(u,b-3,4,4,'#dcf4df');oval(u,b-3,3,3,'#5f8b87')
+   const angle=moving?t*10:0
+   line(u,b-3,u+Math.round(cos(angle)*3),b-3+Math.round(sin(angle)*3),cream)
+   line(u,b-3,a,b-8,'#cf553d',2)
+  }
+  line(a-8,b-3,a+8,b-3,'#f8bc46',2)
+  line(a+f*8,b-3,a+f*7,b-14,ink,2);line(a+f*5,b-14,a+f*10,b-14,wood,2)
+  person(a,b-6,3,moving?Math.round(sin(t*10)):0,t,dx,dy,{name:'ride',t:0})
+ }
+ function atlas(){
+  show();if(hidden)photo()
+  menu.hidden=true
+  if(!map)chart()
+  let zoom=1,focus=[x,y],pin=null,search='',filter=0
+  Sheet.open({id:'atlas',title:'回聲港地圖',paint(sh){
+   const side=256/zoom,clamp=n=>Math.max(0,Math.min(size-side,Math.round(n-side/2)))
+   const left=clamp(focus[0]),top=clamp(focus[1])
+   const px=u=>(u-left)*zoom,py=v=>(v-top)*zoom
+   const view=sh.canvas(sh.body,256,256,()=>{
+    c.drawImage(map,left/2,top/2,side/2,side/2,0,0,256,256)
+    for(const r of stops)if(r.person){const at=spotOf(r);box(px(at.x)-1,py(at.y)-1,3,3,'#814b61')}
+    oval(px(x),py(y),4,4,cream);oval(px(x),py(y),2,2,'#dc472e')
+    if(pin){const a=px(pin[0]),b=py(pin[1]);box(a,b-10,1,11,ink);box(a+1,b-10,7,5,'#ffd146')}
+   },'紅點是你，紫點是居民。點陸地插旗。')
+   view.className='mapview'
+   view.onclick=e=>{
+    const rect=view.getBoundingClientRect(),u=Math.floor(left+(e.clientX-rect.left-view.clientLeft)*side/view.clientWidth),v=Math.floor(top+(e.clientY-rect.top-view.clientTop)*side/view.clientHeight)
+    if(!walk(u,v))return sh.note('這一格不能走，請點道路或草地。')
+    pin=focus=[u,v];sh.draw()
+   }
+   const bar=sh.row()
+   for(const n of [1,2,4])sh.button(bar,n+' 倍',()=>{zoom=n;sh.draw()},{on:n===zoom})
+   sh.button(bar,'我的位置',()=>{focus=[x,y];sh.draw()})
+   sh.button(bar,bike?'停放單車':'騎腳踏車',()=>{sh.close();bicycle();root.querySelector('.menu').focus({preventScroll:true})})
+   if(pin)sh.button(bar,'走到旗子 '+pin.join('、'),()=>{sh.close();navigate(...pin)})
+   sh.el(sh.body,'p','紅點是你，紫點是居民。點陸地插旗，再放大或出發。商會每日可營業一次。')
+   const row=sh.row(),query=sh.el(row,'input'),group=sh.el(row,'select')
+   query.placeholder='找地點或居民';query.value=search;query.setAttribute('aria-label',query.placeholder)
+   group.setAttribute('aria-label','地圖分類')
+   ;['附近','地點','居民'].forEach((n,i)=>group.add(new Option(n,i)))
+   group.selectedIndex=filter
+   const list=sh.row()
+   function fill(){
+    list.replaceChildren()
+    const candidates=stops.filter(r=>(!filter||Boolean(r.person)===(filter===2))&&r.name.includes(search.trim()))
+    const dist=r=>Math.hypot(x-spotOf(r).x,y-spotOf(r).y)
+    for(const r of candidates.sort((a,b)=>dist(a)-dist(b)).slice(0,12)){
+     sh.button(list,r.name+' · '+Math.ceil(dist(r))+' 格',()=>{sh.close();goTo(r.id)})
+    }
+    if(!candidates.length)sh.el(list,'p','沒有符合的目標。')
+   }
+   query.oninput=()=>{search=query.value;fill()}
+   group.onchange=()=>{filter=group.selectedIndex;fill()}
+   fill()
+  }})
+ }
+ function profile(){
+  show()
+  if(hidden)photo()
+  menu.hidden=true
+  const levels=Calling.jobs.map(({name},i)=>({name,level:Calling.level(Calling.xp(arch,i))}))
+  const best=levels.slice().sort((a,b)=>b.level-a.level)[0]
+  const role=levels[arch.calling.job]||best
+  const title=best.level===1?'初來的旅人':(role.level===50?'大師':'見習')+' · '+role.name
+  Sheet.open({id:'traveller',title:'旅人名片與動作',paint(sh){
+   const pic=sh.canvas(sh.body,480,200,()=>{
+    box(0,0,480,200,'#123e48');box(6,6,468,188,'#fff1cd');box(12,12,456,176,'#194f59')
+    const tile=document.createElement('canvas')
+    tile.width=52;tile.height=54
+    Wardrobe.portrait(tile,Wardrobe.current(),{x:26,y:46,scene:true})
+    c.drawImage(tile,18,19,156,162)
+    c.fillStyle='#ffd16c';c.font='bold 18px sans-serif';c.fillText('回聲港   /   第 '+s.day+' 天',194,52)
+    c.fillStyle='#fff1cd';c.font='bold 24px sans-serif';c.fillText(title,194,91,260)
+    c.font='16px sans-serif';c.fillText('第 '+(arch.heir.line.length+1)+' 代  ·  收藏 '+arch.fields.owned.length+' 件',194,127)
+    c.fillText('專長最高等級  '+best.level+' / 50',194,155)
+   },title+'，第 '+s.day+' 天')
+   pic.style.width='min(100%,480px)';pic.style.height='auto';pic.style.position='static'
+   const row=sh.row()
+   sh.button(row,'下載名片',()=>{
+    const a=document.createElement('a')
+    a.href=pic.toDataURL('image/png');a.download='回聲港旅人-'+s.day+'.png';a.click()
+   })
+   sh.button(row,'試衣間',()=>{sh.close();Wardrobe.open()})
+   sh.el(sh.body,'p','選一個動作回到港區，走動即可停止。減少動態時會保持定格。')
+   const actions=sh.row()
+   for(const [label,name] of Motion.poses.slice(0,-1))sh.button(actions,label,()=>{
+    sh.close()
+    if(riding)mount()
+    bike=false;doing=null;gesture=name||null;rested=performance.now()
+   },{on:(gesture||'')===name})
+   sh.el(sh.body,'h3','職業履歷')
+   const jobs=sh.row('tasks')
+   for(const {name,level} of levels)sh.el(jobs,'div',name+' · Lv. '+level,'card')
+  }})
+ }
  function photo(){
+  gesture=null
   hidden=!hidden
   root.classList.toggle('photo',hidden)
-  if(hidden){halt();menu.hidden=true;doing=null;fillStudio()}
+  if(hidden){bike=false;halt();menu.hidden=true;doing=null;fillStudio()}
  }
  function fillStudio(){
   const bar=root.querySelector('.studio'),at=[...bar.children].indexOf(document.activeElement)
@@ -732,6 +839,7 @@ const Harbor=(()=>{
   })
  }
  function press(){
+  gesture=null
   if(hidden)return snap()
   if(!menu.hidden){menu.hidden=true;return}
   if(near<0){halt();menu.hidden=false;return menu.firstChild?.focus()}
@@ -750,6 +858,8 @@ const Harbor=(()=>{
   food:'............/............/...kkkkkk.../..kggllggk../.kgglggglgk./.kggggggggk./.kwggggggwk./.kwwwwwwwwk./..kkkkkkkk..',
   coat:'............/..kkk..kkk../.kbbbkkbbbk./kbbbbwwbbbbk/kbkbbwwbbkbk/kkkbbwwbbkkk/..kbbwwbbk../..kbbwwbbk../..kbbwwbbk../..kkkkkkkk..',
   pony:'......kk..../.....kwwkk../....kwwwwwk./...kwwkwwwk./..kwwwwkwwk./..krwwwkkkk./.krwwwwk..../.krwwwwwk.../.krwwwwwwk../.kkkkkkkkk..',
+  journal:'..kkkkkkkk../.krrwwwwwrk./.krrkkkkkrk./.krrwwwwwrk./.krrwkkkwrk./.krrwwwwwrk./.krrwwwwwrk./.krrrrrrrrk./..kkkkkkkk..',
+  camera:'....kkkk..../...kbbbbk.../.kkkkkkkkkk./krrrkkkkrrrk/kbbkwwwwkbbk/kbbkwbbwkbbk/kbbkwwwwkbbk/kbbbkkkkbbbk/.kkkkkkkkkk.',
   bag:'....kkkk..../...kw..wk.../..kkkkkkkk../.krrrrrrrrk./.krrrrrrrrk./.kkkkggkkkk./.krrrggrrrk./.krrrrrrrrk./.krrrrrrrrk./..kkkkkkkk..'
  }
  // Tool pictures are drawn from the same pixels as the world.
@@ -758,6 +868,19 @@ const Harbor=(()=>{
   e.width=e.height=12;e.setAttribute('aria-hidden','true')
   emblems[name].split('/').forEach((row,j)=>[...row].forEach((k,i)=>{if(paints[k]){g.fillStyle=paints[k];g.fillRect(i,j,1,1)}}))
   return e
+ }
+ function numberTools(){
+  if(!tools)return
+  Array.from(tools.children).forEach((b,i)=>{
+   const digit=String((i+1)%10)
+   if(Controls.which(Controls.data,digit)){
+    delete b.dataset.digit
+    b.removeAttribute('aria-keyshortcuts')
+   }else{
+    b.dataset.digit=digit
+    b.setAttribute('aria-keyshortcuts',digit)
+   }
+  })
  }
  function build(){
   root=document.createElement('div')
@@ -781,13 +904,38 @@ const Harbor=(()=>{
   use.onclick=press
   // A clicked button must not swallow the next space bar.
   root.addEventListener('click',e=>{if(e.detail&&root.contains(document.activeElement))document.activeElement.blur()})
-  for(const [name,icon,fn] of toolset){
-   const b=document.createElement('button')
-   b.className=icon
-   b.append(emblem(icon),name)
-   b.onclick=()=>s.end>=0?festival():fn()
-   tools.append(b)
+  let dragged=-1
+  const arrange=(from,to)=>{
+   if(!Controls.swap(Controls.data,from,to))return
+   Controls.store()
+   renderTools()
+   numberTools()
+   tools.children[to].focus()
   }
+  function renderTools(){
+   tools.replaceChildren()
+   Controls.data.slots.forEach((id,i)=>{
+    const [name,icon,fn]=toolset[id]
+    const b=document.createElement('button')
+    b.className=icon
+    b.append(emblem(icon),name)
+    b.onclick=()=>s.end>=0?festival():fn()
+    b.title=name+' · 拖曳或按 Alt + 左右鍵交換位置'
+    b.draggable=true
+    b.ondragstart=e=>{dragged=i;e.dataTransfer.setData('text/plain',name)}
+    b.ondragover=e=>{if(dragged>=0)e.preventDefault()}
+    b.ondragend=()=>{dragged=-1}
+    b.ondrop=e=>{e.preventDefault();const from=dragged;dragged=-1;arrange(from,i)}
+    b.onkeydown=e=>{
+     if(!e.altKey||!['ArrowLeft','ArrowRight'].includes(e.key))return
+     e.stopPropagation();e.preventDefault()
+     arrange(i,i+(e.key==='ArrowLeft'?-1:1))
+    }
+    tools.append(b)
+   })
+  }
+  renderTools()
+  numberTools()
   radar=document.createElement('canvas')
   radar.width=radar.height=128;radar.className='radar'
   radar.setAttribute('aria-label','回聲港小地圖，點選最近建築前往')
@@ -872,7 +1020,13 @@ const Harbor=(()=>{
  }
  function chunk(cx,cy,season){
   const id=cx+cy*16
-  if(chunks.has(id))return chunks.get(id)
+  if(chunks.has(id)){
+   const cached=chunks.get(id)
+   chunks.delete(id)
+   chunks.set(id,cached)
+   return cached
+  }
+  const shorelines=[]
   const layer=document.createElement('canvas')
   layer.width=layer.height=256
   const original=c
@@ -882,11 +1036,19 @@ const Harbor=(()=>{
     const u=cx*16+a,v=cy*16+b
     const type=extra.has(u+size*v)&&kind(u,v)==='sea'?'sand':built[0]&&footbridge(u,v)||built[1]&&pier(u,v)?'bridge':kind(u,v)
     ground(a*tile,b*tile,type,(u*71+v*119+u*v)%397,season,kind(u,v+1),kind(u,v-1))
+    if(type==='sea'||type==='river'){
+     const mask=Breeze.coast(u,v,wet)
+     if(mask){
+      Breeze.surf(box,a*tile,b*tile,mask,0,true)
+      shorelines.push([u*tile,v*tile,mask])
+     }
+    }
    }
   }finally{c=original}
   if(chunks.size>=24)chunks.delete(chunks.keys().next().value)
-  chunks.set(id,layer)
-  return layer
+  const cached={layer,shorelines}
+  chunks.set(id,cached)
+  return cached
  }
  function key(e){
   const k=e.key.toLowerCase(),action=Controls.which(Controls.data,k)
@@ -898,6 +1060,13 @@ const Harbor=(()=>{
   if(hidden)return true
   if(action==='guide'){halt();menu.hidden=!menu.hidden;if(!menu.hidden)menu.firstChild.focus();return true}
   if(!menu.hidden)return false
+  if(!action&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&/^[0-9]$/.test(k)){
+   e.preventDefault()
+   tools.children[(Number(k)+9)%10].click()
+   return true
+  }
+  if(!action&&k==='u'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){atlas();return true}
+  if(!action&&k==='q'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){profile();return true}
   if(action==='use'){e.preventDefault();press();return true}
   if(action==='bag'){halt();Satchel.open();return true}
   if(['up','down','left','right','run'].includes(action)){
@@ -946,7 +1115,7 @@ const Harbor=(()=>{
   if(!moved){moved=true;lessonStep()}
   dx=Math.sign(Math.round(vx*2));dy=Math.sign(Math.round(vy*2))
   const fast=held.has('run')||held.has('padrun')||padRun
-  const step=Math.min(course.length?length:9,dt*(course.length?22:fast?11:6)*(Homestead.eaten(arch.homestead,s.day,1)?1.35:1)*(riding?1.5:1)*(1+Ripple.gain(arch,0)/100))
+  const step=Math.min(course.length?length:9,dt*(course.length?22:fast?11:6)*(Homestead.eaten(arch.homestead,s.day,1)?1.35:1)*(riding?1.5:bike?1.35:1)*(1+Ripple.gain(arch,0)/100))
   const u=x+step*vx/length,v=y+step*vy/length
   if(walk(Math.round(u),Math.round(y)))x=u
   if(walk(Math.round(x),Math.round(v)))y=v
@@ -962,6 +1131,9 @@ const Harbor=(()=>{
  const greeted=new Map(),moods=new Map()
  const facing={site0:[1,-1],site1:[0,1],site2:[0,-1]}
  function perform(name,{item='',spot=''}={}){
+  gesture=null
+  if(bike&&['stretch','look','doze'].includes(name))return
+  bike=false
   if(!active||!Motion.acts[name]||Motion.calm())return
   if(riding)mount()
   doing={name,item,at:0,hit:0,...Motion.acts[name]}
@@ -1038,8 +1210,8 @@ const Harbor=(()=>{
   const dt=Math.min(.05,(ms-last)/1000)
   last=ms
   if(!idle||casting){Motion.drift(dt);if(!idle){float(ms);greet(ms)}}
-  if(moving){doing=null;rested=ms}
-  else if(!idle&&!doing&&!hidden&&ms-rested>9000){if(rested)perform(s.energy<=1?'doze':['stretch','look'][floor(ms/1000)%2]);rested=ms}
+  if(moving){gesture=null;doing=null;rested=ms}
+  else if(!gesture&&!idle&&!doing&&!hidden&&ms-rested>9000){if(rested)perform(s.energy<=1?'doze':['stretch','look'][floor(ms/1000)%2]);rested=ms}
   if(moving){
    const u=Math.round(x),v=Math.round(y),quick=held.has('run')||held.has('padrun')||padRun
    const under=pier(u,v)||crossing(u)&&Math.abs(y-135)<3?'bridge':kind(u,v),trace=prints.at(-1)
@@ -1083,7 +1255,14 @@ const Harbor=(()=>{
    c=ctx
    box(0,0,w,h,'#237ea0')
    for(let a=Math.max(0,floor(ox/256));a<=Math.min(15,floor((ox+w)/256));a++){
-    for(let b=Math.max(0,floor(oy/256));b<=Math.min(15,floor((oy+h)/256));b++)ctx.drawImage(chunk(a,b,season),a*256-ox,b*256-oy)
+    for(let b=Math.max(0,floor(oy/256));b<=Math.min(15,floor((oy+h)/256));b++){
+     const {layer,shorelines}=chunk(a,b,season)
+     ctx.drawImage(layer,a*256-ox,b*256-oy)
+     if(!arch.almanac.low)for(const [u,v,mask] of shorelines){
+      if(u>=ox-tile&&v>=oy-tile&&u<ox+w&&v<oy+h)
+       Breeze.surf(box,u-ox,v-oy,mask,time*2+(u+v)*.07)
+     }
+    }
    }
    if(!arch.almanac.low&&s.end<0&&s.energy>1)skyglass(ox,oy,w,h,time,false)
    footprints(ox,oy,ms,season)
@@ -1096,7 +1275,7 @@ const Harbor=(()=>{
    for(const g of grounds)if(g.under&&shown(g.mid[0]*tile-ox,g.mid[1]*tile-oy,g.reach||130))g.under(ox,oy,time)
    if(built[0]){const a=(river(121)+5)*tile-ox,b=121*tile-oy;if(shown(a,b))wheel(a,b,time)}
    // Trees, people and buildings share one back-to-front order.
-   const sprites=[],busy=hidden?studio.act(time):still?null:work(ms),fast=held.has('run')||held.has('padrun')||padRun
+   const sprites=[],busy=hidden?studio.act(time):gesture?{name:gesture,t:.5}:still?null:work(ms),fast=held.has('run')||held.has('padrun')||padRun
    w2=w/2;h2=h*.58
    for(let v=Math.max(0,floor(oy/tile));v<=Math.min(size-1,(oy+h)/tile+5);v++)for(let u=Math.max(0,floor(x-w/32)-1);u<=Math.min(size-1,x+w/32+1);u++){
     if(!woods[u+size*v])continue
@@ -1144,6 +1323,7 @@ const Harbor=(()=>{
    const stride2=moving?Math.round(sin(ms/1000*(fast?25:19))):0
    if(horse&&arch.hearth.pony)at(horse[0],horse[1],(a,b)=>{for(const k of [0,1])Hearth.pony(a,b,arch.hearth.pony,0,time,horse[2],0,k)})
    sprites.push([y+.01,()=>{
+    if(bike)return cycle(w/2,h*.58,time,moving)
     if(!riding)return person(w/2,h*.58,3,stride2,time,dx,dy,busy,fast)
     Hearth.pony(w/2,h*.58,arch.hearth.pony,stride2,time,dx,dy,0);person(w/2,h*.58-13-Math.abs(stride2),3,0,time,dx,dy,{name:'ride',t:0});Hearth.pony(w/2,h*.58,arch.hearth.pony,stride2,time,dx,dy,1)
    }])
@@ -1180,6 +1360,7 @@ const Harbor=(()=>{
    })
    waterway(ox,oy,w,h,time)
    square(ox,oy,w,h)
+   Chronicle.draw(ox,oy,w,h,time)
    if(!still)Motion.paint(ox,oy)
    if(!hidden||studio.people)for(const r of everyone()){
     const say=moods.get(r.name)
@@ -1196,14 +1377,7 @@ const Harbor=(()=>{
     lamps.push([186*tile-ox+30,184*tile-oy-60,90,'255,226,150'])
     Wildlife.glow(ctx,lamps.filter(([a,b,r])=>a>-r&&a<w+r&&b>-r&&b<h+r),time,s.end>=0||!s.energy?1:s.energy===1?.75:.4)
    }
-   if(!still){
-    if(sky==='海霧')box(0,0,w,h,'#ecfbff38')
-    if(sky==='陣雨'||season===3)for(let j=0;j<85;j++){
-     const a=(j*71+time*12)%w,b=(j*47+time*(season===3?12:94))%h
-     if(season===3)box(a,b,2,2,cream)
-     else line(a,b,a-1,b+4,'#d3f4ffac')
-    }
-   }
+   Breeze.air(box,{w,h,sky,season,time,still,low:arch.almanac.low})
    if(hidden){Motion.tint(ctx,w,h,studio.look);if(!bare)Motion.border(ctx,w,h,studio.frame,1,studio.title())}
   }finally{c=original;seed=previousSeed}
   near=-1
@@ -1409,7 +1583,7 @@ const Harbor=(()=>{
  }
  function hide(){
   if(!active)return
-  remember();halt();active=false;cancelAnimationFrame(raf)
+  bike=false;gesture=null;remember();halt();active=false;cancelAnimationFrame(raf)
   if(hidden)photo()
   document.body.classList.remove('roaming')
   root.hidden=true
@@ -1423,7 +1597,7 @@ const Harbor=(()=>{
  function update(){tally();if(active){root.classList.toggle('left',arch.journey.flip);refreshHud()}}
  // Step ashore at the end of the south pier.
  function dock(){halt();[x,y]=safe(128,213);remember();if(active)refreshHud()}
- return {goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
+ return {atlas,get bike(){return bike},profile,get gesture(){return gesture},numberTools,goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
   get active(){return active},get spot(){return [x,y]}}
 })()
 if(typeof module!=='undefined')module.exports=Harbor

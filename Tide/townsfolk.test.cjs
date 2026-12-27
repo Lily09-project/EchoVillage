@@ -3,6 +3,39 @@ const assert=require('node:assert/strict')
 const T=require('./townsfolk.js'),B=require('./satchel.js'),Harbor=require('./harbor.js')
 const starts=Object.fromEntries(['home','fields','orchard','homestead','seafaring','happenings'].map(k=>[k,require('./'+k+'.js').start()]))
 const world=()=>({a:{...structuredClone(starts),townsfolk:T.start()},s:{day:1,bag:[90,90,90],bread:90,end:-1}})
+test('memories retain first meeting and gifts, cross one social link and never reward twice',()=>{
+ const {a,s}=world(),i=4,friend=0
+ assert.ok(T.act(a,s,'talk',i))
+ const gift=T.favourite(i)
+ assert.ok(T.act(a,s,'gift',i,gift))
+ assert.equal(T.rumour(a.townsfolk,friend,1),null)
+ const before=structuredClone(a.townsfolk)
+ assert.equal(T.act(a,s,'gift',i,gift),false)
+ assert.deepEqual(a.townsfolk,before)
+ s.day++
+ a.townsfolk=JSON.parse(JSON.stringify(a.townsfolk))
+ assert.equal(T.rumour(a.townsfolk,friend,2).from,i)
+ assert.equal(T.rumour(a.townsfolk,5,2),null)
+ assert.ok(T.act(a,s,'gift',i,gift))
+ assert.equal(T.rumour(a.townsfolk,friend,2).from,i)
+ assert.equal(T.rumour(a.townsfolk,friend,3).from,i)
+ assert.ok(T.act(a,s,'talk',friend))
+ assert.equal(a.townsfolk.heart[friend],2)
+ assert.equal(T.act(a,s,'talk',friend),false)
+ assert.equal(T.rumour(a.townsfolk,friend,2),null)
+ assert.ok(T.act(a,s,'talk',i))
+ assert.equal(a.townsfolk.memories[i][0],1)
+ assert.match(T.recall(a.townsfolk,i,40),/第 1 天/)
+ for(const bad of [[3,0,0,0],[1,2,0,0],[1,1,5,0],[1,1,1,3]]){
+  const d=structuredClone(a.townsfolk)
+  d.memories[i]=bad
+  assert.equal(T.valid(d,2),false)
+ }
+ const legacy=T.start()
+ delete legacy.memories
+ assert.ok(T.valid(legacy,1))
+ assert.equal(T.rumour(before,friend,3),null)
+})
 test('a hundred different neighbours bring three hundred different favours',()=>{
  assert.equal(T.people.length,100);assert.equal(new Set(T.people.map(p=>p.name)).size,100)
  const tasks=T.people.flatMap(p=>p.tasks);assert.equal(tasks.length,300)
