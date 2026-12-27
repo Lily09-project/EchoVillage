@@ -1,6 +1,19 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const W=require('./wardrobe.js')
+test('style codes round-trip without accepting invalid outfits or writing a save',()=>{
+ for(const [,wear] of W.looks){
+  const code=W.encode(wear)
+  assert.deepEqual(W.decode(code),wear)
+  assert.equal(W.decode(code+'0'),null)
+  assert.equal(W.decode(code.replace('EV1','EV2')),null)
+  const old=wear.slice(0,11)
+  assert.deepEqual(W.decode(W.encode(old)),[...old,0,9,0,9])
+  assert.equal(old.length,11)
+ }
+ for(const code of [null,1,'<img>','EV1-fffffffffffffff','EV1-000000000000000\n','a'.repeat(20000)])assert.equal(W.decode(code),null)
+ assert.equal(W.encode([]),null)
+})
 const S=require('./sound.js')
 const A=require('./arch.js'),Tide=require('./rules.js'),Home=require('./home.js')
 test('an outfit is worn, kept as a set and removed without touching the original',()=>{
