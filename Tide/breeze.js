@@ -2,7 +2,62 @@
 // Pixel weather is derived from the world clock. Never consume the gameplay RNG.
 const Breeze=(()=>{
  const wrap=(x,n)=>Math.floor(x-n*Math.floor(x/n))
- function air(rect,{w,h,sky,season,time,still,low}){
+ // Avoid responding to one missed frame, an inactive tab or a slow menu transition.
+ function governor(){
+  let slow=0,fast=0,reduced=false
+  return dt=>{
+   if(!(dt>0&&dt<250)){slow=fast=0;return reduced}
+   slow=dt>29?slow+1:0
+   fast=dt<21?fast+1:0
+   if(slow>=24)reduced=true
+   if(fast>=150)reduced=false
+   return reduced
+  }
+ }
+ function cast(rect,x,y,r,energy){
+  if(energy<=0)return
+  const angle=3-energy,depth=4+Math.abs(angle)*2
+  for(let i=1;i<=depth;i++){
+   const half=Math.round(r*(1-i*i/(depth*depth)*.48))
+   rect(x+Math.round(i*angle*.89)-half,y+i,half*2+1,1,'#282d5736')
+  }
+ }
+ function facade(rect,x,y,{distance,still,time,low,wind}){
+  if(still)time=0
+  const gap=Math.min(6,Math.ceil((2-distance)*6))
+  if(gap>0){
+   rect(x+3-gap,y-18,gap,14,'#382840')
+   rect(x+3-gap,y-6,gap,2,'#f5bc6c')
+   if(gap<6)rect(x+2-gap,y-12,1,2,'#ffdc90')
+  }
+  if(low)return
+  for(let i=0;i<3;i++){
+   const f=(time*.38+i/3)%1,size=3+Math.round(f*4)
+   const drift=Math.round(wind*f*12+2*Math.sin(f*6))
+   rect(x+16+drift,y-58-Math.floor(19*f),size,size-1,['#fff7dbbd','#fff7db85','#fff7db40'][Math.floor(f*3)])
+   rect(x+17+drift,y-59-Math.floor(19*f),size-2,1,'#fff7db68')
+  }
+ }
+ function arc(rect,w,h){
+  const radius=Math.max(8,Math.min(86,Math.floor(w*.34),Math.floor(h*.31)))
+  const colors=['#ff948db0','#ffc575b0','#fff7a1ac','#9ef3b2a8','#89dbffa6','#afa5f8a0']
+  const center=Math.round(w*.54)
+  // Fill each scanline between successive radii, including the steep tips.
+  for(let j=0;j<=radius;j+=2){
+   let edge=Math.floor(Math.sqrt(radius*radius-j*j))
+   for(let n=0;n<colors.length&&edge>=0;n++){
+    const r=radius-(n+1)*2
+    const inner=r<j?-1:Math.floor(Math.sqrt(r*r-j*j))
+    if(inner<0)rect(center-edge,12+radius-j,edge*2+1,2,colors[n])
+    else{
+     rect(center-edge,12+radius-j,edge-inner,2,colors[n])
+     rect(center+inner+1,12+radius-j,edge-inner,2,colors[n])
+    }
+    edge=inner
+   }
+  }
+ }
+ function air(rect,{w,h,sky,season,time,still,low,rainbow=false,storm=false}){
   const t=still?0:time
   if(sky==='海霧'){
    rect(0,0,w,h,'#ecfbff30')
@@ -15,6 +70,15 @@ const Breeze=(()=>{
   const snow=season===3,rain=!snow&&sky==='陣雨'
   const wind=sky==='東風'?-1:sky==='西風'?1:0
   if(rain)rect(0,0,w,h,'#2539621e')
+  if(rainbow)arc(rect,w,h)
+  if(storm&&rain&&!low&&!still&&t%9<.46){
+   // One short, local streak without a full-screen brightness change.
+   const x=Math.round(w*(.28+.43*(Math.floor(t/9)%2)))
+   for(let i=0;i<36;i++){
+    const offset=Math.floor(i*.56)-(i>=17?8:0)
+    rect(x-offset,7+i,3,1,'#fffadcbb')
+   }
+  }
   if(!snow&&!rain&&!wind&&season===1)return
   const count=Math.min(low?28:128,Math.ceil(w*h/(rain||snow?2300:12800)))
   for(let j=0;j<count;j++){
@@ -52,6 +116,6 @@ const Breeze=(()=>{
    }
   }
  }
- return {air,coast,surf}
+ return {air,coast,surf,cast,governor,facade}
 })()
 if(typeof module!=='undefined')module.exports=Breeze

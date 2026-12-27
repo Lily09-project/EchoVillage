@@ -1018,6 +1018,30 @@ const Harbor=(()=>{
   overlay.fillStyle='#fff9e4';overlay.fillRect(x/2-3,y/2-3,7,7)
   overlay.fillStyle='#ee3e34';overlay.fillRect(x/2-2,y/2-2,5,5)
  }
+ // Choose one unseen tile block beyond the leading edge. Visible blocks are
+ // touched each draw, so reserve at least one LRU slot for the candidate.
+ function ahead(cache,ox,oy,w,h,vx,vy){
+  const left=Math.max(0,Math.floor(ox/256)),right=Math.min(15,Math.floor((ox+w-1)/256))
+  const top=Math.max(0,Math.floor(oy/256)),bottom=Math.min(15,Math.floor((oy+h-1)/256))
+  if((right-left+1)*(bottom-top+1)>=24)return null
+  const col=vx<0?left-1:right+1,row=vy<0?top-1:bottom+1
+  if(vx&&col>=0&&col<16)for(let b=top;b<=bottom;b++)if(!cache.has(col+b*16))return [col,b]
+  if(vy&&row>=0&&row<16)for(let a=left;a<=right;a++)if(!cache.has(a+row*16))return [a,row]
+  return null
+ }
+ let pending=null
+ function prefetch(ox,oy,w,h,season){
+  if(pending!==null||typeof requestIdleCallback!=='function')return
+  const next=ahead(chunks,ox,oy,w,h,dx,dy)
+  if(!next)return
+  const startX=x,startY=y
+  pending=requestIdleCallback(deadline=>{
+   pending=null
+   if(!active||paused()||document.hidden||autoLow||arch.almanac.low||deadline.timeRemaining()<6)return
+   if(season!==Letters.season()||Math.hypot(x-startX,y-startY)>2||view.width!==w||view.height!==h)return
+   if(!chunks.has(next[0]+16*next[1]))chunk(...next,season)
+  })
+ }
  function chunk(cx,cy,season){
   const id=cx+cy*16
   if(chunks.has(id)){
@@ -1190,6 +1214,7 @@ const Harbor=(()=>{
   return s.friends[r.id]?'heart':s.votes[r.id]<0?'ask':'note'
  }
  function emote(key,name){const r=stops[stopOf(key)];const who=everyone().find(p=>p.at===r?.at);if(who)moods.set(who.name,[name,performance.now()+3200])}
+ let autoLow=false,qualitySample
  function render(ms){
   if(!active)return
   raf=requestAnimationFrame(render)
@@ -1204,6 +1229,8 @@ const Harbor=(()=>{
    if(ms-nextPaint>=1000/30)nextPaint=ms
    nextPaint+=1000/30
   }
+  qualitySample??=Breeze.governor()
+  autoLow=qualitySample(idle||arch.almanac.low?0:ms-last)
   if(!idle)stroll(Math.min(.05,(ms-last)/1000))
   if(!idle)follow(ms)
   const moving=!idle&&!hidden&&move(Math.min(.05,(ms-last)/1000))
@@ -1245,6 +1272,8 @@ const Harbor=(()=>{
  function draw(ms,moving,bare=false){
   const still=steady.matches||Controls.data.calm,time=still?0:ms/1000
   const season=Letters.season(),sky=Letters.weather()
+  const low=arch.almanac.low||autoLow,wind=sky==='東風'?-1:sky==='西風'?1:0
+  const sun=s.end>=0||sky==='海霧'||sky==='陣雨'?0:s.energy
   if(paintKey!==String(season)){chunks.clear();paintKey=String(season)}
   compass()
   const h=Math.round((innerWidth<innerHeight?435:348)/arch.journey.zoom/Controls.data.zoom),w=Math.round(h*innerWidth/innerHeight)
@@ -1254,17 +1283,18 @@ const Harbor=(()=>{
   try{
    c=ctx
    box(0,0,w,h,'#237ea0')
-   for(let a=Math.max(0,floor(ox/256));a<=Math.min(15,floor((ox+w)/256));a++){
-    for(let b=Math.max(0,floor(oy/256));b<=Math.min(15,floor((oy+h)/256));b++){
+   for(let a=Math.max(0,floor(ox/256));a<=Math.min(15,floor((ox+w-1)/256));a++){
+    for(let b=Math.max(0,floor(oy/256));b<=Math.min(15,floor((oy+h-1)/256));b++){
      const {layer,shorelines}=chunk(a,b,season)
      ctx.drawImage(layer,a*256-ox,b*256-oy)
-     if(!arch.almanac.low)for(const [u,v,mask] of shorelines){
+     if(!low)for(const [u,v,mask] of shorelines){
       if(u>=ox-tile&&v>=oy-tile&&u<ox+w&&v<oy+h)
        Breeze.surf(box,u-ox,v-oy,mask,time*2+(u+v)*.07)
      }
     }
    }
-   if(!arch.almanac.low&&s.end<0&&s.energy>1)skyglass(ox,oy,w,h,time,false)
+   if(moving&&!low)prefetch(ox,oy,w,h,season)
+   if(!low&&s.end<0&&s.energy>1)skyglass(ox,oy,w,h,time,false)
    footprints(ox,oy,ms,season)
    for(const [u,v] of course){
     if(Math.abs(u-x)<w/32&&Math.abs(v-y)<h/32)oval(u*tile-ox,v*tile-oy,2,2,cream)
@@ -1279,19 +1309,43 @@ const Harbor=(()=>{
    w2=w/2;h2=h*.58
    for(let v=Math.max(0,floor(oy/tile));v<=Math.min(size-1,(oy+h)/tile+5);v++)for(let u=Math.max(0,floor(x-w/32)-1);u<=Math.min(size-1,x+w/32+1);u++){
     if(!woods[u+size*v])continue
+    if(!low)Breeze.cast(box,u*tile-ox,v*tile-oy,10,sun)
+    const sway=still||low?0:Math.round(sin(time*1.9+u*.47+v*.08)*.78)+wind
     sprites.push([v,()=>{
-     const n=1+u*43+v*79,type=season===3||kind(u,v)==='snow'?3:season===0&&u%3===0?2:Number(season===2),paint=(a,b)=>{seed=n;tree(a,b,11,type)}
+     const n=1+u*43+v*79,type=season===3||kind(u,v)==='snow'?3:season===0&&u%3===0?2:Number(season===2),paint=(a,b)=>{seed=n;tree(a,b,11,type,sway)}
      if(Math.abs(x-u)<1.5&&v>=y&&v-y<3){c.globalAlpha=.35;paint(u*tile-ox,v*tile-oy);c.globalAlpha=1}
-     else Stroll.stamp('tree'+n+'.'+type,64,60,32,48,()=>paint(32,48))(u*tile-ox,v*tile-oy)
+     else Stroll.stamp('tree'+n+'.'+type+'.'+sway,64,60,32,48,()=>paint(32,48))(u*tile-ox,v*tile-oy)
     }])
    }
    for(let v=Math.max(1,floor(oy/tile));v<=Math.min(size-1,floor((oy+h)/tile)+1);v++)for(let u=Math.max(0,floor(ox/tile));u<=Math.min(size-1,floor((ox+w)/tile));u++){
     const n=(u*71+v*119+u*v)%397
+    if(!low&&season!==3&&n%17===0&&kind(u,v)==='grass'&&!woods[u+size*v]){
+     const lean=still?0:Math.round(sin(time*2+u*.5+v*.12)+wind*.5)
+     const a=u*tile-ox+5,b=v*tile-oy+7
+     box(a,b,1,4,'#448554');box(a+lean,b-2,1,3,'#539859')
+     if(n%2)box(a+lean-1,b-3,3,2,season===0?'#ffc9dd':'#fff3ac')
+    }
+    if(!low&&n%13===0&&kind(u,v)==='sea'&&wet(u,v)&&wet(u-1,v)&&wet(u+1,v)){
+     const phase=time*.95+n,dir=Math.cos(phase)<0?-1:1
+     for(let k=0;k<3;k++){
+      const a=u*tile-ox+Math.round(sin(phase)*9)+k*5-4
+      const b=v*tile-oy+4+k*4+Math.round(sin(time*2+k))
+      box(a,b,4,2,'#174c74a6');box(a+(dir>0?-1:4),b-1,1,3,'#15476e88')
+      box(a+1,b,2,1,'#a5dcca9e')
+     }
+    }
     if(n%4===0&&kind(u,v)==='river'&&kind(u,v-1)==='grass'&&wet(u,v))sprites.push([v-.6,()=>reeds(u*tile-ox,v*tile-oy+1,n,time,season)])
    }
    for(const [i,[,a,b]] of places.entries()){
     const px=a*tile-ox,py=b*tile-oy
-    if(shown(px,py,60))sprites.push([b-.4,()=>{if(i===16)return mill(px,py,time);house(px,py,i,time);if(season===3||kind(a,b)==='snow')snowcap(px,py,i)}])
+    if(!shown(px,py,60))continue
+    if(!low)Breeze.cast(box,px,py,25,sun)
+    sprites.push([b-.4,()=>{
+     if(i===16)return mill(px,py,time)
+     house(px,py,i,time)
+     if(season===3||kind(a,b)==='snow')snowcap(px,py,i)
+     Breeze.facade(box,px,py,{distance:Math.hypot(x-a,y-b),still,time:time+i*.37,low,wind})
+    }])
    }
    const at=(a,b,fn,r)=>{const px=a*tile-ox,py=b*tile-oy;if(shown(px,py,r))sprites.push([b,()=>fn(px,py)])}
    at(147,127.6,logs)
@@ -1328,7 +1382,7 @@ const Harbor=(()=>{
     Hearth.pony(w/2,h*.58,arch.hearth.pony,stride2,time,dx,dy,0);person(w/2,h*.58-13-Math.abs(stride2),3,0,time,dx,dy,{name:'ride',t:0});Hearth.pony(w/2,h*.58,arch.hearth.pony,stride2,time,dx,dy,1)
    }])
    sprites.sort((a,b)=>a[0]-b[0])
-   if(arch.almanac.low)for(const [,paint] of sprites)paint()
+   if(low)for(const [,paint] of sprites)paint()
    else{
     // Everything that stands goes on one clear sheet, which serves both the reflection and the scene.
     mirror??=document.createElement('canvas')
@@ -1369,7 +1423,7 @@ const Harbor=(()=>{
    if(s.end>=0||s.festival>=0)lanterns(ox,oy,w,h,time)
    box(0,0,w,h,Almanac.light(s)[1])
    if(s.end>=0||s.energy<=1)box(0,0,w,h,s.energy&&s.end<0?'#2a1c4a33':'#0d1a4a5c')
-   if(!arch.almanac.low&&(s.end>=0||s.energy<=1)){skyglass(ox,oy,w,h,time,true);glints(ox,oy,w,h,time)}
+   if(!low&&(s.end>=0||s.energy<=1)){skyglass(ox,oy,w,h,time,true);glints(ox,oy,w,h,time)}
    if(s.end>=0||s.energy<=2){
     const lamps=[]
     for(const side of [-1,1])for(const v of [-18,35])lamps.push([128*tile-ox+side*40,130*tile-oy+v-22,54])
@@ -1377,7 +1431,7 @@ const Harbor=(()=>{
     lamps.push([186*tile-ox+30,184*tile-oy-60,90,'255,226,150'])
     Wildlife.glow(ctx,lamps.filter(([a,b,r])=>a>-r&&a<w+r&&b>-r&&b<h+r),time,s.end>=0||!s.energy?1:s.energy===1?.75:.4)
    }
-   Breeze.air(box,{w,h,sky,season,time,still,low:arch.almanac.low})
+   Breeze.air(box,{w,h,sky,season,time,still,low,storm:season===1||s.day%2===0,rainbow:sun>0&&Happenings.list[event]?.[0]==='雨後的彩虹'})
    if(hidden){Motion.tint(ctx,w,h,studio.look);if(!bare)Motion.border(ctx,w,h,studio.frame,1,studio.title())}
   }finally{c=original;seed=previousSeed}
   near=-1
@@ -1583,6 +1637,7 @@ const Harbor=(()=>{
  }
  function hide(){
   if(!active)return
+  if(pending!==null){cancelIdleCallback(pending);pending=null}
   bike=false;gesture=null;remember();halt();active=false;cancelAnimationFrame(raf)
   if(hidden)photo()
   document.body.classList.remove('roaming')
@@ -1597,7 +1652,7 @@ const Harbor=(()=>{
  function update(){tally();if(active){root.classList.toggle('left',arch.journey.flip);refreshHud()}}
  // Step ashore at the end of the south pier.
  function dock(){halt();[x,y]=safe(128,213);remember();if(active)refreshHud()}
- return {atlas,get bike(){return bike},profile,get gesture(){return gesture},numberTools,goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
+ return {ahead,atlas,get bike(){return bike},profile,get gesture(){return gesture},numberTools,goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
   get active(){return active},get spot(){return [x,y]}}
 })()
 if(typeof module!=='undefined')module.exports=Harbor

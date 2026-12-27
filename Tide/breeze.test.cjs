@@ -29,3 +29,43 @@ test('only water tiles adjacent to land get a tide edge',()=>{
  assert.equal(B.coast(1,0,water),0)
  assert.equal(B.coast(0,0,(x,y)=>!x&&!y),15)
 })
+test('automatic detail resists single stalls, ignores tab suspensions and recovers slowly',()=>{
+ const sample=B.governor()
+ const run=(dt,n)=>Array.from({length:n},()=>sample(dt)).at(-1)
+ assert.equal(run(44,12),false)
+ assert.equal(sample(5000),false)
+ assert.equal(run(36,30),true)
+ assert.equal(run(16,60),true)
+ assert.equal(run(16,120),false)
+ assert.equal(run(25,200),false)
+})
+test('low sun reverses cast direction and night removes sun shadows',()=>{
+ const shadow=energy=>{const p=[];B.cast((...r)=>p.push(r),60,50,10,energy);return p}
+ assert.deepEqual(shadow(0),[])
+ assert.ok(shadow(6).at(-1)[0]<shadow(3).at(-1)[0])
+ assert.ok(shadow(1).at(-1)[0]>shadow(3).at(-1)[0])
+})
+test('chimney and door react independently to wind and approach',()=>{
+ const draw=(distance,still,time,low=false)=>{
+  const p=[]
+  B.facade((...row)=>p.push(row),50,90,{distance,still,time,low,wind:1})
+  return p
+ }
+ assert.notDeepEqual(draw(1,true,0),draw(4,true,0))
+ assert.deepEqual(draw(1,true,0),draw(1,true,2))
+ assert.notDeepEqual(draw(4,false,0),draw(4,false,2))
+ assert.deepEqual(draw(4,false,0,true),[])
+})
+test('rainbow is still under reduced motion and storm does not flash the whole frame',()=>{
+ const sky={sky:'晴朗',season:1,rainbow:true,still:true}
+ assert.ok(scene(sky).length>60)
+ const painted=new Set()
+ for(const [x,y,w,h] of scene(sky))for(let row=y;row<y+h;row++)painted.add(row)
+ assert.equal(painted.size,Math.max(...painted)-Math.min(...painted)+1)
+ assert.deepEqual(scene(sky),scene({...sky,time:67}))
+ assert.deepEqual(scene({...sky,rainbow:false}),[])
+ const storm=scene({storm:true,time:0})
+ assert.ok(storm.length>scene({time:0}).length)
+ assert.deepEqual(scene({storm:true,still:true}),scene({still:true}))
+ assert.deepEqual(scene({storm:true,low:true}),scene({low:true}))
+})
