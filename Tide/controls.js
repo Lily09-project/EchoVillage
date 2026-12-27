@@ -4,7 +4,13 @@ const Controls=(()=>{
  const actions={up:'往北',down:'往南',left:'往西',right:'往東',run:'奔跑',use:'互動',guide:'導覽',bag:'背包',photo:'拍照'}
  const defaults={up:'w',down:'s',left:'a',right:'d',run:'shift',use:'e',guide:'h',bag:'b',photo:'p'}
  const fixed=new Set(['g','j','l','m','v','escape','enter','tab',' ','arrowup','arrowdown','arrowleft','arrowright'])
- const start=()=>({keys:{...defaults},font:1,calm:false,quest:true,zoom:1,stars:[],lesson:false,music:2,sfx:2,ambient:2,mute:false,news:''})
+ const slots=()=>Array.from({length:10},(_,i)=>i)
+ function swap(d,a,b){
+  if(![a,b].every(i=>Number.isInteger(i)&&i>=0&&i<10)||a===b)return false
+  ;[d.slots[a],d.slots[b]]=[d.slots[b],d.slots[a]]
+  return true
+ }
+ const start=()=>({slots:slots(),keys:{...defaults},font:1,calm:false,quest:true,zoom:1,stars:[],lesson:false,music:2,sfx:2,ambient:2,mute:false,news:''})
  function clean(raw){
   const d=start()
   if(!raw||typeof raw!=='object')return d
@@ -14,6 +20,7 @@ const Controls=(()=>{
   if(typeof raw.news==='string'&&raw.news.length<40)d.news=raw.news
   for(const k of ['calm','quest','lesson','mute'])if(typeof raw[k]==='boolean')d[k]=raw[k]
   if(Array.isArray(raw.stars))d.stars=[...new Set(raw.stars.filter(x=>typeof x==='string'&&/^[bfoh](0|[1-9]\d{0,2})$/.test(x)&&Number(x.slice(1))<({b:4,f:39,o:378,h:72})[x[0]]))]
+  if(Array.isArray(raw.slots)&&raw.slots.length===10&&slots().every(i=>raw.slots.includes(i)))d.slots=raw.slots.slice()
   const keys=raw.keys
   if(keys&&typeof keys==='object'){
    const next=Object.fromEntries(Object.keys(defaults).map(k=>[k,keys[k]]))
@@ -51,6 +58,7 @@ const Controls=(()=>{
    ['聲音',()=>Sound.open()],['左右手與高對比',()=>Journey.settings?Journey.settings():Journey.open()]])
  }
  function keyboard(){
+  Harbor.numberTools()
   panel('更改按鍵','選一個動作，再按下想用的鍵。',[...Object.keys(actions).map(k=>[actions[k]+'　'+data.keys[k].toUpperCase(),()=>capture(k)]),
    ['恢復預設',()=>{data.keys={...defaults};store();keyboard()}],['操作設定',open]])
  }
@@ -68,6 +76,6 @@ const Controls=(()=>{
   }
   window.addEventListener('keydown',listen,true)
  }
- return {actions,defaults,start,clean,bind,which,store,apply,open,get data(){return data}}
+ return {actions,defaults,swap,start,clean,bind,which,store,apply,open,get data(){return data}}
 })()
 if(typeof module!=='undefined')module.exports=Controls

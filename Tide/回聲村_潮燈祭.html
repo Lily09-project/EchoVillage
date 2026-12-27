@@ -254,13 +254,17 @@ dialog[data-id=reserve] input[type=search]{width:100%;margin:4px 0 12px}
 dialog[data-id=reserve] .cards.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
 dialog[data-id=reserve] .card button{min-height:44px;min-width:68px}
 dialog[data-id=reserve] .capacity{display:block;width:100%;height:10px;accent-color:#227065;margin-top:6px}
+.gazette{margin:10px 0;background:#fff1cd;color:#423329;padding:4px 12px;border-block:3px double #a26733}
+.gazette summary{cursor:pointer;padding:12px 0;font-weight:800;min-height:44px}
+.gazette[open]{padding-bottom:12px}
 .satchel{white-space:normal;margin-top:10px}
 .satchel input{width:100%;max-width:none;margin:0 0 8px;min-height:44px}
 .satchel .tabs{display:flex;flex-wrap:wrap;gap:5px}
 .satchel .tabs [aria-pressed=true]{background:#d65336}
 .satchel ul{list-style:none;margin:8px 0 0;padding:0;max-height:38dvh;overflow:auto;touch-action:pan-y}
 .satchel li{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #dcb981}
-.satchel li span{flex:1;white-space:pre-line;line-height:1.35}
+.satchel li canvas{position:static;display:inline-block;width:20px;height:20px;vertical-align:middle;image-rendering:pixelated;margin-right:6px}
+.satchel li span{min-width:0;overflow-wrap:anywhere;flex:1;white-space:pre-line;line-height:1.35}
 .satchel button:disabled{opacity:.4}
 #launch #district{background:#166c62}
 #isle{width:100vw;height:100dvh;margin:0;padding:0;max-width:none;max-height:none;border:0;background:#237ea0 repeating-linear-gradient(#0000 0 46px,#ffffff14 46px 48px);color:#fff4c9;touch-action:none}
@@ -540,9 +544,13 @@ dialog[open]:not(#ocean,#isle,#roam,#stroll,.expedition){animation:rise .2s ease
 #shade article .news button:is(:hover,:focus-visible){background:var(--gold);color:#3a2a22}
 @media(min-width:1000px){#shade article:has(.news){width:min(96%,1180px)}.news{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(orientation:portrait){.news{grid-template-columns:minmax(0,1fr)}.news section{grid-template-columns:38% minmax(0,1fr);column-gap:12px}.news section{grid-template-rows:auto}.news canvas{grid-row:1/4}}
-/* Eight 44-pixel tools need 356 pixels. Narrower screens leave the coat to the menu and the wardrobe at home. */
-@media(max-width:700px){#harbor .tools{gap:1px;padding:3px 2px}#harbor .tools button{width:min(44px,calc((100vw - 18px)/8));padding:4px 0;font-size:12px}}
-@media(max-width:370px){#harbor .tools{gap:0;padding:2px 1px}}@media(max-width:356px),(max-width:640px) and (orientation:landscape){#harbor .tools .coat{display:none}}
+/* Keep the action area clear while every tool remains scrollable. */
+#harbor .tools{max-width:min(100vw - 272px,64vw);overflow-x:auto;scrollbar-width:none;touch-action:pan-x;scroll-snap-type:x proximity}
+#harbor .tools button{position:relative;flex:none;scroll-snap-align:center}
+#harbor .tools button[data-digit]::before{content:attr(data-digit);position:absolute;top:2px;left:3px;font:700 11px monospace}
+@media(max-width:700px){#harbor .tools{gap:1px;padding:3px 2px}#harbor .tools button{width:44px;padding:4px 0;font-size:12px}}
+@media(orientation:portrait){#harbor .tools{max-width:calc(100vw - 12px)}}
+@media(max-width:700px){#harbor .tools button[data-digit]::before{display:none}}
 /* Movement: item notes, curtains and the photo bar */
 #harbor .pop{position:absolute;left:50%;top:calc(58% - 6.4em);transform:translateX(-50%);z-index:1;padding:3px 12px;border-radius:99px;background:#fffaf0f2;border:1px solid var(--brass);color:#7c3524;font:700 1.05em/1.5 "Microsoft JhengHei",system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:var(--lift);animation:float 1.5s ease-out both}
 #harbor .pop.coin{background:#fff0bff2}
@@ -9922,10 +9930,27 @@ const Diary=(()=>{
  const brief=()=>{if(guiding(arch,s)){const r=lessons[arch.diary.page];return ready(arch,s)?r[0]+'有話跟你說':learned(arch,s,arch.diary.page)?'明天再找'+r[0]:r[0]+'教你'+r[2]}const n=total();return n?n+' 件事可以做':'今天的事都做完了'}
 
  function face(row,x,y,t=0){const [kind,i]=row[1];kind==='folk'?Townsfolk.draw(i,x,y,0,t):person(x,y,kind==='kin'?4+i:i,0,t)}
+ function bulletin(a,day){
+  if(!num(day,1e9)||!day)return null
+  const events=typeof module==='undefined'?Happenings:require('./happenings.js')
+  const town=typeof module==='undefined'?Townsfolk:require('./townsfolk.js')
+  const id=events.open(a.happenings,day)
+  const headline=id>=0?events.list[id][0]:day===1?'回聲港迎來新住戶':'今日的求助已解決'
+  const report=id>=0?events.list[id][2]:day===1?'到廣場認識鄰居，明天起留意港口消息。':'謝謝你伸出援手，明天再來看看吧。'
+  const market=['作物','花果','動物產品'].map((name,k)=>({name,percent:Math.round(town.rate(a,day,k)*100)}))
+  return {headline,report,market,sky:town.sky(day),tomorrow:town.sky(day+1)}
+ }
  function dayPage(sh){
   const list=today(),n=list.flat().length
   if(guiding(arch,s))guideCard(sh,arch.diary.page,true)
   sh.el(sh.body,'p',n?'點一項就帶你過去。全部不做也沒關係，明天都還在，除了標「只有今天」的。':'今天沒有什麼非做不可的事。去散散步，或早點睡。')
+  const paper=bulletin(arch,s.day)
+  const details=sh.el(sh.body,'details','','gazette')
+  sh.el(details,'summary','回聲港早報 · '+paper.headline)
+  sh.el(details,'p',paper.report)
+  sh.el(details,'p','今日'+paper.sky+'，明日'+paper.tomorrow+'。')
+  sh.el(details,'p','今日售價相對基準　'+paper.market.map(m=>m.name+' '+m.percent+'%').join('　'))
+  sh.button(details,'看市場行情',()=>{sh.close();Townsfolk.open(2)})
   list.forEach((l,k)=>{
    if(!l.length)return
    sh.el(sh.body,'h3',heads[k]+'　'+l.length);const grid=sh.row('tasks')
@@ -9958,7 +9983,7 @@ const Diary=(()=>{
   }
  }
  const open=(tab=0)=>s.end!==-1?panel('燈火仍明','看完祭典後再翻開手帳吧。'):Sheet.open({id:'diary',title:'今日手帳',tabs:['今天','十天引導 '+arch.diary.page+'/10','這一週'],tab,paint:sh=>[dayPage,guidePage,weekPage][sh.tab](sh)})
- return {lessons,prize,start,valid,act,ready,guiding,learned,today,total,brief,open}
+ return {bulletin,lessons,prize,start,valid,act,ready,guiding,learned,today,total,brief,open}
 })()
 if(typeof module!=='undefined')module.exports=Diary
 
@@ -12422,7 +12447,13 @@ const Controls=(()=>{
  const actions={up:'往北',down:'往南',left:'往西',right:'往東',run:'奔跑',use:'互動',guide:'導覽',bag:'背包',photo:'拍照'}
  const defaults={up:'w',down:'s',left:'a',right:'d',run:'shift',use:'e',guide:'h',bag:'b',photo:'p'}
  const fixed=new Set(['g','j','l','m','v','escape','enter','tab',' ','arrowup','arrowdown','arrowleft','arrowright'])
- const start=()=>({keys:{...defaults},font:1,calm:false,quest:true,zoom:1,stars:[],lesson:false,music:2,sfx:2,ambient:2,mute:false,news:''})
+ const slots=()=>Array.from({length:10},(_,i)=>i)
+ function swap(d,a,b){
+  if(![a,b].every(i=>Number.isInteger(i)&&i>=0&&i<10)||a===b)return false
+  ;[d.slots[a],d.slots[b]]=[d.slots[b],d.slots[a]]
+  return true
+ }
+ const start=()=>({slots:slots(),keys:{...defaults},font:1,calm:false,quest:true,zoom:1,stars:[],lesson:false,music:2,sfx:2,ambient:2,mute:false,news:''})
  function clean(raw){
   const d=start()
   if(!raw||typeof raw!=='object')return d
@@ -12432,6 +12463,7 @@ const Controls=(()=>{
   if(typeof raw.news==='string'&&raw.news.length<40)d.news=raw.news
   for(const k of ['calm','quest','lesson','mute'])if(typeof raw[k]==='boolean')d[k]=raw[k]
   if(Array.isArray(raw.stars))d.stars=[...new Set(raw.stars.filter(x=>typeof x==='string'&&/^[bfoh](0|[1-9]\d{0,2})$/.test(x)&&Number(x.slice(1))<({b:4,f:39,o:378,h:72})[x[0]]))]
+  if(Array.isArray(raw.slots)&&raw.slots.length===10&&slots().every(i=>raw.slots.includes(i)))d.slots=raw.slots.slice()
   const keys=raw.keys
   if(keys&&typeof keys==='object'){
    const next=Object.fromEntries(Object.keys(defaults).map(k=>[k,keys[k]]))
@@ -12469,6 +12501,7 @@ const Controls=(()=>{
    ['聲音',()=>Sound.open()],['左右手與高對比',()=>Journey.settings?Journey.settings():Journey.open()]])
  }
  function keyboard(){
+  Harbor.numberTools()
   panel('更改按鍵','選一個動作，再按下想用的鍵。',[...Object.keys(actions).map(k=>[actions[k]+'　'+data.keys[k].toUpperCase(),()=>capture(k)]),
    ['恢復預設',()=>{data.keys={...defaults};store();keyboard()}],['操作設定',open]])
  }
@@ -12486,7 +12519,7 @@ const Controls=(()=>{
   }
   window.addEventListener('keydown',listen,true)
  }
- return {actions,defaults,start,clean,bind,which,store,apply,open,get data(){return data}}
+ return {actions,defaults,swap,start,clean,bind,which,store,apply,open,get data(){return data}}
 })()
 if(typeof module!=='undefined')module.exports=Controls
 
@@ -12858,10 +12891,10 @@ const Satchel=(()=>{
   a.homestead?.store.forEach((n,k)=>add('h'+k,Homestead.crops[Math.floor(k/3)]+' · '+grades[k%3],'作物',n,Homestead.worth(k),'露天農地收成'))
   return rows
  }
- function view(rows,{kind=0,text='',sort='name',stars=[]}={}){
+ function view(rows,{kind=0,text='',sort='name',stars=[],favorites=false}={}){
   const word=text.trim().toLowerCase()
   const order={name:(a,b)=>a.name.localeCompare(b.name,'zh-Hant'),count:(a,b)=>b.count-a.count,price:(a,b)=>b.price-a.price}[sort]
-  return rows.filter(r=>(!kind||r.kind===kinds[kind])&&(!word||r.name.toLowerCase().includes(word)))
+  return rows.filter(r=>(!kind||r.kind===kinds[kind])&&(!favorites||stars.includes(r.id))&&(!word||[r.name,r.source,r.kind].some(field=>field?.toLowerCase().includes(word))))
    .sort((a,b)=>stars.includes(b.id)-stars.includes(a.id)||order(a,b)||a.id.localeCompare(b.id))
  }
  // Sells through each store's own rule, on a copy. Either the whole basket is sold or nothing is.
@@ -12870,7 +12903,7 @@ const Satchel=(()=>{
   if(s.end!==-1||!Array.isArray(basket)||!basket.length||new Set(basket.map(x=>x?.[0])).size!==basket.length)return null
   const next={home:structuredClone(a.home),fields:structuredClone(a.fields),orchard:structuredClone(a.orchard),...(a.homestead&&{homestead:structuredClone(a.homestead)}),...(a.townsfolk&&{townsfolk:a.townsfolk})},t=structuredClone(s),kindOf=new Map(items(a,s).map(r=>[r.id,r.kind]))
   for(const row of basket){
-   if(!Array.isArray(row)||typeof row[0]!=='string'||!/^[bfoh]\d{1,3}$/.test(row[0])||!Number.isInteger(row[1])||row[1]<1||row[1]>99)return null
+   if(!Array.isArray(row)||row.length!==2||!kindOf.has(row[0])||typeof row[0]!=='string'||!/^[bfoh]\d{1,3}$/.test(row[0])||!Number.isInteger(row[1])||row[1]<1||row[1]>99)return null
    const id=Number(row[0].slice(1)),before=next.home.coins
    if(row[0][0]==='b'){
     if(!Home.act(next.home,t,t.day,'sell',id,row[1]))return null
@@ -12886,12 +12919,34 @@ const Satchel=(()=>{
   }
   return {...next,base:t}
  }
+ const badges={
+  材料:['#4091b5',[0,2,62,251,255,62,2,0]],
+  作物:['#df9631',[8,44,58,28,46,28,8,8]],
+  花果:['#cc4c67',[6,12,126,255,255,126,60,0]],
+  動物產品:['#ad7846',[24,60,60,126,126,126,60,0]],
+  食物:['#c27333',[0,60,126,183,219,255,126,0]],
+  松木:['#8f5031',[6,15,31,62,124,248,240,96]]
+ }
+ function badge(r){
+  const icon=document.createElement('canvas')
+  icon.width=icon.height=8
+  icon.setAttribute('aria-hidden','true')
+  const brush=icon.getContext('2d'),[color,mask]=badges[r.name]||badges[r.kind]
+  mask.forEach((line,y)=>{
+   for(let x=0;x<8;x++)if(line&(128>>x)){
+    brush.fillStyle=y<2&&r.kind==='花果'?'#51844c':y>=6?'#704735':color
+    brush.fillRect(x,y,1,1)
+   }
+  })
+  return icon
+ }
+ let favorites=false
  let kind=0,sort='name',text='',picked=new Map()
  const total=rows=>rows.reduce((n,r)=>n+r.price*(picked.get(r.id)||0),0)
  function open(note=''){
   const rows=items(arch,s),stars=Controls.data.stars
   for(const id of picked.keys())if(!rows.some(r=>r.id===id))picked.delete(id)
-  const shown=view(rows,{kind,text,sort,stars})
+  const shown=view(rows,{kind,text,sort,stars,favorites})
   const again=()=>open()
   panel('背包','貝幣 '+arch.home.coins+'　'+rows.length+' 種物品'+(note?'\n'+note:''),[
    ['出售勾選　+'+total(rows)+' 貝幣',()=>{
@@ -12903,7 +12958,7 @@ const Satchel=(()=>{
   const list=document.createElement('div')
   list.className='satchel'
   const search=document.createElement('input')
-  search.placeholder='搜尋物品';search.value=text;search.maxLength=20;search.setAttribute('aria-label','搜尋物品')
+  search.placeholder='搜尋物品、來源或分類';search.value=text;search.maxLength=20;search.setAttribute('aria-label','搜尋物品')
   search.oninput=()=>{text=search.value;fill()}
   search.onkeydown=e=>{if(e.key!=='Escape')e.stopPropagation()}
   const tabs=document.createElement('div')
@@ -12913,10 +12968,15 @@ const Satchel=(()=>{
    b.textContent=name;b.setAttribute('aria-pressed',i===kind);b.onclick=()=>{kind=i;again()}
    tabs.append(b)
   })
+  const favorite=document.createElement('button')
+  favorite.textContent='只看最愛'
+  favorite.setAttribute('aria-pressed',favorites)
+  favorite.onclick=()=>{favorites=!favorites;again()}
+  tabs.append(favorite)
   const grid=document.createElement('ul')
   function fill(){
    grid.replaceChildren()
-   const visible=view(rows,{kind,text,sort,stars})
+   const visible=view(rows,{kind,text,sort,stars,favorites})
    for(const r of visible){
     const row=document.createElement('li'),name=document.createElement('span'),star=document.createElement('button')
     const less=document.createElement('button'),more=document.createElement('button'),n=picked.get(r.id)||0
@@ -12931,9 +12991,9 @@ const Satchel=(()=>{
     more.textContent='＋';more.setAttribute('aria-label','多賣一份 '+r.name);more.disabled=stars.includes(r.id)||n>=Math.min(99,r.count)
     less.onclick=()=>{n>1?picked.set(r.id,n-1):picked.delete(r.id);again()}
     more.onclick=()=>{picked.set(r.id,n+1);again()}
-    row.append(star,name,less,more);grid.append(row)
+    name.prepend(badge(r));row.append(star,name,less,more);grid.append(row)
    }
-   if(!visible.length)grid.textContent=rows.length?'沒有符合的物品。':'背包還是空的。去田地、釣台或柴堆看看吧。'
+   if(!visible.length)grid.textContent=rows.length?(favorites?'沒有符合的最愛。再按「只看最愛」顯示全部。':'沒有符合的物品。'):'背包還是空的。去田地、釣台或柴堆看看吧。'
   }
   fill()
   list.append(search,tabs,grid)
@@ -13005,6 +13065,65 @@ const Satchel=(()=>{
  return {items,view,sell,kinds,open,chest,stowed,move:(...args)=>(node?require('./reserve.js'):Reserve).move(...args)}
 })()
 if(typeof module!=='undefined')module.exports=Satchel
+
+</script><script>
+'use strict'
+// Pixel weather is derived from the world clock. Never consume the gameplay RNG.
+const Breeze=(()=>{
+ const wrap=(x,n)=>Math.floor(x-n*Math.floor(x/n))
+ function air(rect,{w,h,sky,season,time,still,low}){
+  const t=still?0:time
+  if(sky==='海霧'){
+   rect(0,0,w,h,'#ecfbff30')
+   for(let i=0;i<(low?4:12);i++){
+    const a=wrap(i*139+t*(3+i%4),w+140)-140,b=wrap(i*83,h)
+    rect(a,b,140,5,'#f7ffff19')
+    rect(a+18,b-3,85,3,'#f7ffff19')
+   }
+  }
+  const snow=season===3,rain=!snow&&sky==='陣雨'
+  const wind=sky==='東風'?-1:sky==='西風'?1:0
+  if(rain)rect(0,0,w,h,'#2539621e')
+  if(!snow&&!rain&&!wind&&season===1)return
+  const count=Math.min(low?28:128,Math.ceil(w*h/(rain||snow?2300:12800)))
+  for(let j=0;j<count;j++){
+   const drift=rain?17:wind*24+5
+   const x=wrap(j*71+j*j*13+t*drift+(rain?0:6*Math.sin(t+j)),w)
+   const y=wrap(j*47+t*(rain?94:8+j%7),h)
+   if(snow){
+    const size=1+j%2
+    rect(x,y,size,size,'#fffdf2')
+   }else if(rain){
+    rect(x,y,1,2,'#ceeeffb0')
+    rect(x+1,y+2,1,2,'#ceeeff86')
+   }else{
+    const flip=Math.sin(t*3+j)>0
+    rect(x,y,flip?2:1,1,['#ffb1c9','#98d759','#e57835'][season])
+    rect(x+Number(flip),y+1,1,1,['#ffe8ed','#cde978','#ffd376'][season])
+   }
+  }
+ }
+ // NESW bit mask computed once per cached terrain chunk.
+ function coast(u,v,wet){
+  if(!wet(u,v))return 0
+  return (!wet(u,v-1))|(!wet(u+1,v)<<1)|(!wet(u,v+1)<<2)|(!wet(u-1,v)<<3)
+ }
+ function surf(rect,x,y,mask,phase,base=false){
+  for(let d=0;d<4;d++){
+   if(!(mask&(1<<d)))continue
+   for(let j=0;j<16;j+=4){
+    const depth=base?5:1+Math.round(1.4+1.4*Math.sin(phase+j*.28))
+    const k=d===1||d===2?16-depth:base?0:depth-1
+    const len=base?4:2+(j%8===0?1:0),thick=base?5:1
+    const color=base?'#58e2cb99':'#eaffefa8'
+    if(d%2)rect(x+k,y+j,thick,len,color)
+    else rect(x+j,y+k,len,thick,color)
+   }
+  }
+ }
+ return {air,coast,surf}
+})()
+if(typeof module!=='undefined')module.exports=Breeze
 
 </script><script>
 'use strict'
@@ -13693,7 +13812,8 @@ const Harbor=(()=>{
   panel('食物袋','麵包 ×'+s.bread+'\n'+(s.bread?'每位村民每天可以收一份。':'帶兩份金麥到風車磨坊就能烤麵包。'),[...hungry,['去風車磨坊',()=>goTo(16)],['雙園食堂的料理',()=>goTo(4)],['新廚房',()=>Homestead.open(1)]])
  }
  const toolset=[['鋤頭','hoe',()=>goTo('site0')],['水壺','can',()=>goTo(7,false)&&(after=waterAll,course.length||(after=null,waterAll()))],
-  ['釣竿','rod',()=>goTo('site1')],['斧頭','axe',()=>goTo('site2')],['食物','food',food],['背包','bag',()=>Satchel.open()],['衣櫥','coat',()=>Wardrobe.open()],['小馬','pony',()=>mount()]]
+  ['釣竿','rod',()=>goTo('site1')],['斧頭','axe',()=>goTo('site2')],['食物','food',food],['背包','bag',()=>Satchel.open()],['衣櫥','coat',()=>Wardrobe.open()],['小馬','pony',()=>mount()],
+  ['手帳','journal',()=>Diary.open()],['拍照','camera',()=>photo()]]
  // The pony waits wherever the traveller got off, and comes when whistled for.
  let riding=false,horse=null
  function mount(){
@@ -13759,6 +13879,8 @@ const Harbor=(()=>{
   food:'............/............/...kkkkkk.../..kggllggk../.kgglggglgk./.kggggggggk./.kwggggggwk./.kwwwwwwwwk./..kkkkkkkk..',
   coat:'............/..kkk..kkk../.kbbbkkbbbk./kbbbbwwbbbbk/kbkbbwwbbkbk/kkkbbwwbbkkk/..kbbwwbbk../..kbbwwbbk../..kbbwwbbk../..kkkkkkkk..',
   pony:'......kk..../.....kwwkk../....kwwwwwk./...kwwkwwwk./..kwwwwkwwk./..krwwwkkkk./.krwwwwk..../.krwwwwwk.../.krwwwwwwk../.kkkkkkkkk..',
+  journal:'..kkkkkkkk../.krrwwwwwrk./.krrkkkkkrk./.krrwwwwwrk./.krrwkkkwrk./.krrwwwwwrk./.krrwwwwwrk./.krrrrrrrrk./..kkkkkkkk..',
+  camera:'....kkkk..../...kbbbbk.../.kkkkkkkkkk./krrrkkkkrrrk/kbbkwwwwkbbk/kbbkwbbwkbbk/kbbkwwwwkbbk/kbbbkkkkbbbk/.kkkkkkkkkk.',
   bag:'....kkkk..../...kw..wk.../..kkkkkkkk../.krrrrrrrrk./.krrrrrrrrk./.kkkkggkkkk./.krrrggrrrk./.krrrrrrrrk./.krrrrrrrrk./..kkkkkkkk..'
  }
  // Tool pictures are drawn from the same pixels as the world.
@@ -13767,6 +13889,19 @@ const Harbor=(()=>{
   e.width=e.height=12;e.setAttribute('aria-hidden','true')
   emblems[name].split('/').forEach((row,j)=>[...row].forEach((k,i)=>{if(paints[k]){g.fillStyle=paints[k];g.fillRect(i,j,1,1)}}))
   return e
+ }
+ function numberTools(){
+  if(!tools)return
+  Array.from(tools.children).forEach((b,i)=>{
+   const digit=String((i+1)%10)
+   if(Controls.which(Controls.data,digit)){
+    delete b.dataset.digit
+    b.removeAttribute('aria-keyshortcuts')
+   }else{
+    b.dataset.digit=digit
+    b.setAttribute('aria-keyshortcuts',digit)
+   }
+  })
  }
  function build(){
   root=document.createElement('div')
@@ -13790,13 +13925,38 @@ const Harbor=(()=>{
   use.onclick=press
   // A clicked button must not swallow the next space bar.
   root.addEventListener('click',e=>{if(e.detail&&root.contains(document.activeElement))document.activeElement.blur()})
-  for(const [name,icon,fn] of toolset){
-   const b=document.createElement('button')
-   b.className=icon
-   b.append(emblem(icon),name)
-   b.onclick=()=>s.end>=0?festival():fn()
-   tools.append(b)
+  let dragged=-1
+  const arrange=(from,to)=>{
+   if(!Controls.swap(Controls.data,from,to))return
+   Controls.store()
+   renderTools()
+   numberTools()
+   tools.children[to].focus()
   }
+  function renderTools(){
+   tools.replaceChildren()
+   Controls.data.slots.forEach((id,i)=>{
+    const [name,icon,fn]=toolset[id]
+    const b=document.createElement('button')
+    b.className=icon
+    b.append(emblem(icon),name)
+    b.onclick=()=>s.end>=0?festival():fn()
+    b.title=name+' · 拖曳或按 Alt + 左右鍵交換位置'
+    b.draggable=true
+    b.ondragstart=e=>{dragged=i;e.dataTransfer.setData('text/plain',name)}
+    b.ondragover=e=>{if(dragged>=0)e.preventDefault()}
+    b.ondragend=()=>{dragged=-1}
+    b.ondrop=e=>{e.preventDefault();const from=dragged;dragged=-1;arrange(from,i)}
+    b.onkeydown=e=>{
+     if(!e.altKey||!['ArrowLeft','ArrowRight'].includes(e.key))return
+     e.stopPropagation();e.preventDefault()
+     arrange(i,i+(e.key==='ArrowLeft'?-1:1))
+    }
+    tools.append(b)
+   })
+  }
+  renderTools()
+  numberTools()
   radar=document.createElement('canvas')
   radar.width=radar.height=128;radar.className='radar'
   radar.setAttribute('aria-label','回聲港小地圖，點選最近建築前往')
@@ -13881,7 +14041,13 @@ const Harbor=(()=>{
  }
  function chunk(cx,cy,season){
   const id=cx+cy*16
-  if(chunks.has(id))return chunks.get(id)
+  if(chunks.has(id)){
+   const cached=chunks.get(id)
+   chunks.delete(id)
+   chunks.set(id,cached)
+   return cached
+  }
+  const shorelines=[]
   const layer=document.createElement('canvas')
   layer.width=layer.height=256
   const original=c
@@ -13891,11 +14057,19 @@ const Harbor=(()=>{
     const u=cx*16+a,v=cy*16+b
     const type=extra.has(u+size*v)&&kind(u,v)==='sea'?'sand':built[0]&&footbridge(u,v)||built[1]&&pier(u,v)?'bridge':kind(u,v)
     ground(a*tile,b*tile,type,(u*71+v*119+u*v)%397,season,kind(u,v+1),kind(u,v-1))
+    if(type==='sea'||type==='river'){
+     const mask=Breeze.coast(u,v,wet)
+     if(mask){
+      Breeze.surf(box,a*tile,b*tile,mask,0,true)
+      shorelines.push([u*tile,v*tile,mask])
+     }
+    }
    }
   }finally{c=original}
   if(chunks.size>=24)chunks.delete(chunks.keys().next().value)
-  chunks.set(id,layer)
-  return layer
+  const cached={layer,shorelines}
+  chunks.set(id,cached)
+  return cached
  }
  function key(e){
   const k=e.key.toLowerCase(),action=Controls.which(Controls.data,k)
@@ -13907,6 +14081,11 @@ const Harbor=(()=>{
   if(hidden)return true
   if(action==='guide'){halt();menu.hidden=!menu.hidden;if(!menu.hidden)menu.firstChild.focus();return true}
   if(!menu.hidden)return false
+  if(!action&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&/^[0-9]$/.test(k)){
+   e.preventDefault()
+   tools.children[(Number(k)+9)%10].click()
+   return true
+  }
   if(action==='use'){e.preventDefault();press();return true}
   if(action==='bag'){halt();Satchel.open();return true}
   if(['up','down','left','right','run'].includes(action)){
@@ -14092,7 +14271,14 @@ const Harbor=(()=>{
    c=ctx
    box(0,0,w,h,'#237ea0')
    for(let a=Math.max(0,floor(ox/256));a<=Math.min(15,floor((ox+w)/256));a++){
-    for(let b=Math.max(0,floor(oy/256));b<=Math.min(15,floor((oy+h)/256));b++)ctx.drawImage(chunk(a,b,season),a*256-ox,b*256-oy)
+    for(let b=Math.max(0,floor(oy/256));b<=Math.min(15,floor((oy+h)/256));b++){
+     const {layer,shorelines}=chunk(a,b,season)
+     ctx.drawImage(layer,a*256-ox,b*256-oy)
+     if(!arch.almanac.low)for(const [u,v,mask] of shorelines){
+      if(u>=ox-tile&&v>=oy-tile&&u<ox+w&&v<oy+h)
+       Breeze.surf(box,u-ox,v-oy,mask,time*2+(u+v)*.07)
+     }
+    }
    }
    if(!arch.almanac.low&&s.end<0&&s.energy>1)skyglass(ox,oy,w,h,time,false)
    footprints(ox,oy,ms,season)
@@ -14205,14 +14391,7 @@ const Harbor=(()=>{
     lamps.push([186*tile-ox+30,184*tile-oy-60,90,'255,226,150'])
     Wildlife.glow(ctx,lamps.filter(([a,b,r])=>a>-r&&a<w+r&&b>-r&&b<h+r),time,s.end>=0||!s.energy?1:s.energy===1?.75:.4)
    }
-   if(!still){
-    if(sky==='海霧')box(0,0,w,h,'#ecfbff38')
-    if(sky==='陣雨'||season===3)for(let j=0;j<85;j++){
-     const a=(j*71+time*12)%w,b=(j*47+time*(season===3?12:94))%h
-     if(season===3)box(a,b,2,2,cream)
-     else line(a,b,a-1,b+4,'#d3f4ffac')
-    }
-   }
+   Breeze.air(box,{w,h,sky,season,time,still,low:arch.almanac.low})
    if(hidden){Motion.tint(ctx,w,h,studio.look);if(!bare)Motion.border(ctx,w,h,studio.frame,1,studio.title())}
   }finally{c=original;seed=previousSeed}
   near=-1
@@ -14432,7 +14611,7 @@ const Harbor=(()=>{
  function update(){tally();if(active){root.classList.toggle('left',arch.journey.flip);refreshHud()}}
  // Step ashore at the end of the south pier.
  function dock(){halt();[x,y]=safe(128,213);remember();if(active)refreshHud()}
- return {goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
+ return {numberTools,goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
   get active(){return active},get spot(){return [x,y]}}
 })()
 if(typeof module!=='undefined')module.exports=Harbor

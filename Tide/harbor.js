@@ -684,7 +684,8 @@ const Harbor=(()=>{
   panel('食物袋','麵包 ×'+s.bread+'\n'+(s.bread?'每位村民每天可以收一份。':'帶兩份金麥到風車磨坊就能烤麵包。'),[...hungry,['去風車磨坊',()=>goTo(16)],['雙園食堂的料理',()=>goTo(4)],['新廚房',()=>Homestead.open(1)]])
  }
  const toolset=[['鋤頭','hoe',()=>goTo('site0')],['水壺','can',()=>goTo(7,false)&&(after=waterAll,course.length||(after=null,waterAll()))],
-  ['釣竿','rod',()=>goTo('site1')],['斧頭','axe',()=>goTo('site2')],['食物','food',food],['背包','bag',()=>Satchel.open()],['衣櫥','coat',()=>Wardrobe.open()],['小馬','pony',()=>mount()]]
+  ['釣竿','rod',()=>goTo('site1')],['斧頭','axe',()=>goTo('site2')],['食物','food',food],['背包','bag',()=>Satchel.open()],['衣櫥','coat',()=>Wardrobe.open()],['小馬','pony',()=>mount()],
+  ['手帳','journal',()=>Diary.open()],['拍照','camera',()=>photo()]]
  // The pony waits wherever the traveller got off, and comes when whistled for.
  let riding=false,horse=null
  function mount(){
@@ -750,6 +751,8 @@ const Harbor=(()=>{
   food:'............/............/...kkkkkk.../..kggllggk../.kgglggglgk./.kggggggggk./.kwggggggwk./.kwwwwwwwwk./..kkkkkkkk..',
   coat:'............/..kkk..kkk../.kbbbkkbbbk./kbbbbwwbbbbk/kbkbbwwbbkbk/kkkbbwwbbkkk/..kbbwwbbk../..kbbwwbbk../..kbbwwbbk../..kkkkkkkk..',
   pony:'......kk..../.....kwwkk../....kwwwwwk./...kwwkwwwk./..kwwwwkwwk./..krwwwkkkk./.krwwwwk..../.krwwwwwk.../.krwwwwwwk../.kkkkkkkkk..',
+  journal:'..kkkkkkkk../.krrwwwwwrk./.krrkkkkkrk./.krrwwwwwrk./.krrwkkkwrk./.krrwwwwwrk./.krrwwwwwrk./.krrrrrrrrk./..kkkkkkkk..',
+  camera:'....kkkk..../...kbbbbk.../.kkkkkkkkkk./krrrkkkkrrrk/kbbkwwwwkbbk/kbbkwbbwkbbk/kbbkwwwwkbbk/kbbbkkkkbbbk/.kkkkkkkkkk.',
   bag:'....kkkk..../...kw..wk.../..kkkkkkkk../.krrrrrrrrk./.krrrrrrrrk./.kkkkggkkkk./.krrrggrrrk./.krrrrrrrrk./.krrrrrrrrk./..kkkkkkkk..'
  }
  // Tool pictures are drawn from the same pixels as the world.
@@ -758,6 +761,19 @@ const Harbor=(()=>{
   e.width=e.height=12;e.setAttribute('aria-hidden','true')
   emblems[name].split('/').forEach((row,j)=>[...row].forEach((k,i)=>{if(paints[k]){g.fillStyle=paints[k];g.fillRect(i,j,1,1)}}))
   return e
+ }
+ function numberTools(){
+  if(!tools)return
+  Array.from(tools.children).forEach((b,i)=>{
+   const digit=String((i+1)%10)
+   if(Controls.which(Controls.data,digit)){
+    delete b.dataset.digit
+    b.removeAttribute('aria-keyshortcuts')
+   }else{
+    b.dataset.digit=digit
+    b.setAttribute('aria-keyshortcuts',digit)
+   }
+  })
  }
  function build(){
   root=document.createElement('div')
@@ -781,13 +797,38 @@ const Harbor=(()=>{
   use.onclick=press
   // A clicked button must not swallow the next space bar.
   root.addEventListener('click',e=>{if(e.detail&&root.contains(document.activeElement))document.activeElement.blur()})
-  for(const [name,icon,fn] of toolset){
-   const b=document.createElement('button')
-   b.className=icon
-   b.append(emblem(icon),name)
-   b.onclick=()=>s.end>=0?festival():fn()
-   tools.append(b)
+  let dragged=-1
+  const arrange=(from,to)=>{
+   if(!Controls.swap(Controls.data,from,to))return
+   Controls.store()
+   renderTools()
+   numberTools()
+   tools.children[to].focus()
   }
+  function renderTools(){
+   tools.replaceChildren()
+   Controls.data.slots.forEach((id,i)=>{
+    const [name,icon,fn]=toolset[id]
+    const b=document.createElement('button')
+    b.className=icon
+    b.append(emblem(icon),name)
+    b.onclick=()=>s.end>=0?festival():fn()
+    b.title=name+' · 拖曳或按 Alt + 左右鍵交換位置'
+    b.draggable=true
+    b.ondragstart=e=>{dragged=i;e.dataTransfer.setData('text/plain',name)}
+    b.ondragover=e=>{if(dragged>=0)e.preventDefault()}
+    b.ondragend=()=>{dragged=-1}
+    b.ondrop=e=>{e.preventDefault();const from=dragged;dragged=-1;arrange(from,i)}
+    b.onkeydown=e=>{
+     if(!e.altKey||!['ArrowLeft','ArrowRight'].includes(e.key))return
+     e.stopPropagation();e.preventDefault()
+     arrange(i,i+(e.key==='ArrowLeft'?-1:1))
+    }
+    tools.append(b)
+   })
+  }
+  renderTools()
+  numberTools()
   radar=document.createElement('canvas')
   radar.width=radar.height=128;radar.className='radar'
   radar.setAttribute('aria-label','回聲港小地圖，點選最近建築前往')
@@ -872,7 +913,13 @@ const Harbor=(()=>{
  }
  function chunk(cx,cy,season){
   const id=cx+cy*16
-  if(chunks.has(id))return chunks.get(id)
+  if(chunks.has(id)){
+   const cached=chunks.get(id)
+   chunks.delete(id)
+   chunks.set(id,cached)
+   return cached
+  }
+  const shorelines=[]
   const layer=document.createElement('canvas')
   layer.width=layer.height=256
   const original=c
@@ -882,11 +929,19 @@ const Harbor=(()=>{
     const u=cx*16+a,v=cy*16+b
     const type=extra.has(u+size*v)&&kind(u,v)==='sea'?'sand':built[0]&&footbridge(u,v)||built[1]&&pier(u,v)?'bridge':kind(u,v)
     ground(a*tile,b*tile,type,(u*71+v*119+u*v)%397,season,kind(u,v+1),kind(u,v-1))
+    if(type==='sea'||type==='river'){
+     const mask=Breeze.coast(u,v,wet)
+     if(mask){
+      Breeze.surf(box,a*tile,b*tile,mask,0,true)
+      shorelines.push([u*tile,v*tile,mask])
+     }
+    }
    }
   }finally{c=original}
   if(chunks.size>=24)chunks.delete(chunks.keys().next().value)
-  chunks.set(id,layer)
-  return layer
+  const cached={layer,shorelines}
+  chunks.set(id,cached)
+  return cached
  }
  function key(e){
   const k=e.key.toLowerCase(),action=Controls.which(Controls.data,k)
@@ -898,6 +953,11 @@ const Harbor=(()=>{
   if(hidden)return true
   if(action==='guide'){halt();menu.hidden=!menu.hidden;if(!menu.hidden)menu.firstChild.focus();return true}
   if(!menu.hidden)return false
+  if(!action&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&/^[0-9]$/.test(k)){
+   e.preventDefault()
+   tools.children[(Number(k)+9)%10].click()
+   return true
+  }
   if(action==='use'){e.preventDefault();press();return true}
   if(action==='bag'){halt();Satchel.open();return true}
   if(['up','down','left','right','run'].includes(action)){
@@ -1083,7 +1143,14 @@ const Harbor=(()=>{
    c=ctx
    box(0,0,w,h,'#237ea0')
    for(let a=Math.max(0,floor(ox/256));a<=Math.min(15,floor((ox+w)/256));a++){
-    for(let b=Math.max(0,floor(oy/256));b<=Math.min(15,floor((oy+h)/256));b++)ctx.drawImage(chunk(a,b,season),a*256-ox,b*256-oy)
+    for(let b=Math.max(0,floor(oy/256));b<=Math.min(15,floor((oy+h)/256));b++){
+     const {layer,shorelines}=chunk(a,b,season)
+     ctx.drawImage(layer,a*256-ox,b*256-oy)
+     if(!arch.almanac.low)for(const [u,v,mask] of shorelines){
+      if(u>=ox-tile&&v>=oy-tile&&u<ox+w&&v<oy+h)
+       Breeze.surf(box,u-ox,v-oy,mask,time*2+(u+v)*.07)
+     }
+    }
    }
    if(!arch.almanac.low&&s.end<0&&s.energy>1)skyglass(ox,oy,w,h,time,false)
    footprints(ox,oy,ms,season)
@@ -1196,14 +1263,7 @@ const Harbor=(()=>{
     lamps.push([186*tile-ox+30,184*tile-oy-60,90,'255,226,150'])
     Wildlife.glow(ctx,lamps.filter(([a,b,r])=>a>-r&&a<w+r&&b>-r&&b<h+r),time,s.end>=0||!s.energy?1:s.energy===1?.75:.4)
    }
-   if(!still){
-    if(sky==='海霧')box(0,0,w,h,'#ecfbff38')
-    if(sky==='陣雨'||season===3)for(let j=0;j<85;j++){
-     const a=(j*71+time*12)%w,b=(j*47+time*(season===3?12:94))%h
-     if(season===3)box(a,b,2,2,cream)
-     else line(a,b,a-1,b+4,'#d3f4ffac')
-    }
-   }
+   Breeze.air(box,{w,h,sky,season,time,still,low:arch.almanac.low})
    if(hidden){Motion.tint(ctx,w,h,studio.look);if(!bare)Motion.border(ctx,w,h,studio.frame,1,studio.title())}
   }finally{c=original;seed=previousSeed}
   near=-1
@@ -1423,7 +1483,7 @@ const Harbor=(()=>{
  function update(){tally();if(active){root.classList.toggle('left',arch.journey.flip);refreshHud()}}
  // Step ashore at the end of the south pier.
  function dock(){halt();[x,y]=safe(128,213);remember();if(active)refreshHud()}
- return {goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
+ return {numberTools,goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
   get active(){return active},get spot(){return [x,y]}}
 })()
 if(typeof module!=='undefined')module.exports=Harbor

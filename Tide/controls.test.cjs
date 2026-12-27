@@ -1,6 +1,13 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const C=require('./controls.js')
+test('ten tools reorder without accepting duplicate or forged entries',()=>{
+ const d=C.start()
+ assert.ok(C.swap(d,9,0))
+ assert.deepEqual(C.clean(d).slots,[9,1,2,3,4,5,6,7,8,0])
+ for(const i of [-1,10,0.1,null,'1'])assert.equal(C.swap(d,i,1),false)
+ for(const slots of [[],[0,1,2,3,4,5,6,7,8,8],Array(10).fill('<b>')])assert.deepEqual(C.clean({slots}).slots,C.start().slots)
+})
 test('keys can be changed without losing or doubling an action',()=>{
  const d=C.start()
  assert.equal(C.bind(d,'use','F'),'')

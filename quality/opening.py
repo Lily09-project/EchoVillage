@@ -209,7 +209,18 @@ def old_save(page):
     raw = json.loads(page.evaluate("localStorage.getItem('echo.tide.1.legacy')"))
     assert raw == old, 'original file kept'
     # The backpack sells through the store rules, protects favourites and survives a reload.
-    page.keyboard.press('b')
+    tools = page.locator('#harbor .tools button')
+    assert tools.count() == 10
+    tools.nth(5).focus()
+    page.keyboard.press('Alt+ArrowLeft')
+    assert tools.nth(4).inner_text().strip() == '背包'
+    page.keyboard.press('5')
+    page.locator('.satchel input').fill('釣台')
+    assert page.locator('.satchel li canvas').count() == 1
+    favorites = page.get_by_role('button', name='只看最愛')
+    favorites.click()
+    assert page.locator('.satchel li').count() == 0
+    favorites.click()
     page.locator('.satchel input').fill('銀')
     assert page.locator('.satchel li').count() == 1
     page.get_by_role('button', name='多賣一份 銀魚').click()
@@ -225,6 +236,7 @@ def old_save(page):
     g.back()
     page.reload()
     assert page.evaluate("[s.bag[1],Controls.data.stars]") == [6, ['b1']]
+    assert page.locator('#harbor .tools button').nth(4).inner_text().strip() == '背包'
     # Hidden cave and secret garden: in through the waterfall and out again.
     page.evaluate('Harbor.hide()')
     page.evaluate("localStorage.setItem('echo.place.1','[109,95]')")
@@ -449,6 +461,9 @@ def days(page):
 
     # The first lesson was already learned, so the first neighbour pays at once.
     tile('今日手帳')
+    press('今天')
+    page.locator('.gazette summary').click()
+    assert '明日' in page.locator('.gazette').inner_text()
     press('十天引導')
     press('收下')
     page.wait_for_function('arch.diary.page===1')
