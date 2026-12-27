@@ -24,9 +24,30 @@ const Reserve=(()=>{
   }
   return used(rows)<=capacity
  }
+ const bins=()=>({names:['隨身材料','農園','果園','牧場'],tags:[]})
+ const title=v=>typeof v==='string'&&/^[\p{L}\p{N}·]{1,8}$/u.test(v)
+ function validBins(b,stock){
+  return b&&Object.keys(b).length===2&&Array.isArray(b.names)&&b.names.length===4&&
+   new Set(b.names).size===4&&Array.from(b.names).every(title)&&Array.isArray(b.tags)&&b.tags.length<=stock.size&&
+   Array.from(b.tags).every(t=>Array.isArray(t)&&t.length===2&&stock.has(t[0])&&[0,1,2,3].includes(t[1]))&&
+   new Set(b.tags.map(t=>t[0])).size===b.tags.length
+ }
+ function rename(a,i,name){
+  if(!Number.isInteger(i)||i<0||i>3||!title(name))return false
+  const b=structuredClone(a.bins??bins())
+  if(b.names.includes(name))return false
+  b.names[i]=name;a.bins=b;return true
+ }
+ const bin=(a,id)=>a.bins?.tags.find(t=>t[0]===id)?.[1]??'bfoh'.indexOf(id[0])
+ function sort(a,id,i){
+  if(![0,1,2,3].includes(i)||!a.chest.some(t=>t[0]===id)||bin(a,id)===i)return false
+  const b=a.bins??bins()
+  a.bins={...b,tags:[...b.tags.filter(t=>t[0]!==id),[id,i]]}
+  return true
+ }
  function valid(a,s,orchard){
   const stock=inventory(a,s)
-  if(!check(a.chest,stock)||!validStudy(a.study,s.day))return false
+  if(!check(a.chest,stock)||Object.hasOwn(a,'bins')&&!validBins(a.bins,new Map(a.chest))||!validStudy(a.study,s.day))return false
   // Keep locked hybrids and animal products subject to the same provenance checks in storage.
   for(const [id,n] of a.chest)if(id[0]==='o'){
    const i=Number(id.slice(1))
@@ -49,12 +70,13 @@ const Reserve=(()=>{
   }
   if(used([...box])>capacity)return false
   a.chest=[...box]
+  if(a.bins)a.bins={...a.bins,tags:a.bins.tags.filter(t=>box.has(t[0]))}
   s.bag=stock.b.slice(0,3);s.bread=stock.b[3]
   a.fields={...a.fields,stock:stock.f}
   a.orchard={...a.orchard,stock:stock.o}
   a.homestead={...a.homestead,store:stock.h}
   return true
  }
- return {capacity,used,study,valid,move}
+ return {bins,bin,sort,rename,capacity,used,study,valid,move}
 })()
 if(typeof module!=='undefined')module.exports=Reserve

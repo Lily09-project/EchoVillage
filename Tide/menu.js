@@ -18,6 +18,11 @@ const Menu=(()=>{
    for(const [id,name,fn] of rows){const b=make('button','tile'),pic=make('canvas');pic.width=96;pic.height=44;pic.setAttribute('aria-hidden','true');News.picture(id,pic);b.append(pic,make('span','',name));if(waiting(id)){b.classList.add('due');b.title='有事情在等你'}press(b,fn);grid.append(b)}
    hub.append(part)
   }
+  const destinations=make('div','destinations')
+  for(const [name,fn] of [['港區地圖',()=>Harbor.atlas()],['港口商會',()=>Enterprise.open()],['海風庭院',()=>Sanctuary.open()],['遠洋探險',()=>Expedition.open()],['回聲港年誌',()=>Chronicle.open()]]){
+   const b=make('button','',name);press(b,fn);destinations.append(b)
+  }
+  box2.insertBefore(destinations,last)
   const chips=make('div','chips')
   for(const [name,fn] of [['群島來信',Letters.hub],['成就與年報',()=>Album.open()],['相簿',()=>Annals.open(4)],['旅人名片與動作',()=>Harbor.profile()],['拍照模式',()=>{Harbor.open();Harbor.photo()}],['這次更新',News.open],['聲音',()=>Sound.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],...webLinks,['重新遊玩',restart]]){const b=make('button','',name);press(b,fn);chips.append(b)}
   box2.insertBefore(hub,last);box2.insertBefore(chips,last)

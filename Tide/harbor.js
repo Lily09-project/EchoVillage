@@ -687,10 +687,10 @@ const Harbor=(()=>{
   ['釣竿','rod',()=>goTo('site1')],['斧頭','axe',()=>goTo('site2')],['食物','food',food],['背包','bag',()=>Satchel.open()],['衣櫥','coat',()=>Wardrobe.open()],['小馬','pony',()=>mount()],
   ['手帳','journal',()=>Diary.open()],['拍照','camera',()=>photo()]]
  // The pony waits wherever the traveller got off, and comes when whistled for.
- let riding=false,horse=null
+ let riding=false,horse=null,bike=false
  function mount(){
   if(!arch.hearth.pony)return Hearth.stable()
-  riding=!riding;horse=riding?null:[x,y,dx||1];doing=null
+  bike=false;riding=!riding;horse=riding?null:[x,y,dx||1];doing=null
   Motion.burst('dust',x*tile,y*tile-1,9,-dx);Sound.work(riding?'wood':'soil');Sound.chime(riding?[784,988]:[660])
  }
  // Photo mode: pose, turn, tint and frame. Nothing here is saved.
@@ -702,6 +702,70 @@ const Harbor=(()=>{
  const turns=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]]
  // Poses are local to this visit. A work action, movement or changing scene ends them.
  let gesture=null
+ function bicycle(){
+  if(riding)mount()
+  bike=!bike;gesture=null;doing=null;halt()
+ }
+ function cycle(a,b,t,moving){
+  const f=dx||1
+  for(const k of [-1,1]){
+   const u=a+k*8
+   oval(u,b-3,5,5,ink);oval(u,b-3,4,4,'#dcf4df');oval(u,b-3,3,3,'#5f8b87')
+   const angle=moving?t*10:0
+   line(u,b-3,u+Math.round(cos(angle)*3),b-3+Math.round(sin(angle)*3),cream)
+   line(u,b-3,a,b-8,'#cf553d',2)
+  }
+  line(a-8,b-3,a+8,b-3,'#f8bc46',2)
+  line(a+f*8,b-3,a+f*7,b-14,ink,2);line(a+f*5,b-14,a+f*10,b-14,wood,2)
+  person(a,b-6,3,moving?Math.round(sin(t*10)):0,t,dx,dy,{name:'ride',t:0})
+ }
+ function atlas(){
+  show();if(hidden)photo()
+  menu.hidden=true
+  if(!map)chart()
+  let zoom=1,focus=[x,y],pin=null,search='',filter=0
+  Sheet.open({id:'atlas',title:'回聲港地圖',paint(sh){
+   const side=256/zoom,clamp=n=>Math.max(0,Math.min(size-side,Math.round(n-side/2)))
+   const left=clamp(focus[0]),top=clamp(focus[1])
+   const px=u=>(u-left)*zoom,py=v=>(v-top)*zoom
+   const view=sh.canvas(sh.body,256,256,()=>{
+    c.drawImage(map,left/2,top/2,side/2,side/2,0,0,256,256)
+    for(const r of stops)if(r.person){const at=spotOf(r);box(px(at.x)-1,py(at.y)-1,3,3,'#814b61')}
+    oval(px(x),py(y),4,4,cream);oval(px(x),py(y),2,2,'#dc472e')
+    if(pin){const a=px(pin[0]),b=py(pin[1]);box(a,b-10,1,11,ink);box(a+1,b-10,7,5,'#ffd146')}
+   },'紅點是你，紫點是居民。點陸地插旗。')
+   view.className='mapview'
+   view.onclick=e=>{
+    const rect=view.getBoundingClientRect(),u=Math.floor(left+(e.clientX-rect.left-view.clientLeft)*side/view.clientWidth),v=Math.floor(top+(e.clientY-rect.top-view.clientTop)*side/view.clientHeight)
+    if(!walk(u,v))return sh.note('這一格不能走，請點道路或草地。')
+    pin=focus=[u,v];sh.draw()
+   }
+   const bar=sh.row()
+   for(const n of [1,2,4])sh.button(bar,n+' 倍',()=>{zoom=n;sh.draw()},{on:n===zoom})
+   sh.button(bar,'我的位置',()=>{focus=[x,y];sh.draw()})
+   sh.button(bar,bike?'停放單車':'騎腳踏車',()=>{sh.close();bicycle();root.querySelector('.menu').focus({preventScroll:true})})
+   if(pin)sh.button(bar,'走到旗子 '+pin.join('、'),()=>{sh.close();navigate(...pin)})
+   sh.el(sh.body,'p','紅點是你，紫點是居民。點陸地插旗，再放大或出發。商會每日可營業一次。')
+   const row=sh.row(),query=sh.el(row,'input'),group=sh.el(row,'select')
+   query.placeholder='找地點或居民';query.value=search;query.setAttribute('aria-label',query.placeholder)
+   group.setAttribute('aria-label','地圖分類')
+   ;['附近','地點','居民'].forEach((n,i)=>group.add(new Option(n,i)))
+   group.selectedIndex=filter
+   const list=sh.row()
+   function fill(){
+    list.replaceChildren()
+    const candidates=stops.filter(r=>(!filter||Boolean(r.person)===(filter===2))&&r.name.includes(search.trim()))
+    const dist=r=>Math.hypot(x-spotOf(r).x,y-spotOf(r).y)
+    for(const r of candidates.sort((a,b)=>dist(a)-dist(b)).slice(0,12)){
+     sh.button(list,r.name+' · '+Math.ceil(dist(r))+' 格',()=>{sh.close();goTo(r.id)})
+    }
+    if(!candidates.length)sh.el(list,'p','沒有符合的目標。')
+   }
+   query.oninput=()=>{search=query.value;fill()}
+   group.onchange=()=>{filter=group.selectedIndex;fill()}
+   fill()
+  }})
+ }
  function profile(){
   show()
   if(hidden)photo()
@@ -734,7 +798,7 @@ const Harbor=(()=>{
    for(const [label,name] of Motion.poses.slice(0,-1))sh.button(actions,label,()=>{
     sh.close()
     if(riding)mount()
-    doing=null;gesture=name||null;rested=performance.now()
+    bike=false;doing=null;gesture=name||null;rested=performance.now()
    },{on:(gesture||'')===name})
    sh.el(sh.body,'h3','職業履歷')
    const jobs=sh.row('tasks')
@@ -745,7 +809,7 @@ const Harbor=(()=>{
   gesture=null
   hidden=!hidden
   root.classList.toggle('photo',hidden)
-  if(hidden){halt();menu.hidden=true;doing=null;fillStudio()}
+  if(hidden){bike=false;halt();menu.hidden=true;doing=null;fillStudio()}
  }
  function fillStudio(){
   const bar=root.querySelector('.studio'),at=[...bar.children].indexOf(document.activeElement)
@@ -1001,6 +1065,7 @@ const Harbor=(()=>{
    tools.children[(Number(k)+9)%10].click()
    return true
   }
+  if(!action&&k==='u'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){atlas();return true}
   if(!action&&k==='q'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){profile();return true}
   if(action==='use'){e.preventDefault();press();return true}
   if(action==='bag'){halt();Satchel.open();return true}
@@ -1050,7 +1115,7 @@ const Harbor=(()=>{
   if(!moved){moved=true;lessonStep()}
   dx=Math.sign(Math.round(vx*2));dy=Math.sign(Math.round(vy*2))
   const fast=held.has('run')||held.has('padrun')||padRun
-  const step=Math.min(course.length?length:9,dt*(course.length?22:fast?11:6)*(Homestead.eaten(arch.homestead,s.day,1)?1.35:1)*(riding?1.5:1)*(1+Ripple.gain(arch,0)/100))
+  const step=Math.min(course.length?length:9,dt*(course.length?22:fast?11:6)*(Homestead.eaten(arch.homestead,s.day,1)?1.35:1)*(riding?1.5:bike?1.35:1)*(1+Ripple.gain(arch,0)/100))
   const u=x+step*vx/length,v=y+step*vy/length
   if(walk(Math.round(u),Math.round(y)))x=u
   if(walk(Math.round(x),Math.round(v)))y=v
@@ -1067,6 +1132,8 @@ const Harbor=(()=>{
  const facing={site0:[1,-1],site1:[0,1],site2:[0,-1]}
  function perform(name,{item='',spot=''}={}){
   gesture=null
+  if(bike&&['stretch','look','doze'].includes(name))return
+  bike=false
   if(!active||!Motion.acts[name]||Motion.calm())return
   if(riding)mount()
   doing={name,item,at:0,hit:0,...Motion.acts[name]}
@@ -1256,6 +1323,7 @@ const Harbor=(()=>{
    const stride2=moving?Math.round(sin(ms/1000*(fast?25:19))):0
    if(horse&&arch.hearth.pony)at(horse[0],horse[1],(a,b)=>{for(const k of [0,1])Hearth.pony(a,b,arch.hearth.pony,0,time,horse[2],0,k)})
    sprites.push([y+.01,()=>{
+    if(bike)return cycle(w/2,h*.58,time,moving)
     if(!riding)return person(w/2,h*.58,3,stride2,time,dx,dy,busy,fast)
     Hearth.pony(w/2,h*.58,arch.hearth.pony,stride2,time,dx,dy,0);person(w/2,h*.58-13-Math.abs(stride2),3,0,time,dx,dy,{name:'ride',t:0});Hearth.pony(w/2,h*.58,arch.hearth.pony,stride2,time,dx,dy,1)
    }])
@@ -1292,6 +1360,7 @@ const Harbor=(()=>{
    })
    waterway(ox,oy,w,h,time)
    square(ox,oy,w,h)
+   Chronicle.draw(ox,oy,w,h,time)
    if(!still)Motion.paint(ox,oy)
    if(!hidden||studio.people)for(const r of everyone()){
     const say=moods.get(r.name)
@@ -1514,7 +1583,7 @@ const Harbor=(()=>{
  }
  function hide(){
   if(!active)return
-  gesture=null;remember();halt();active=false;cancelAnimationFrame(raf)
+  bike=false;gesture=null;remember();halt();active=false;cancelAnimationFrame(raf)
   if(hidden)photo()
   document.body.classList.remove('roaming')
   root.hidden=true
@@ -1528,7 +1597,7 @@ const Harbor=(()=>{
  function update(){tally();if(active){root.classList.toggle('left',arch.journey.flip);refreshHud()}}
  // Step ashore at the end of the south pier.
  function dock(){halt();[x,y]=safe(128,213);remember();if(active)refreshHud()}
- return {profile,get gesture(){return gesture},numberTools,goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
+ return {atlas,get bike(){return bike},profile,get gesture(){return gesture},numberTools,goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
   get active(){return active},get spot(){return [x,y]}}
 })()
 if(typeof module!=='undefined')module.exports=Harbor

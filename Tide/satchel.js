@@ -140,7 +140,16 @@ const Satchel=(()=>{
   picked.clear()
   return Sheet.open({id:'reserve',title:'家園收納箱',tabs:['存入','取回'],paint(sh){
    const take=sh.tab===1,stars=Controls.data.stars
-   const rows=take?stowed(arch,s):items(arch,s)
+   const bins=arch.bins??Reserve.bins(),selected=sh.state.bin??-1
+   const rows=(take?stowed(arch,s):items(arch,s)).filter(r=>selected<0||Reserve.bin(arch,r.id)===selected)
+   const tabs=sh.row()
+   ;['全部箱子',...bins.names].forEach((name,n)=>sh.button(tabs,name,()=>{sh.state.bin=n-1;sh.draw()},{on:n-1===selected}))
+   if(selected>=0){
+    const controls=sh.row(),input=sh.el(controls,'input')
+    input.value=bins.names[selected];input.maxLength=8;input.setAttribute('aria-label','箱子名稱')
+    sh.button(controls,'重新命名',()=>sh.act(()=>Reserve.rename(arch,selected,input.value.trim()),'已更新箱名。'))
+    sh.el(sh.body,'p','最多八個字，名稱不可重複。每種物品只佔一格，取空後回到預設分類。')
+   }
    const space=Reserve.capacity-Reserve.used(arch.chest)
    const verb=take?'取回':'存入'
    sh.el(sh.body,'strong','已收納 '+(Reserve.capacity-space)+' / '+Reserve.capacity+' 份')
@@ -154,7 +163,7 @@ const Satchel=(()=>{
    }
    const all=rows.filter(r=>take||!stars.includes(r.id)).map(r=>[r.id,r.count])
    const actions=sh.row()
-   sh.button(actions,take?'全部取回':'一鍵收納（保留最愛）',()=>transfer(all),{off:!all.length,cls:'main'})
+   sh.button(actions,selected>=0?(take?'取回這箱':'收納此分類'):take?'全部取回':'一鍵收納（保留最愛）',()=>transfer(all),{off:!all.length,cls:'main'})
    sh.button(actions,'回背包',()=>{sh.close();open()})
    if(!rows.length)return sh.el(sh.body,'p',take?'箱裡還沒有物品。':'背包還沒有物品。')
    const search=sh.el(sh.body,'input')
@@ -168,6 +177,13 @@ const Satchel=(()=>{
      if(!r.name.includes(word)&&!r.kind.includes(word))continue
      const card=sh.card(grid,(stars.includes(r.id)?'★ ':'')+r.name+' ×'+r.count,r.kind)
      const line=sh.el(card,'div','','row')
+     if(take){
+      const target=sh.el(line,'select')
+      target.setAttribute('aria-label',r.name+'移到箱子')
+      bins.names.forEach((name,i)=>target.add(new Option(name,i)))
+      target.selectedIndex=Reserve.bin(arch,r.id)
+      target.onchange=()=>sh.act(()=>Reserve.sort(arch,r.id,target.selectedIndex),'已移動整疊。')
+     }
      const max=Math.min(r.count,take?r.count:space)
      const input=sh.el(line,'input')
      input.type='number';input.min=1;input.max=max;input.value=1;input.setAttribute('aria-label',r.name+'數量')

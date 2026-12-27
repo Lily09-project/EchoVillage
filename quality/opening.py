@@ -590,6 +590,68 @@ def days(page):
     assert day == 20 and page.evaluate("Diary.today().flat().some(r=>r.title==='貓咪回來了')")
 
 
+def tide9(page):
+    """Use the packed game and the same buttons a player sees."""
+    g = Player(page)
+    page.goto(GAME)
+    g.check()
+    page.set_default_timeout(9000)
+    sheet = page.locator('dialog.sheet[open]')
+
+    def show(name):
+        page.locator('#harbor .menu').click()
+        page.locator('.destinations').get_by_role('button', name=name, exact=True).click()
+        sheet.wait_for()
+        assert sheet.evaluate('e=>e.scrollWidth<=e.clientWidth+1'), name
+
+    def tap(name):
+        sheet.get_by_role('button', name=name, exact=True).first.click()
+
+    def shut():
+        page.keyboard.press('Escape')
+        sheet.wait_for(state='detached')
+        g.check()
+
+    page.set_viewport_size(dict(width=390, height=844))
+    show('港區地圖')
+    sheet.get_by_label('找地點或居民').fill('小禾')
+    page.screenshot(path=OUT / 'atlas.png')
+    tap('騎腳踏車')
+    assert page.evaluate('Harbor.bike')
+    page.keyboard.press('u')
+    tap('停放單車')
+    assert not page.evaluate('Harbor.bike')
+    show('港口商會')
+    for name in ['開設麵包店 · 35', '進貨 · 10', '上架', '招呼客人']:
+        tap(name)
+    assert page.evaluate('arch.enterprise.sold[0]===1')
+    shut()
+    show('海風庭院')
+    page.screenshot(path=OUT / 'sanctuary.png')
+    for name in ['採集', '調查', '拍照留念', '水族館', '放入水族箱']:
+        tap(name)
+    assert page.evaluate('arch.sanctuary.tank.length===1')
+    shut()
+    page.set_viewport_size(dict(width=1280, height=720))
+    show('回聲港年誌')
+    for name in ['接受邀約 · 1 體力', '第十三座燈塔', '拓印油漬']:
+        tap(name)
+    shut()
+    show('遠洋探險')
+    box = sheet.locator('canvas[data-voyage]').bounding_box()
+    page.mouse.click(box['x'] + box['width'] * 157 / 320, box['y'] + box['height'] * 28 / 160)
+    for name in ['登岸', '救援失聯小艇', '潛水']:
+        tap(name)
+    page.screenshot(path=OUT / 'dive.png')
+    assert page.evaluate('arch.expedition.lands && arch.expedition.rescues')
+    shut()
+    state = '[arch.enterprise, arch.sanctuary, arch.chronicle, arch.expedition]'
+    expected = page.evaluate(state)
+    page.reload()
+    g.check()
+    assert page.evaluate(state) == expected
+
+
 def layout(browser):
     """No control overlaps another, leaves the screen or drops below 44 px at any size."""
     boxes = """()=>[...document.querySelectorAll('#harbor .card,#harbor .quest button,#harbor nav button,#harbor output,#harbor .radar,#harbor .pad,#harbor .use,#harbor .run,#harbor .tools,#harbor .hint')]
@@ -622,7 +684,7 @@ def layout(browser):
 if __name__ == '__main__':
     part = sys.argv[2] if len(sys.argv) > 2 else 'all'
     jobs = {'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
-            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days}
+            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days, 'tide9': tide9}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='msedge')
         for name, job in jobs.items():
