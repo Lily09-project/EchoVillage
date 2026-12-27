@@ -14,7 +14,8 @@ const Heir=(()=>{
  // head is the name of whoever runs the house now, and -1 for the traveller who arrived with the first boat.
  const start=()=>({kid:null,line:[],head:-1,since:1,gift:0})
  const limits=[10,16,8,16,16,6,10,6,8,16,16,6,16,6,16]
- const looks=v=>Array.isArray(v)&&v.length===15&&v.every((n,i)=>num(n,limits[i]-1))
+ // Keep the original child seed ranges so existing children retain their faces.
+ const looks=v=>v?.length===15&&(typeof module==='undefined'?Wardrobe:require('./wardrobe.js')).fits(v)
  const row=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(x=>num(x,1e9))
  const valid=(d,day=1e9)=>!!d&&typeof d==='object'&&Object.keys(d).length===5&&(d.kid===null||row(d.kid,6)&&d.kid[0]>0&&d.kid[0]<=day&&d.kid[1]<names.length&&d.kid[5]<=day&&d.kid[2]+d.kid[3]+d.kid[4]<=day)
   &&Array.isArray(d.line)&&d.line.length<=20&&d.line.every((r,i)=>Array.isArray(r)&&r.length===6&&num(r[0]+1,names.length)&&looks(r[1])&&num(r[2],2)&&num(r[3],day)&&num(r[4]+1,24)&&num(r[5],day)&&(!i||r[5]>=d.line[i-1][5]))

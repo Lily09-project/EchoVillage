@@ -195,7 +195,7 @@ const Arch=(()=>{
     }
     if(data.version<14){
      const {wear,sets}=d.wardrobe
-     if(wear&&!later.wardrobe.legacy(wear)||sets.some(([,w])=>!later.wardrobe.legacy(w)))return null
+     if(wear&&!later.wardrobe.legacy(wear)||sets.some(([,w])=>!later.wardrobe.legacy(w))||d.heir.line.some(([,w])=>!later.wardrobe.legacy(w)))return null
     }
     if(data.version<13){
      if(!Object.hasOwn(d,'chest'))d.chest=[]

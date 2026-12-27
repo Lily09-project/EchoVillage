@@ -34,10 +34,34 @@ const Townsfolk=(()=>{
  const start=()=>({heart:Array(count).fill(0),done:Array(count).fill(0),seen:Array(count).fill(0),gift:Array(count).fill(0),ties:Array(count).fill(0),mend:0,trade:[0,0,0,0,0],shops:shops.map(()=>[0,0,0,0])})
  const keys=Object.keys(start())
  const arr=(v,n,fn)=>Array.isArray(v)&&v.length===n&&Array.from(v).every(fn)
+ // Optional in older saves. Each resident retains their first conversation,
+ // most recent gift and the previous favourite gift day. Never store free text.
+ const favourite=i=>hash(i,3)%4
+ const blankBook=()=>Array.from({length:count},()=>[0,0,0,0])
+ function memoryValid(d,day){
+  if(!Object.hasOwn(d,'memories'))return true
+  return arr(d.memories,count,(r,i)=>arr(r,4,x=>num(x,day+4))&&
+   r[0]<=d.seen[i]&&r[1]<=d.gift[i]&&(!r[1]?!r[2]:r[2]>=1&&r[2]<=4)&&(!r[3]||r[3]<r[1]))
+ }
+ function rumour(d,i,day){
+  const from=prev(i),row=d.memories?.[from]
+  if(!row||day<=1||d.seen[i]===day)return null
+  if(row[3]!==day-1&&(row[1]!==day-1||row[2]!==favourite(from)+1))return null
+  return {from,text:people[from].name+' 昨天收到你送的'+likes[favourite(from)]+'，見人就說你記得那是最愛。'}
+ }
+ function recall(d,i,day){
+  const row=d.memories?.[i]
+  if(!row)return ''
+  const out=[]
+  if(row[0])out.push('第 '+row[0]+' 天第一次聊天')
+  if(row[1])out.push('第 '+row[1]+' 天收到'+likes[row[2]-1]+(row[2]-1===favourite(i)?' ♥':''))
+  if(d.done[i])out.push('一起完成 '+d.done[i]+' 件委託')
+  return out.join('　')
+ }
  function valid(d,day=1e9){
-  return !!d&&Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k))&&arr(d.heart,count,x=>num(x,full))&&arr(d.done,count,x=>num(x,3))
+  return !!d&&Object.keys(d).length===keys.length+Number(Object.hasOwn(d,'memories'))&&keys.every(k=>Object.hasOwn(d,k))&&arr(d.heart,count,x=>num(x,full))&&arr(d.done,count,x=>num(x,3))
    &&arr(d.seen,count,x=>num(x,day))&&arr(d.gift,count,x=>num(x,day))&&arr(d.ties,count,x=>num(x,4))&&num(d.mend,day)
-   &&arr(d.trade,5,x=>num(x,1e6))&&d.trade[0]<=day&&arr(d.shops,shops.length,r=>arr(r,4,x=>num(x,1e6))&&r[1]<=day&&r[2]<=3&&r[3]<=r[0])
+   &&memoryValid(d,day)&&arr(d.trade,5,x=>num(x,1e6))&&d.trade[0]<=day&&arr(d.shops,shops.length,r=>arr(r,4,x=>num(x,1e6))&&r[1]<=day&&r[2]<=3&&r[3]<=r[0])
  }
 
  // Every neighbour is tied to the next one in the same district.
@@ -113,8 +137,23 @@ const Townsfolk=(()=>{
   const warm=(k,n)=>{d.heart[k]=Math.min(full,d.heart[k]+n)}
   const store=k=>spare[k]??=structuredClone(a[k])
   switch(op){
-   case 'talk':if(!num(i,count-1)||d.seen[i]===day)return false;d.seen[i]=day;warm(i,1+job(a,14,1)+Number(annals().blessed(a,day,3))+root('Heir').count(a,2));break
-   case 'gift':if(!num(i,count-1)||!num(j,3)||d.gift[i]===day)return false;d.gift[i]=day;warm(i,(hash(i,3)%4===j?3:1)+job(a,8,1));if(j<3)bag[j]--;else bread--;break
+   case 'talk':{
+    if(!num(i,count-1)||d.seen[i]===day)return false
+    const news=rumour(d,i,day)
+    d.memories??=blankBook()
+    if(!d.seen[i])d.memories[i][0]=day
+    d.seen[i]=day
+    warm(i,1+Number(!!news)+job(a,14,1)+Number(annals().blessed(a,day,3))+root('Heir').count(a,2));break
+   }
+   case 'gift':{
+    if(!num(i,count-1)||!num(j,3)||d.gift[i]===day)return false
+    d.gift[i]=day
+    d.memories??=blankBook()
+    const record=d.memories[i]
+    if(record[2]===favourite(i)+1)record[3]=record[1]
+    record[1]=day;record[2]=j+1
+    warm(i,(favourite(i)===j?3:1)+job(a,8,1));if(j<3)bag[j]--;else bread--;break
+   }
    case 'mend':if(!num(i,count-1)||d.mend===day||bond(d,i,day)>3||d.ties[i]>3)return false;d.mend=day;d.ties[i]++;warm(i,2);warm(next(i),2);break
    case 'favour':{
     if(!num(i,count-1)||!ready(a,s,i))return false
@@ -337,9 +376,12 @@ const Townsfolk=(()=>{
    paintView();sh.every(110,paintView)
    sh.el(sh.body,'p','「'+(sh.state.say??(first?p.hello:words2(i,line)))+'」','say')
    sh.el(sh.body,'p',hearts(d.heart[i])+'　住在'+districts[p.home]+'　喜歡'+likes[hash(i,3)%4])
+   const memory=recall(d,i,s.day),news=rumour(d,i,s.day)
+   if(memory)sh.el(sh.body,'p',memory,'memories')
+   if(news)sh.el(sh.body,'p',news.text+'　今天聊天額外增加 1 點好感。','rumour')
    const row=sh.row()
-   sh.button(row,first?'聊聊 ♥':'再聊一句',()=>{line++;const text=words2(i,line);sh.state.say=text;if(first)go(sh,'今天聊過了，感情好了一點。','talk',i);else sh.draw()},{cls:'main'})
-   likes.forEach((n,j)=>sh.button(row,'送'+n,()=>{sh.state.say=j===hash(i,3)%4?'是'+n+'！你怎麼知道我喜歡？':'謝謝你，我會好好用。';go(sh,'收下了禮物。','gift',i,j)},{off:d.gift[i]===s.day||(j<3?s.bag[j]:s.bread)<1}))
+   sh.button(row,first?'聊聊 ♥':'再聊一句',()=>{line++;const text=news?.text??words2(i,line);sh.state.say=text;if(first)go(sh,'今天聊過了，感情好了一點。','talk',i);else sh.draw()},{cls:'main'})
+   likes.forEach((n,j)=>sh.button(row,'送'+n,()=>{sh.state.say=j===favourite(i)?'是'+n+'！我一定要告訴'+people[next(i)].name+'。':'謝謝你，我會好好用。';go(sh,'收下了禮物。','gift',i,j)},{off:d.gift[i]===s.day||(j<3?s.bag[j]:s.bread)<1}))
    sh.el(sh.body,'h3','委託 '+d.done[i]+' / 3')
    const t=task(d,i)
    if(!t)sh.el(sh.body,'p','三件事都辦好了。「'+p.tasks[2].thanks+'」')
@@ -428,6 +470,6 @@ const Townsfolk=(()=>{
    train(row);sh.el(row,'span','今天還有 '+now.left+' 位客人　評價 '+'★'.repeat(rank(d.shops[k]))+'☆'.repeat(5-rank(d.shops[k])))
   }})
  }
- return {sky,busy,chore,people,districts,shops,goods,start,valid,act,open,visit,shop,crowd,wander,mood,draw,stall,board,product,customer,demand,rate,sold,have,ready,known,task,partner,bond,next,tie,centres,look,hearts,reward,pool}
+ return {favourite,rumour,recall,sky,busy,chore,people,districts,shops,goods,start,valid,act,open,visit,shop,crowd,wander,mood,draw,stall,board,product,customer,demand,rate,sold,have,ready,known,task,partner,bond,next,tie,centres,look,hearts,reward,pool}
 })()
 if(typeof module!=='undefined')module.exports=Townsfolk

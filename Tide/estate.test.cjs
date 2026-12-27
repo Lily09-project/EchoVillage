@@ -50,6 +50,33 @@ test('steps cannot wrap, cross walls, ponds or furniture, doors allow entry',()=
  assert.equal(E.step(a,11,1,0),11)
  assert.equal(E.step(a,0,0,-1),0)
 })
+test('blueprints reject blocked exits and foreign furniture without changing history',()=>{
+ const initial=E.start(),h=E.editor(initial,[2])
+ const plan=E.start()
+ plan[2][0]=12
+ const text=E.encode(plan)
+ assert.equal(h.importPlan(text),true)
+ assert.deepEqual(h.value(),plan)
+ assert.ok(h.undo())
+ assert.deepEqual(h.value(),initial)
+ const blocked=E.start()
+ blocked[0][78]=2
+ assert.equal(E.valid(blocked,1,[]),true,'still readable for repair')
+ assert.equal(E.blockedFloor(blocked),1)
+ const upper=E.start()
+ for(const i of [42,53,55,66])upper[2][i]=2
+ assert.equal(E.blockedFloor(upper),3)
+ const a={fields:{owned:[]},estate:initial}
+ assert.equal(E.save(a,blocked,1,()=>true),false)
+ assert.equal(a.estate,initial)
+ assert.equal(E.editor(initial,[]).importPlan(text),false)
+ for(const raw of [null,{},'{}','{','<script>','x'.repeat(8193),E.encode(blocked),E.encode(upper),text.replace('EV-HOME-1','EV-HOME-2')]){
+  assert.equal(h.importPlan(raw),false)
+  assert.deepEqual(h.value(),initial)
+ }
+ assert.ok(h.redo())
+ assert.deepEqual(h.value(),plan)
+})
 test('failed commits restore original reference',()=>{
  const a={fields:{owned:[0]},estate:E.start()},old=a.estate,next=E.start()
  next[0][0]=1

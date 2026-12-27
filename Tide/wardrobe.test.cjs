@@ -1,6 +1,27 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const W=require('./wardrobe.js')
+test('150 garments exclude empty options, all combinations fit the share code',()=>{
+ const all=[...W.hats,...W.tops,...W.extras,...W.legwear,...W.footwear]
+ assert.equal(new Set(all.filter(n=>!['不戴帽','無配件'].includes(n))).size,150)
+ const last=W.limits.map(n=>n-1)
+ last[6]='#12abcd'
+ assert.deepEqual(W.decode(W.encode(last)),last)
+ assert.equal(W.decode('EV1-z00000000000000'),null)
+ assert.equal(W.decode('EV2-13.0.13.0.0.13.#12abcd.0.14.0.0.f.0.f.0'),null)
+})
+test('modern hair color and garments survive succession and invalid family portraits are refused',()=>{
+ const a=A.start(Home),s=Tide.start(),heir=require('./heir.js')
+ s.day=65;a.heir.kid=[12,2,25,0,0,50]
+ const w=W.limits.map(n=>n-1);w[6]='#af26ce'
+ assert.equal(heir.act(a,s,'pass',0,w.slice(0,11)),false)
+ assert.equal(heir.act(a,s,'pass',0,w),true)
+ const read=version=>A.read(JSON.stringify({version,arch:a,base:s,rev:4}),Tide,Home)
+ assert.deepEqual(read(14).arch.heir.line[0][1],w)
+ assert.equal(read(13),null)
+ a.heir.line[0][1][6]='#x00000'
+ assert.equal(read(14),null)
+})
 test('forty haircuts, RGB colors and old codes survive a v13 upgrade',()=>{
  assert.equal(new Set(W.cuts).size,40)
  const a=A.start(Home),base=Tide.start()

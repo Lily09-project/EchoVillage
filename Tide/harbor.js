@@ -700,7 +700,49 @@ const Harbor=(()=>{
   title:()=>'回聲港 · '+'春夏秋冬'[Letters.season()]+'季 '+((s.day-1)%28+1)+' 日'
  }
  const turns=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]]
+ // Poses are local to this visit. A work action, movement or changing scene ends them.
+ let gesture=null
+ function profile(){
+  show()
+  if(hidden)photo()
+  menu.hidden=true
+  const levels=Calling.jobs.map(({name},i)=>({name,level:Calling.level(Calling.xp(arch,i))}))
+  const best=levels.slice().sort((a,b)=>b.level-a.level)[0]
+  const role=levels[arch.calling.job]||best
+  const title=best.level===1?'初來的旅人':(role.level===50?'大師':'見習')+' · '+role.name
+  Sheet.open({id:'traveller',title:'旅人名片與動作',paint(sh){
+   const pic=sh.canvas(sh.body,480,200,()=>{
+    box(0,0,480,200,'#123e48');box(6,6,468,188,'#fff1cd');box(12,12,456,176,'#194f59')
+    const tile=document.createElement('canvas')
+    tile.width=52;tile.height=54
+    Wardrobe.portrait(tile,Wardrobe.current(),{x:26,y:46,scene:true})
+    c.drawImage(tile,18,19,156,162)
+    c.fillStyle='#ffd16c';c.font='bold 18px sans-serif';c.fillText('回聲港   /   第 '+s.day+' 天',194,52)
+    c.fillStyle='#fff1cd';c.font='bold 24px sans-serif';c.fillText(title,194,91,260)
+    c.font='16px sans-serif';c.fillText('第 '+(arch.heir.line.length+1)+' 代  ·  收藏 '+arch.fields.owned.length+' 件',194,127)
+    c.fillText('專長最高等級  '+best.level+' / 50',194,155)
+   },title+'，第 '+s.day+' 天')
+   pic.style.width='min(100%,480px)';pic.style.height='auto';pic.style.position='static'
+   const row=sh.row()
+   sh.button(row,'下載名片',()=>{
+    const a=document.createElement('a')
+    a.href=pic.toDataURL('image/png');a.download='回聲港旅人-'+s.day+'.png';a.click()
+   })
+   sh.button(row,'試衣間',()=>{sh.close();Wardrobe.open()})
+   sh.el(sh.body,'p','選一個動作回到港區，走動即可停止。減少動態時會保持定格。')
+   const actions=sh.row()
+   for(const [label,name] of Motion.poses.slice(0,-1))sh.button(actions,label,()=>{
+    sh.close()
+    if(riding)mount()
+    doing=null;gesture=name||null;rested=performance.now()
+   },{on:(gesture||'')===name})
+   sh.el(sh.body,'h3','職業履歷')
+   const jobs=sh.row('tasks')
+   for(const {name,level} of levels)sh.el(jobs,'div',name+' · Lv. '+level,'card')
+  }})
+ }
  function photo(){
+  gesture=null
   hidden=!hidden
   root.classList.toggle('photo',hidden)
   if(hidden){halt();menu.hidden=true;doing=null;fillStudio()}
@@ -733,6 +775,7 @@ const Harbor=(()=>{
   })
  }
  function press(){
+  gesture=null
   if(hidden)return snap()
   if(!menu.hidden){menu.hidden=true;return}
   if(near<0){halt();menu.hidden=false;return menu.firstChild?.focus()}
@@ -958,6 +1001,7 @@ const Harbor=(()=>{
    tools.children[(Number(k)+9)%10].click()
    return true
   }
+  if(!action&&k==='q'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){profile();return true}
   if(action==='use'){e.preventDefault();press();return true}
   if(action==='bag'){halt();Satchel.open();return true}
   if(['up','down','left','right','run'].includes(action)){
@@ -1022,6 +1066,7 @@ const Harbor=(()=>{
  const greeted=new Map(),moods=new Map()
  const facing={site0:[1,-1],site1:[0,1],site2:[0,-1]}
  function perform(name,{item='',spot=''}={}){
+  gesture=null
   if(!active||!Motion.acts[name]||Motion.calm())return
   if(riding)mount()
   doing={name,item,at:0,hit:0,...Motion.acts[name]}
@@ -1098,8 +1143,8 @@ const Harbor=(()=>{
   const dt=Math.min(.05,(ms-last)/1000)
   last=ms
   if(!idle||casting){Motion.drift(dt);if(!idle){float(ms);greet(ms)}}
-  if(moving){doing=null;rested=ms}
-  else if(!idle&&!doing&&!hidden&&ms-rested>9000){if(rested)perform(s.energy<=1?'doze':['stretch','look'][floor(ms/1000)%2]);rested=ms}
+  if(moving){gesture=null;doing=null;rested=ms}
+  else if(!gesture&&!idle&&!doing&&!hidden&&ms-rested>9000){if(rested)perform(s.energy<=1?'doze':['stretch','look'][floor(ms/1000)%2]);rested=ms}
   if(moving){
    const u=Math.round(x),v=Math.round(y),quick=held.has('run')||held.has('padrun')||padRun
    const under=pier(u,v)||crossing(u)&&Math.abs(y-135)<3?'bridge':kind(u,v),trace=prints.at(-1)
@@ -1163,7 +1208,7 @@ const Harbor=(()=>{
    for(const g of grounds)if(g.under&&shown(g.mid[0]*tile-ox,g.mid[1]*tile-oy,g.reach||130))g.under(ox,oy,time)
    if(built[0]){const a=(river(121)+5)*tile-ox,b=121*tile-oy;if(shown(a,b))wheel(a,b,time)}
    // Trees, people and buildings share one back-to-front order.
-   const sprites=[],busy=hidden?studio.act(time):still?null:work(ms),fast=held.has('run')||held.has('padrun')||padRun
+   const sprites=[],busy=hidden?studio.act(time):gesture?{name:gesture,t:.5}:still?null:work(ms),fast=held.has('run')||held.has('padrun')||padRun
    w2=w/2;h2=h*.58
    for(let v=Math.max(0,floor(oy/tile));v<=Math.min(size-1,(oy+h)/tile+5);v++)for(let u=Math.max(0,floor(x-w/32)-1);u<=Math.min(size-1,x+w/32+1);u++){
     if(!woods[u+size*v])continue
@@ -1469,7 +1514,7 @@ const Harbor=(()=>{
  }
  function hide(){
   if(!active)return
-  remember();halt();active=false;cancelAnimationFrame(raf)
+  gesture=null;remember();halt();active=false;cancelAnimationFrame(raf)
   if(hidden)photo()
   document.body.classList.remove('roaming')
   root.hidden=true
@@ -1483,7 +1528,7 @@ const Harbor=(()=>{
  function update(){tally();if(active){root.classList.toggle('left',arch.journey.flip);refreshHud()}}
  // Step ashore at the end of the south pier.
  function dock(){halt();[x,y]=safe(128,213);remember();if(active)refreshHud()}
- return {numberTools,goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
+ return {profile,get gesture(){return gesture},numberTools,goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
   get active(){return active},get spot(){return [x,y]}}
 })()
 if(typeof module!=='undefined')module.exports=Harbor

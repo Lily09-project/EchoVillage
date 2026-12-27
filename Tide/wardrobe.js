@@ -2,8 +2,14 @@
 // The traveller's clothes. The save holds one worn outfit and up to six named sets, nothing else.
 const Wardrobe=(()=>{
  const split=t=>t.split(' ')
- const hats=split('郵差帽 不戴帽 草帽 貝雷帽 毛線帽 花環 船長帽 貓耳 兜帽 狐狸面具')
- const tops=split('郵差外套 水手服 吊帶褲 連身裙 針織毛衣 斗篷 羽織 雨衣')
+ // Motifs are 5×5 pixel masks, shared by coordinated outfits.
+ const motifs=[
+  ['星芒',[4,4,31,4,4]],['海心',[10,31,31,14,4]],['菱晶',[4,10,17,10,4]],['錨紋',[4,14,4,21,14]],
+  ['月牙',[14,24,24,25,14]],['浪花',[0,9,22,9,22]],['白帆',[4,6,23,31,14]],['雪松',[4,14,4,31,4]]
+ ]
+ const collection=(pieces,patterns=motifs)=>split(pieces).flatMap(piece=>patterns.map(([name])=>name+piece))
+ const hats=split('郵差帽 不戴帽 草帽 貝雷帽 毛線帽 花環 船長帽 貓耳 兜帽 狐狸面具').concat(collection('禮帽 軟帽 漁夫帽 王冠 頭巾',motifs.slice(0,6)))
+ const tops=split('郵差外套 水手服 吊帶褲 連身裙 針織毛衣 斗篷 羽織 雨衣').concat(collection('背心 長袍 短衫 禮服'))
  // Name, fringe depth from left to right, side length and finish.
  const styles=[
   ['眉上短髮','2222222',2],['斜瀏海','1234321',3],['海風短髮','1413121',2],
@@ -23,9 +29,9 @@ const Wardrobe=(()=>{
   ['月夜貓耳','4210124',9,'ears'],['星砂長髮','3332333',13,'stars']
  ]
  const cuts=split('短髮 長髮 馬尾 雙辮 丸子頭 捲髮').concat(styles.map(s=>s[0]))
- const legwear=split('長褲 短褲 長裙 燈籠褲 條紋襪 綁腿')
- const footwear=split('短靴 長靴 草鞋 木屐 帆布鞋 雨鞋')
- const extras=split('無配件 圍巾 眼鏡 領結 花束 手提燈 海鷗 貓尾巴')
+ const legwear=split('長褲 短褲 長裙 燈籠褲 條紋襪 綁腿').concat(collection('百褶裙 寬褲',motifs.slice(0,5)))
+ const footwear=split('短靴 長靴 草鞋 木屐 帆布鞋 雨鞋 綁帶鞋 雪靴 皮涼鞋 芭蕾鞋 潛水蛙鞋 船夫鞋 釘鞋 登山靴 雲朵拖鞋 冰鞋')
+ const extras=split('無配件 圍巾 眼鏡 領結 花束 手提燈 海鷗 貓尾巴').concat(collection('提袋 風車 旗幟 浮燈'))
  // The first eight are the coat colours of the earlier wardrobe, in the same order.
  const dyes=split('#1c887f #c54242 #2c559c #4c3b5a #e19f2d #ca6382 #75a44a #885340 #f4ead0 #3d404d #8fd0e8 #f2a48b #b9a3e3 #2f5d4a #cfd3dc #7a2036')
  const dyeNames=split('潮綠 朱紅 海藍 夜紫 琥珀 玫瑰 嫩葉 胡桃 米白 墨灰 冰藍 蜜桃 藤紫 松針 銀霧 酒紅')
@@ -39,7 +45,7 @@ const Wardrobe=(()=>{
  const slots=6
  const whole=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<max
  const custom=n=>typeof n==='string'&&/^#[0-9a-f]{6}$/.test(n)
- const legacy=w=>w[5]<6&&!custom(w[6])
+ const legacy=w=>w[0]<10&&w[2]<8&&w[5]<6&&!custom(w[6])&&w[8]<8&&(w.length===early||w[11]<6&&w[13]<6)
  const fits=w=>Array.isArray(w)&&(w.length===limits.length||w.length===early)&&Array.from(w).every((n,i)=>whole(n,limits[i])||i===6&&custom(n))
  // Expand old eleven-field presets only in the preview, leaving the stored copy intact.
  const expand=wear=>wear.length===early?[...wear,...plain]:wear.slice()
@@ -50,7 +56,7 @@ const Wardrobe=(()=>{
   return 'EV2-'+w.map(n=>custom(n)?n:n.toString(36)).join('.')
  }
  function decode(code){
-  if(typeof code!=='string'||code.length>40)return null
+  if(typeof code!=='string'||code.length>43)return null
   const raw=code.toLowerCase()
   if(/^ev1-[0-9a-z]{15}$/.test(raw)){
    const w=Array.from(raw.slice(4),ch=>parseInt(ch,36))
@@ -92,6 +98,55 @@ const Wardrobe=(()=>{
  const shade=(hex,k)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*k))).toString(16).padStart(2,'0')).join('')
 
  // Feet at x,y. The proportions follow the other villagers, so the traveller still belongs among them.
+ function stitch(x,y,index,color){
+  motifs[index][1].forEach((bits,row)=>{
+   for(let i=0;i<5;i++)if(bits&(16>>i))box(x+i-2,y+row-2,1,1,color)
+  })
+ }
+ function textile(x,y,id,cloth,trim,dark){
+  const shape=Math.floor(id/8)
+  if(shape===0){
+   for(const k of [-1,1])box(x+k*4-1,y-9,3,5,dark)
+   box(x-5,y-4,11,1,trim)
+  }else if(shape===1){
+   box(x-7,y-8,15,9,ink);box(x-6,y-8,13,8,cloth)
+   for(const k of [-5,5])box(x+k,y-8,1,8,trim)
+  }else if(shape===2){
+   for(const k of [-8,6]){box(x+k,y-10,3,4,cloth);box(x+k,y-7,3,1,trim)}
+   box(x-5,y-4,11,1,dark)
+  }else{
+   for(let i=0;i<5;i++)box(x-5-i,y-5+i,11+i*2,1,i===4?trim:cloth)
+   for(const k of [-6,6])box(x+k,y-4,1,3,dark)
+  }
+  stitch(x,y-6,id%8,trim===cloth?cream:trim)
+ }
+ function accessory(x,y,id,gear,time,dx){
+  const shape=Math.floor(id/8),f=dx<0?-1:1,a=x+f*11
+  let b=y-5
+  if(shape===0){
+   box(a-2,b-6,5,4,ink);box(a-1,b-5,3,3,cream)
+   box(a-4,b-3,9,8,ink);box(a-3,b-3,7,7,gear)
+  }else if(shape===1){
+   b=y-14
+   box(a,b,1,11,wood)
+   for(let j=0;j<4;j++){
+    const t=j*Math.PI/2+time*3
+    box(a+Math.round(4*cos(t))-1,b+Math.round(4*sin(t))-1,3,3,j%2?trimColor(gear):gear)
+   }
+   oval(a,b,3,3,gear)
+  }else if(shape===2){
+   b=y-17
+   box(a-f*4,b-4,1,17,wood)
+   box(a-3,b-3,7,7,gear);box(a+f*4,b-3,1,6,shade(gear,.7))
+  }else{
+   b=y-15+Math.round(sin(time*3))
+   oval(a,b,7,7,'#ffda8133');oval(a,b,4,5,gear)
+   for(const k of [-5,5])box(a-2,b+k,5,1,ink)
+   box(a,b+6,1,3,'#ffcf58')
+  }
+  stitch(a,b,id%8,trimColor(gear))
+ }
+ const trimColor=col=>[4,8,10,11,12,14].includes(dyes.indexOf(col))?ink:cream
  function figure(x,y,w,step=0,time=0,dx=0,dy=1,act=null,run=false){
   const [hat,hatDye,top,topDye,trimDye,cut,hairDye,skinTone,extra,extraDye,bagDye,legs,legDye,shoes,shoeDye]=w
   // Raised hands would cover a profile, so those poses turn a little towards the viewer.
@@ -108,10 +163,25 @@ const Wardrobe=(()=>{
    const col=far?shade(dyes[legDye],.66):dyes[legDye],flesh=far?shade(skin,.8):skin,sole=far?shade(dyes[shoeDye],.66):dyes[shoeDye],toe=wide?(f>0?0:-1):0,long=wide?4:3
    if(legs===1){box(u,v-h,3,2,col);box(u,v-h+2,3,h-2,flesh)}
    else if(legs===2)box(u,v-h,3,h,flesh)
-   else if(legs===3){box(u,v-h,3,h,col);box(u-1,v-h+1,5,2,col)}
+   else if(legs===3){box(u,v-h,3,h,col);box(u-1,v-4,5,2,col);box(u,v-2,3,1,trim)}
    else if(legs===4)for(let j=0;j<h;j++)box(u,v-h+j,3,1,j%2?'#fff6e0':col)
    else{box(u,v-h,3,h,col);if(legs===5)for(let j=1;j<h;j+=2)box(u,v-h+j,3,1,shade(dyes[legDye],1.5))}
-   if(shoes===1){box(u,v-3,3,2,sole);box(u+toe,v-1,long,1,shade(sole,.7))}
+   if(shoes>=6){
+    const t=u+toe,pale=trimColor(sole)
+    box(t,v-2,long,2,sole)
+    switch(shoes){
+     case 6:box(u,v-4,3,2,sole);box(u+1,v-4,1,3,pale);break
+     case 7:box(u-1,v-4,5,4,sole);box(u-1,v-4,5,1,cream);break
+     case 8:box(u,v-2,3,1,flesh);box(u+1,v-2,1,1,wood);break
+     case 9:box(u-1,v-3,2,1,pale);box(u+2,v-3,2,1,pale);break
+     case 10:box(t-2,v-1,long+4,1,sole);box(t-1,v-2,long+2,1,dark);break
+     case 11:box(t-1,v-1,long+2,1,wood);box(u+1,v-2,1,1,cream);break
+     case 12:box(t,v-1,long,1,ink);box(u,v-1,1,1,cream);box(u+2,v-1,1,1,cream);break
+     case 13:box(u,v-4,3,2,sole);box(u,v-3,3,1,'#df9d56');box(t,v-1,long,1,ink);break
+     case 14:oval(u+1,v-2,2,1,cream);box(u+1,v-2,1,1,sole);break
+     case 15:box(t-1,v-1,long+2,1,'#b6e3f5');box(t-1,v-2,1,1,cream);break
+    }
+   }else if(shoes===1){box(u,v-3,3,2,sole);box(u+toe,v-1,long,1,shade(sole,.7))}
    else if(shoes===2){box(u+toe,v-1,long,1,'#d8b060');box(u+1,v-2,1,1,sole)}
    else if(shoes===3){box(u+toe,v-2,long,1,'#c98a55');box(u,v-1,1,1,ink);box(u+2,v-1,1,1,ink);box(u+1,v-3,1,1,sole)}
    else if(shoes===4){box(u+toe,v-2,long,1,sole);box(u+toe,v-1,long,1,'#fffaf0')}
@@ -183,6 +253,17 @@ const Wardrobe=(()=>{
    if(top===2){box(x-5,y-11,11,3,trim);for(const k of [-3,3])box(x+k,y-11,1,4,cloth);if(!away)box(x-1,y-7,3,2,dark)}
    if(top===4){box(x-5,y-11,11,1,trim);for(const j of [-8,-6])for(let k=-4;k<6;k+=3)box(x+k,y+j,1,1,trim);box(x-5,y-4,11,1,dark)}
   }
+  if(legs>=6&&!now?.sit&&top!==3){
+   const fabric=dyes[legDye],thread=trimColor(fabric)
+   if(legs<11){
+    for(let j=0;j<5;j++)box(x-6-(j>>1),y-4+j,13+2*(j>>1),1,fabric)
+    for(const k of [-6,-4,4,6])box(x+k,y-3,1,4,shade(fabric,.72))
+   }else{
+    for(const k of [-6,1])box(x+k,y-5,6,6,fabric)
+   }
+   stitch(x+(legs<11?0:-3),y-2,(legs-6)%5,thread)
+  }
+  if(top>=8)textile(x,y,top-8,cloth,trim,dark)
   // One swinging hand on each side.
   if(!now?.arms){
    if(side){const a=x-1-step*(run?5:3)*f;line(x-1,y-9,a,y-5-(run?2:0),ink,4);line(x,y-9,a+1,y-5-(run?2:0),dark,2);box(a+1,y-4-(run?2:0),2,2,skin)}
@@ -223,10 +304,24 @@ const Wardrobe=(()=>{
   if(extra===4){const a=x+(dx<0?-10:8);box(a,y-8,2,6,'#3f8a5c');for(const [u,v,k] of [[-2,-11,0],[2,-11,1],[0,-14,2]]){oval(a+u,y+v,2,2,[gear,cream,shade(gear,1.25)][k]);box(a+u,y+v,1,1,'#ffd15a')}}
   if(extra===5){const a=x+(dx<0?-10:9),s=Math.round(sin(time*3));oval(a+s,y-2,8,8,'#ffd98a22');box(a,y-9,1,4,ink);box(a-2+s,y-6,5,7,ink);box(a-1+s,y-5,3,5,gear);box(a+s,y-4,1,3,'#fff3b8')}
   if(extra===6){const a=x+(dx>0?-8:8),j=Math.round(sin(time*5)>.8);oval(a,y-15-j,4,3,ink);oval(a,y-15-j,3,2,'#ffffff');box(a-2,y-15-j,4,1,gear);box(a+(dx<0?-4:3),y-17-j,2,1,'#f2a13b');box(a+(dx<0?-2:1),y-18-j,1,1,ink)}
+  if(extra>=8)accessory(x,y,extra-8,gear,time,dx)
   if(!away)swings()
   if(now?.sleep){const k=(time*.7)%1;c.globalAlpha=1-k;Motion.bubble(x+10,y-20-k*4,'zzz');c.globalAlpha=1}
  }
  function headwear(x,y,hat,cap,dark,trim,dx,away){
+  if(hat>=10){
+   const id=hat-10,shape=Math.floor(id/6)
+   if(shape===0){box(x-6,y-28,13,9,cap);box(x-10,y-20,21,2,dark)}
+   if(shape===1){oval(x+1,y-23,9,4,cap);box(x-7,y-21,15,2,dark)}
+   if(shape===2){box(x-7,y-26,15,6,cap);oval(x,y-20,11,2,dark)}
+   if(shape===3){
+    box(x-7,y-24,15,5,cap)
+    for(const k of [-6,0,6]){box(x+k-1,y-27,3,4,cap);box(x+k,y-28,1,1,cream)}
+   }
+   if(shape===4){box(x-8,y-24,17,5,cap);box(x+6,y-21,3,8,dark);box(x+9,y-20,2,5,cap)}
+   stitch(x,y-22,id%6,cap===trim?trimColor(cap):trim)
+   return
+  }
   if(hat===0||hat===6){
    if(hat===0){box(x-10,y-19,21,3,ink);box(x-9,y-19,19,2,cap);box(x-6,y-24,13,5,cap);box(x-4,y-25,9,1,trim);box(x-6,y-21,13,2,dark)}
    else{box(x-8,y-25,17,5,ink);box(x-7,y-25,15,4,'#fbf6e6');box(x-6,y-21,13,3,cap);if(!away){box(x-6,y-18,13,1,ink);box(x-1,y-23,3,3,'#f0bd4a')}}
@@ -428,6 +523,6 @@ const Wardrobe=(()=>{
   }
   document.body.append(dlg);dlg.showModal();fill();summary();raf=requestAnimationFrame(paint)
  }
- return {legacy,encode,decode,start,valid,apply,current,tint,figure,portrait,open,legwear,footwear,looks,limits,slots,hats,tops,cuts,extras,dyes}
+ return {fits,legacy,encode,decode,start,valid,apply,current,tint,figure,portrait,open,legwear,footwear,looks,limits,slots,hats,tops,cuts,extras,dyes}
 })()
 if(typeof module!=='undefined')module.exports=Wardrobe

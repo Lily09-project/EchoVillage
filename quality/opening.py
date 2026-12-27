@@ -305,6 +305,27 @@ def fitting(page):
     room.get_by_role('button', name='穿搭碼', exact=True).click()
     code = room.get_by_label('穿搭代碼')
     sailor = code.input_value()
+    # Inspect rendered pixels rather than counting catalogue names.
+    duplicates = page.evaluate("""()=>{
+      const canvas=document.createElement('canvas'),dups=[]
+      canvas.width=40;canvas.height=40
+      for(const part of [0,2,8,11,13]){
+        const seen=new Map()
+        for(let i=0;i<Wardrobe.limits[part];i++){
+          const look=[1,2,0,2,8,0,1,0,0,2,0,0,5,0,1]
+          look[part]=i
+          Wardrobe.portrait(canvas,look,{x:20,y:36})
+          const key=canvas.toDataURL()
+          if(seen.has(key))dups.push([part,i,seen.get(key)])
+          seen.set(key,i)
+          for(const dx of [-1,0,1])for(const dy of [-1,0,1]){
+            if(dx||dy)Wardrobe.portrait(canvas,look,{x:20,y:36,dx,dy,step:1})
+          }
+        }
+      }
+      return dups
+    }""")
+    assert not duplicates, duplicates
     room.get_by_role('button', name='帽子', exact=True).click()
     room.get_by_role('button', name='船長帽', exact=True).click()
     room.get_by_role('button', name='髮型', exact=True).click()
@@ -365,6 +386,18 @@ def motion(page):
     g = Player(page)
     page.goto(GAME)
     g.check()
+    page.keyboard.press('q')
+    profile = page.locator('dialog[data-id=traveller]')
+    assert profile.locator('.card').count() == 15
+    with page.expect_download() as download:
+        profile.get_by_text('下載名片').click()
+    download.value.save_as(OUT / 'traveller.png')
+    assert (OUT / 'traveller.png').read_bytes().startswith(b'\x89PNG')
+    profile.get_by_text('坐下', exact=True).click()
+    page.wait_for_function("Harbor.gesture==='sit'")
+    page.keyboard.down('d')
+    page.wait_for_function('Harbor.gesture===null')
+    page.keyboard.up('d')
     g.tool('斧頭')
     page.wait_for_function('s.bag[2]===1')
     assert page.evaluate("JSON.parse(localStorage.getItem(saveKey)).base.bag[2]") == 1, 'saved before the swing ends'
@@ -419,6 +452,7 @@ def town(page):
     press('聊聊')
     press('送麵包')
     page.wait_for_function('arch.townsfolk.seen.some(Boolean)&&arch.townsfolk.gift.some(Boolean)')
+    assert '收到麵包' in sheet.locator('.memories').inner_text()
     shut()
     # The shop is a room: step in, walk up to the counter and offer to help.
     g.go('藤子花束')

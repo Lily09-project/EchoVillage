@@ -19,7 +19,7 @@ const Menu=(()=>{
    hub.append(part)
   }
   const chips=make('div','chips')
-  for(const [name,fn] of [['群島來信',Letters.hub],['成就與年報',()=>Album.open()],['相簿',()=>Annals.open(4)],['拍照模式',()=>{Harbor.open();Harbor.photo()}],['這次更新',News.open],['聲音',()=>Sound.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],...webLinks,['重新遊玩',restart]]){const b=make('button','',name);press(b,fn);chips.append(b)}
+  for(const [name,fn] of [['群島來信',Letters.hub],['成就與年報',()=>Album.open()],['相簿',()=>Annals.open(4)],['旅人名片與動作',()=>Harbor.profile()],['拍照模式',()=>{Harbor.open();Harbor.photo()}],['這次更新',News.open],['聲音',()=>Sound.open()],['操作設定',Controls.open],['存檔管理',()=>slots()],['操作手札',journal],Harbor.active?['原版潮燈祭畫面',()=>{Harbor.hide();refresh()}]:['回到回聲港',Harbor.open],...webLinks,['重新遊玩',restart]]){const b=make('button','',name);press(b,fn);chips.append(b)}
   box2.insertBefore(hub,last);box2.insertBefore(chips,last)
   hub.querySelector('button').focus({preventScroll:true})
  }
