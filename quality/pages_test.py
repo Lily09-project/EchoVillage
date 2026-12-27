@@ -14,7 +14,7 @@ class Publication(unittest.TestCase):
    verify(dst)
    path=dst/'version.json'
    current=json.loads(path.read_text())
-   self.assertEqual(current['schema'],13)
+   self.assertEqual(current['schema'],14)
    path.write_text(json.dumps({**current,'schema':12}))
    with self.assertRaises(ValueError):verify(dst)
    build(dst)

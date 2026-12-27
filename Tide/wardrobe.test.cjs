@@ -1,6 +1,27 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const W=require('./wardrobe.js')
+test('forty haircuts, RGB colors and old codes survive a v13 upgrade',()=>{
+ assert.equal(new Set(W.cuts).size,40)
+ const a=A.start(Home),base=Tide.start()
+ const read=version=>A.read(JSON.stringify({version,base,arch:a,rev:102}),Tide,Home)
+ a.wardrobe.wear=W.looks[0][1].slice()
+ assert.ok(W.encode(a.wardrobe.wear).startsWith('EV1-'))
+ assert.deepEqual(read(13).arch.wardrobe,a.wardrobe)
+ for(let i=0;i<40;i++)for(const color of [0,9,'#000000','#ffffff','#7d93af']){
+  const wear=a.wardrobe.wear
+  wear[5]=i;wear[6]=color
+  assert.deepEqual(W.decode(W.encode(wear)),wear)
+ }
+ assert.equal(read(13),null)
+ assert.deepEqual(read(14).arch.wardrobe,a.wardrobe)
+ assert.equal(read(15),null)
+ for(const bad of ['#abc','#fffffg','#00000000','red',{},10,-1,null]){
+  a.wardrobe.wear[6]=bad
+  assert.equal(read(14),null)
+ }
+ assert.equal(W.decode('EV1-000006000000000'),null)
+})
 test('style codes round-trip without accepting invalid outfits or writing a save',()=>{
  for(const [,wear] of W.looks){
   const code=W.encode(wear)

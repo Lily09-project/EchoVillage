@@ -1,7 +1,7 @@
 'use strict'
 const Arch=(()=>{
  // Raise this whenever a save gains something the previous release would refuse, so that release stops writing.
- const format=13
+ const format=14
  const reserve=typeof module==='undefined'?Reserve:require('./reserve.js')
  const extensions=typeof module==='undefined'?{fields:Fields,tales:Tales,reef:Reef,almanac:Almanac}:
   {fields:require('./fields.js'),tales:require('./tales.js'),reef:require('./reef.js'),almanac:require('./almanac.js')}
@@ -165,7 +165,7 @@ const Arch=(()=>{
   try{
    if(typeof raw!=='string'||raw.length>262144||new TextEncoder().encode(raw).length>262144)return null
    const data=JSON.parse(raw)
-   if(![5,6,7,8,9,10,11,12,format].includes(data.version)){
+   if(![5,6,7,8,9,10,11,12,13,format].includes(data.version)){
     const base=tide.read(raw)
     if(!base)return null
     const arch=start(home)
@@ -192,6 +192,10 @@ const Arch=(()=>{
     for(const [name,rules] of Object.entries(later)){
      if(!Object.hasOwn(d,name))d[name]=rules.start()
      else if(!rules.valid(d[name],base.day))return null
+    }
+    if(data.version<14){
+     const {wear,sets}=d.wardrobe
+     if(wear&&!later.wardrobe.legacy(wear)||sets.some(([,w])=>!later.wardrobe.legacy(w)))return null
     }
     if(data.version<13){
      if(!Object.hasOwn(d,'chest'))d.chest=[]

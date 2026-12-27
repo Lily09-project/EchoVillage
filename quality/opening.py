@@ -305,6 +305,18 @@ def fitting(page):
     room.get_by_role('button', name='穿搭碼', exact=True).click()
     code = room.get_by_label('穿搭代碼')
     sailor = code.input_value()
+    room.get_by_role('button', name='帽子', exact=True).click()
+    room.get_by_role('button', name='船長帽', exact=True).click()
+    room.get_by_role('button', name='髮型', exact=True).click()
+    hair = room.locator('.goods .tile canvas')
+    assert hair.count() == 40
+    assert hair.evaluate_all('tiles=>new Set(tiles.map(t=>t.toDataURL())).size') == 40
+    room.get_by_role('button', name='星砂長髮').click()
+    room.get_by_label('自選髮色').evaluate("e=>{e.value='#245faf';e.dispatchEvent(new Event('change'))}")
+    page.screenshot(path=OUT / 'custom-hair.png')
+    room.get_by_role('button', name='穿搭碼', exact=True).click()
+    custom = code.input_value()
+    assert custom.startswith('EV2-6.') and '#245faf' in custom
     preview = room.get_by_role('button', name='試穿代碼')
     code.fill('<b>test</b>')
     preview.click()
@@ -329,6 +341,15 @@ def fitting(page):
     g.check()
     kept = page.evaluate('JSON.stringify(arch.wardrobe)')
     assert page.evaluate("arch.wardrobe.sets[0][0]==='出海'&&String(arch.wardrobe.wear)===String(Wardrobe.looks[1][1])")
+    g.tool('衣櫥')
+    room.get_by_role('button', name='穿搭碼', exact=True).click()
+    code.fill(custom)
+    preview.click()
+    room.get_by_role('button', name='穿上', exact=True).click()
+    page.reload()
+    g.check()
+    assert page.evaluate('arch.wardrobe.wear.slice(5,7)') == [39, '#245faf']
+    kept = page.evaluate('JSON.stringify(arch.wardrobe)')
     page.evaluate("()=>{Storage.prototype.setItem=()=>{throw new DOMException('full','QuotaExceededError')}}")
     g.tool('衣櫥')
     room.get_by_role('button', name='貓咪日和').click()
@@ -440,7 +461,7 @@ def town(page):
     page.wait_for_function('arch.album.days.some(Boolean)')
     shut()
     kept = page.evaluate(SAVED)
-    assert kept['version'] == 13
+    assert kept['version'] == 14
     page.reload()
     g.check()
     after = page.evaluate('JSON.parse(exportVoyage())')
