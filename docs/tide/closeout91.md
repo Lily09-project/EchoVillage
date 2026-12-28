@@ -13,10 +13,7 @@
 ## 重現命令
 
 ```powershell
-node Tide/pack.cjs
-py -3.12 -X utf8 quality/system.py
-py -3.12 -X utf8 quality/closeout.py reports/acceptance/tide91-stability
-py -3.12 -X utf8 quality/voyage_profile.py reports/acceptance/tide91-profile
+py -3.12 -X utf8 quality/final_acceptance.py
 ```
 
 系統報告包含本機快照、規則、Godot、瀏覽器、打包、負載與復原結果。萬次循環用真實遊戲寫入和解碼，每 500 次重載一次，核對錢包和修訂號。介面延遲以港區地圖開啟為代表。發布後需核對正式 HTML 的 SHA-256、版本清單、遠端與本機提交。

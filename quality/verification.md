@@ -1,5 +1,17 @@
 # 回聲村本機驗證
 
+## 9.1 收尾驗收
+
+準備 Node.js 24、Python 3.12、Microsoft Edge、Godot 4.5.2 與完整 Git 歷史。Godot 可由 `GODOT_EXECUTABLE` 指定。從專案根目錄執行以下命令。
+
+```powershell
+py -3.12 -m pip install -r quality/requirements.txt
+py -3.12 -m playwright install firefox webkit
+py -3.12 -X utf8 quality/final_acceptance.py
+```
+
+報告在 `reports/acceptance/final-*/`，包含候選 SHA、清冊計數、系統報告位置、三輪存檔與航海量測及十次釣魚結果。Tide CI 使用 `--web-only`，效能量測執行一輪。系統測試會先隔離資料，失敗時保留日誌與截圖。逐項判定與 Pages 發布另憑清冊、CI 和正式站資料核對。
+
 v13 新增 `Tide/reserve.test.cjs` 及 `quality/reserve.py`。前者驗證職業上限、換職、收納數量及存檔遷移，後者在隔離瀏覽器測試 375 × 667 與 1366 × 768 的最愛保留、部分取回與配額不足回復。兩者都已納入網頁驗證。
 
 版本清單從實際打包頁的格式宣告取得 schema。效能報告的 schema 記錄玩家匯出檔版本，current 為該版本的寫入時間。歷史基準 v7 不代表上一版，直接遷移另用 v12 測試。

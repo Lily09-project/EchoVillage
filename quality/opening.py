@@ -42,11 +42,23 @@ class Player:
             if self.p.evaluate('s.bag[1]') >= target:
                 return
             self.tool('釣竿')
-            # Check every frame. Slower polling can fall in step with the float and never see it.
-            self.p.wait_for_function("document.querySelector('#fish.active')")
-            self.choose('收竿')
+            self.reel_in(True)
             self.p.wait_for_timeout(80)
         assert self.p.evaluate('s.bag[1]') >= target
+
+    def reel_in(self, catch):
+        # Read the visible float and activate the reel button in the same frame.
+        # Waiting for the float and later sending a click can miss the short window.
+        self.p.wait_for_function("""shouldCatch => {
+            const float = document.querySelector('#fish');
+            const button = [...document.querySelectorAll('#choices button')]
+                .find(button => button.textContent.trim() === '收竿');
+            if (!button || float.hidden || !float.firstChild.style.left) return false;
+            const position = parseFloat(float.firstChild.style.left);
+            if (shouldCatch ? position < 43 || position > 57 : position > 20) return false;
+            button.click();
+            return true;
+        }""", arg=catch)
 
     def sleep(self):
         day = self.p.evaluate('s.day')
@@ -702,8 +714,8 @@ def layout(browser):
     boxes = """()=>[...document.querySelectorAll('#harbor .card,#harbor .quest button,#harbor nav button,#harbor output,#harbor .radar,#harbor .pad,#harbor .use,#harbor .run,#harbor .tools,#harbor .hint')]
       .filter(e=>e.offsetParent&&!e.hidden).map(e=>{const r=e.getBoundingClientRect();return [e.className||e.textContent,r.left,r.top,r.right,r.bottom]})"""
     small = "()=>[...document.querySelectorAll('#harbor button')].filter(e=>e.offsetParent).map(e=>[e.textContent,e.offsetWidth,e.offsetHeight]).filter(r=>r[1]<44||r[2]<44)"
-    sizes = [(320, 568), (360, 640), (375, 812), (390, 844), (430, 932), (568, 320), (667, 375), (844, 390), (932, 430),
-             (768, 1024), (1024, 768), (1280, 720), (1366, 768), (1920, 1080), (2560, 1440), (3840, 2160)]
+    sizes = [(320, 568), (360, 640), (360, 800), (375, 812), (390, 844), (430, 932), (568, 320), (667, 375), (844, 390), (932, 430),
+             (768, 1024), (1024, 768), (1280, 720), (1366, 768), (1920, 1080), (2560, 1440), (3440, 1440), (3840, 2160)]
     page = browser.new_page(offline=True, has_touch=True)
     g = Player(page)
     page.goto(GAME)

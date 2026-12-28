@@ -196,12 +196,13 @@ jobs:
   tide-quality:
     name: Tide and interactive plan
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
@@ -214,7 +215,9 @@ jobs:
           $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $env:RUNNER_TEMP 'echo-playwright'
           py -3.12 -m playwright install firefox webkit
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          py -3.12 -X utf8 quality/system.py --web-only
+          py -3.12 -X utf8 -m unittest discover -s quality -p '*_test.py'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          py -3.12 -X utf8 quality/final_acceptance.py --web-only
       - name: Archive isolated reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
