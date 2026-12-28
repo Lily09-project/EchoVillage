@@ -31,8 +31,12 @@ def policies(root):
         if job.get('permissions',ci['permissions'])!={'contents':'read'} or not immutable(job['steps']):
             raise ValueError('permissions or mutable action '+name)
     if immutable([{'uses':'sample/example@latest'}]):raise ValueError('tag accepted')
-    if not any('quality/system.py --web-only' in s.get('run','') for s in ci['jobs']['tide-quality']['steps']):
+    tide = ci['jobs']['tide-quality']['steps']
+    if not any('quality/final_acceptance.py --web-only' in s.get('run','') for s in tide):
         raise ValueError('missing web gate')
+    # Historical migration reads the original files by commit.
+    if not any(s.get('with', {}).get('fetch-depth') == 0 for s in tide):
+        raise ValueError('missing history for migration tests')
     workflow=yaml.safe_load((root/'.github/workflows/web.yml').read_text(encoding='utf8'))
     jobs=workflow['jobs']
     if set(jobs['deploy']['needs'])!={'web-build','release-quality'} or jobs['release-quality']['uses']!='./.github/workflows/ci.yml':

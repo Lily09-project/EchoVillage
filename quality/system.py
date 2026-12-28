@@ -4,6 +4,7 @@ import datetime,hashlib,json,os,shutil,subprocess as sp,sys,time,traceback
 import site,re,threading
 from concurrent.futures import ThreadPoolExecutor
 from webchecks import policies,generated
+from processes import run_bounded
 ROOT=Path(__file__).resolve().parents[1]
 STAMP=datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+str(os.getpid())
 OUT=ROOT/'reports'/'acceptance'/STAMP
@@ -43,8 +44,8 @@ def need(ok,msg):
 def run(label,args,cwd=COPY,seconds=180,fail=False,env=None):
     log=OUT/(label+'.log')
     with log.open('wb') as f:
-        r=sp.run(args,cwd=cwd,env=env or ENV,stdout=f,stderr=sp.STDOUT,timeout=seconds)
-    need((r.returncode!=0)==fail,f'{label} exit={r.returncode}')
+        code=run_bounded(args,cwd=cwd,env=env or ENV,stdout=f,stderr=sp.STDOUT,seconds=seconds)
+    need((code!=0)==fail,f'{label} exit={code}')
     return log.read_text(encoding='utf8',errors='replace')
 def endurance():
     hours=8
@@ -138,7 +139,7 @@ def expansion():
     # Every module's tests, so a new file cannot be left out. rules, integrity and recovery have their own gates.
     own={'rules.test.cjs','integrity.test.cjs'}
     files=[p.relative_to(COPY).as_posix() for p in sorted((COPY/'Tide').glob('*.test.cjs')) if p.name not in own]
-    log=run('expansion',['node','--test',*files,'server/harbor.test.cjs'],env={**ENV,'HARBOR_LOAD':'yes'})
+    log=run('expansion',['node','--test','--test-concurrency=4',*files,'server/harbor.test.cjs'],seconds=300,env={**ENV,'HARBOR_LOAD':'yes'})
     result=re.search(r'pass (\d+)',log)
     need(result and int(result[1])>0,'no expansion tests')
     loads=[json.loads(line.split('LOAD_RESULT ',1)[1]) for line in log.splitlines() if 'LOAD_RESULT ' in line]
@@ -237,7 +238,7 @@ def main():
         with ThreadPoolExecutor(4) as pool:
             logs=list(pool.map(lambda name:run('opening-'+name,[sys.executable,'quality/opening.py',str(OUT),name]),parts))
         need(all('PASS '+name in log for name,log in zip(parts,logs)),'missing opening part')
-        return '開場直達港區、兩結局、兩種送信選擇、舊檔、試衣間、動作與拍照、手帳與新頁面、港區光影與省電、9.0 五個入口與進度重載、100 次切換、16 種尺寸×字級×左右手'
+        return '開場直達港區、兩結局、兩種送信選擇、舊檔、試衣間、動作與拍照、手帳與新頁面、港區光影與省電、9.0 五個入口與進度重載、100 次切換、18 種尺寸×字級×左右手'
     gate('opening',opening)
     walks=list('abcdef')
     def shores():
