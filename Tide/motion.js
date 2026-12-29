@@ -109,7 +109,7 @@ const Motion=(()=>{
 
  // What people think, in a small bubble over the head.
  const icons={
-  heart:'.r.r./rrrrr/rrrrr/.rrr./..r..',note:'..kkk/..k.k/..k.k/kkk.k/kk.kk',bang:'..r../..r../..r../...../..r..',dots:'...../...../k.k.k/...../.....',
+  wave:'b.b.b/bbb../.bb../.bb../.bb..',heart:'.r.r./rrrrr/rrrrr/.rrr./..r..',note:'..kkk/..k.k/..k.k/kkk.k/kk.kk',bang:'..r../..r../..r../...../..r..',dots:'...../...../k.k.k/...../.....',
   zzz:'bbbb./..b../.b.../bbbb./.....',sun:'y.y.y/.yyy./yyyyy/.yyy./y.y.y',ask:'.kkk./k...k/..kk./...../..k..',fish:'...../bbb.b/kbbbb/bbb.b/.....'
  }
  const inks={r:'#e2495f',k:'#393451',b:'#3f86b5',y:'#eaa12c'}

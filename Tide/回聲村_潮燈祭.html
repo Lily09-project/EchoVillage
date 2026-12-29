@@ -632,6 +632,8 @@ dialog.sheet::backdrop{background:#0b2632a8;backdrop-filter:blur(3px)}
 .sheet .pads.six{display:grid;grid-template-columns:repeat(3,1fr)}
 .sheet .say{font-family:serif;font-size:18px;line-height:1.7;background:#fffaf0;border-left:4px solid #c1512f;border-radius:0 10px 10px 0;padding:10px 14px}
 .sheet .line small{font-weight:400;opacity:.8;line-height:1.7}
+.sheet .harbor-board-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:23rem}
+.sheet .harbor-cell{min-height:44px}
 .sheet .reel{min-width:150px;min-height:56px;font-size:18px;touch-action:none;user-select:none}
 .sheet .paper canvas{image-rendering:auto}
 .sheet .bar{position:relative;height:16px;border-radius:9px;background:#e4d3ac;overflow:hidden}
@@ -3457,7 +3459,7 @@ const Estate=(()=>{
   box(4,1,8,4,sun);box(4,3,8,1,'#bd5140');box(1,4,14,1,cream)
   c.restore()
  }
- function open(){
+ function open(fromGate=false){
   const d=document.createElement('dialog')
   d.className='estate'
   d.setAttribute('aria-label','海風別院')
@@ -3541,6 +3543,11 @@ const Estate=(()=>{
   button(build,'復原',()=>{if(h.undo())hint();else message.textContent='沒有可復原的步驟。'})
   button(build,'重做',()=>{if(h.redo())hint();else message.textContent='沒有可重做的步驟。'})
   walk.hidden=true
+  button(walk,'查看家具',()=>{
+   const floor=h.value()[z]
+   const nearby=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>bounded(pos%W+dx,W)?floor[pos+dx+W*dy]:0).find(v=>v>=10)
+   message.textContent=nearby?'眼前是「'+Fields.label(nearby-10)+'」。':'走近擺好的家具，再按查看。'
+  })
   const dirs={ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowRight:[1,0]}
   Object.values(dirs).forEach((dir,i)=>button(walk,['向左','向上','向下','向右'][i],()=>move(...dir)))
   canvas.onclick=e=>{
@@ -3573,6 +3580,7 @@ const Estate=(()=>{
   }
   actions.lastChild.onclick=()=>d.requestClose?d.requestClose():h.value()===arch.estate||confirm('捨棄尚未儲存的配置？')?d.close():null
   document.body.append(d);d.showModal();Motion.iris();hint()
+  if(fromGate)mode.click()
   const timer=setInterval(()=>{tick++;render()},350)
   d.onclose=()=>{clearInterval(timer);d.remove()}
  }
@@ -4990,7 +4998,7 @@ const Motion=(()=>{
 
  // What people think, in a small bubble over the head.
  const icons={
-  heart:'.r.r./rrrrr/rrrrr/.rrr./..r..',note:'..kkk/..k.k/..k.k/kkk.k/kk.kk',bang:'..r../..r../..r../...../..r..',dots:'...../...../k.k.k/...../.....',
+  wave:'b.b.b/bbb../.bb../.bb../.bb..',heart:'.r.r./rrrrr/rrrrr/.rrr./..r..',note:'..kkk/..k.k/..k.k/kkk.k/kk.kk',bang:'..r../..r../..r../...../..r..',dots:'...../...../k.k.k/...../.....',
   zzz:'bbbb./..b../.b.../bbbb./.....',sun:'y.y.y/.yyy./yyyyy/.yyy./y.y.y',ask:'.kkk./k...k/..kk./...../..k..',fish:'...../bbb.b/kbbbb/bbb.b/.....'
  }
  const inks={r:'#e2495f',k:'#393451',b:'#3f86b5',y:'#eaa12c'}
@@ -10254,6 +10262,11 @@ const Diary=(()=>{
   const details=sh.el(sh.body,'details','','gazette')
   sh.el(details,'summary','回聲港早報 · '+paper.headline)
   sh.el(details,'p',paper.report)
+  sh.el(details,'p',HarborLife.story(s.day))
+  const guest=HarborLife.visitor(s)
+  const memory=arch.harborlife.memory
+  if(guest>=0&&memory.at(-1)?.[0]!==s.day)sh.button(details,names[guest]+'在別院等你',()=>{sh.close();Harbor.goTo(0)})
+  for(const [day,who,mood] of memory.slice(-5).reverse())sh.el(details,'p','第 '+day+' 天 · '+names[who]+'來訪 · '+HarborLife.emotions[mood])
   sh.el(details,'p','今日'+paper.sky+'，明日'+paper.tomorrow+'。')
   sh.el(details,'p','今日售價相對基準　'+paper.market.map(m=>m.name+' '+m.percent+'%').join('　'))
   sh.button(details,'看市場行情',()=>{sh.close();Townsfolk.open(2)})
@@ -11022,6 +11035,7 @@ if(typeof module!=='undefined')module.exports=Shores
 </script><script>
 'use strict'
 const Reserve=(()=>{
+ const life=()=>typeof module==='undefined'?HarborLife:require('./harborlife.js')
  const capacity=9999
  const study=()=>({last:0,days:Array(15).fill(0)})
  const used=rows=>rows.reduce((n,row)=>n+row[1],0)
@@ -11060,7 +11074,7 @@ const Reserve=(()=>{
   if(b.names.includes(name))return false
   b.names[i]=name;a.bins=b;return true
  }
- const bin=(a,id)=>a.bins?.tags.find(t=>t[0]===id)?.[1]??'bfoh'.indexOf(id[0])
+ const bin=(a,id)=>a.bins?.tags.find(t=>t[0]===id)?.[1]??life().destination(a,id)
  function sort(a,id,i){
   if(![0,1,2,3].includes(i)||!a.chest.some(t=>t[0]===id)||bin(a,id)===i)return false
   const b=a.bins??bins()
@@ -11969,7 +11983,9 @@ const Chronicle=(()=>{
   contest(sh,3)
   const nav=sh.row(),g=sh.state.game??0
   games.forEach((label,i)=>sh.button(nav,label,()=>{sh.state.game=i;sh.draw()},{on:i===g}))
-  contest(sh,g)
+  sh.button(nav,'潮燈連線',()=>{sh.state.game=games.length;sh.draw()},{on:g===games.length})
+  if(g===games.length)HarborLife.board(sh)
+  else contest(sh,g)
  }
  function museum(sh){
   const d=arch.chronicle,idx=sh.state.reel??d.years.length-1,r=d.years[idx]
@@ -12634,9 +12650,91 @@ if(typeof module!=='undefined')module.exports=Enterprise
 
 </script><script>
 'use strict'
+const HarborLife=(()=>{
+ const start=()=>({rules:[],memory:[]})
+ const emotions=['期待','放鬆','想念']
+ const codes=['b','f','o','h']
+ const integer=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b
+ function valid(d,day){
+  return !!d&&Object.keys(d).length===2&&Array.isArray(d.rules)&&d.rules.length<=4&&
+   Array.from(d.rules).every(r=>Array.isArray(r)&&r.length===2&&codes.includes(r[0])&&integer(r[1],0,3))&&
+   new Set(d.rules.map(r=>r[0])).size===d.rules.length&&Array.isArray(d.memory)&&d.memory.length<=28&&
+   Array.from(d.memory).every((r,i)=>Array.isArray(r)&&r.length===3&&integer(r[0],1,day)&&integer(r[1],0,2)&&integer(r[2],0,2)&&(!i||d.memory[i-1][0]<r[0]))
+ }
+ function rule(a,source,bin){
+  if(!codes.includes(source)||!integer(bin,-1,3))return false
+  const rules=a.harborlife.rules.filter(r=>r[0]!==source)
+  if(bin>=0)rules.push([source,bin])
+  a.harborlife={...a.harborlife,rules}
+  return true
+ }
+ const destination=(a,id)=>a.harborlife?.rules.find(r=>r[0]===id[0])?.[1]??codes.indexOf(id[0])
+ function visitor(s){
+  if(s.day<2||s.end!==-1)return -1
+  return [0,1,2].map(i=>(i+s.day)%3).find(i=>s.friends[i]>0)??-1
+ }
+ function visit(a,s){
+  const who=visitor(s)
+  if(who<0||a.harborlife.memory.at(-1)?.[0]>=s.day)return false
+  const mood=s.friends[who]===3?1:(s.day+who)%3
+  a.harborlife={...a.harborlife,memory:[...a.harborlife.memory,[s.day,who,mood]].slice(-28)}
+  return true
+ }
+ const news=[
+  '有人在渡口放了一艘紙船，船上寫著「等風回家」。',
+  '磨坊今天試烤了鹽麥餅，香味一路飄到廣場。',
+  '清晨的潮線留下兩串腳印，一串像小貓，一串像海鳥。',
+  '老郵差捐出第一本投遞簿，下次去博物館可以找找。',
+  '碼頭的船家把舊浮球漆成三種顏色，掛在船尾辨風向。'
+ ]
+ function story(day){
+  const rng=Math.imul(day,0x9e3779b1)>>>0
+  return news[((rng^(rng>>>16))>>>0)%news.length]
+ }
+ const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
+ function winner(board){
+  for(const [a,b,c] of lines)if(board[a]&&board[a]===board[b]&&board[a]===board[c])return board[a]
+  return board.every(Boolean)?3:0
+ }
+ function turn(board,cell,day){
+  if(!Array.isArray(board)||board.length!==9||winner(board)||!integer(cell,0,8)||board[cell])return null
+  const next=board.slice();next[cell]=1
+  if(winner(next))return next
+  const empty=[4,0,2,6,8,1,3,5,7].filter(i=>!next[i])
+  const completing=player=>empty.find(i=>{
+   const trial=next.slice();trial[i]=player
+   return winner(trial)===player
+  })
+  next[completing(2)??completing(1)??empty[day%empty.length]]=2
+  return next
+ }
+ function board(sh){
+  const cells=sh.state.harborBoard??=Array(9).fill(0),result=winner(cells)
+  sh.el(sh.body,'h3','潮燈連線')
+  sh.el(sh.body,'p',result===1?'你連成一線！':result===2?'桑婆婆先連成一線。':result===3?'平手。':'和桑婆婆輪流下棋，先連成一線的人獲勝。')
+  for(let row=0;row<3;row++){
+   const strip=sh.row('harbor-board-row')
+   for(let col=0;col<3;col++){
+    const i=row*3+col
+    const label=['空位','潮燈','貝殼'][cells[i]]
+    const button=sh.button(strip,label,()=>{
+     const next=turn(cells,i,s.day)
+     if(next){sh.state.harborBoard=next;sh.draw();sh.body.querySelector('.harbor-cell:not(:disabled)')?.focus()}
+    },{off:!!result||!!cells[i],cls:'harbor-cell'})
+    button.setAttribute('aria-label',(row+1)+' 排 '+(col+1)+' 格 '+label)
+   }
+  }
+  sh.button(sh.row(),'再下一局',()=>{delete sh.state.harborBoard;sh.draw();sh.body.querySelector('.harbor-cell')?.focus()})
+ }
+ return {start,valid,rule,destination,visitor,visit,emotions,story,winner,turn,board}
+})()
+if(typeof module!=='undefined')module.exports=HarborLife
+
+</script><script>
+'use strict'
 const Arch=(()=>{
  // Raise this whenever a save gains something the previous release would refuse, so that release stops writing.
- const format=14
+ const format=15
  const reserve=typeof module==='undefined'?Reserve:require('./reserve.js')
  const extensions=typeof module==='undefined'?{fields:Fields,tales:Tales,reef:Reef,almanac:Almanac}:
   {fields:require('./fields.js'),tales:require('./tales.js'),reef:require('./reef.js'),almanac:require('./almanac.js')}
@@ -12644,8 +12742,8 @@ const Arch=(()=>{
   {village:require('./village.js'),journey:require('./journey.js'),estate:require('./estate.js'),kin:require('./kin.js'),orchard:require('./orchard.js'),story:require('./story.js'),fair:require('./fair.js'),galley:require('./galley.js')}
  const letters=typeof module==='undefined'?Courier:require('./courier.js')
  // Records added since format 8: courier, isles and happenings in 9, wardrobe in 10, homestead, seafaring, townsfolk, saga, arcade, album, shores, deep, counter, calling, hearth, annals and derby in 11, manor, errand, cabin, parlor, exhibit, trail, ripple, heir and diary in 12. A file without one has simply not started it.
- const later=typeof module==='undefined'?{expedition:Expedition,chronicle:Chronicle,sanctuary:Sanctuary,enterprise:Enterprise,courier:letters,isles:Isles,happenings:Happenings,wardrobe:Wardrobe,homestead:Homestead,seafaring:Seafaring,townsfolk:Townsfolk,saga:Saga,arcade:Arcade,album:Album,shores:Shores,deep:Deep,counter:Counter,calling:Calling,hearth:Hearth,annals:Annals,derby:Derby,manor:Manor,errand:Errand,cabin:Cabin,parlor:Parlor,exhibit:Exhibit,trail:Trail,ripple:Ripple,heir:Heir,diary:Diary}:
-  {expedition:require('./expedition.js'),chronicle:require('./chronicle.js'),sanctuary:require('./sanctuary.js'),enterprise:require('./enterprise.js'),courier:letters,isles:require('./isles.js'),happenings:require('./happenings.js'),wardrobe:require('./wardrobe.js'),homestead:require('./homestead.js'),seafaring:require('./seafaring.js'),townsfolk:require('./townsfolk.js'),saga:require('./saga.js'),arcade:require('./arcade.js'),album:require('./album.js'),diary:require('./diary.js'),heir:require('./heir.js'),ripple:require('./ripple.js'),trail:require('./trail.js'),exhibit:require('./exhibit.js'),parlor:require('./parlor.js'),cabin:require('./cabin.js'),errand:require('./errand.js'),manor:require('./manor.js'),derby:require('./derby.js'),annals:require('./annals.js'),hearth:require('./hearth.js'),calling:require('./calling.js'),counter:require('./counter.js'),deep:require('./deep.js'),shores:require('./shores.js')}
+ const later=typeof module==='undefined'?{harborlife:HarborLife,expedition:Expedition,chronicle:Chronicle,sanctuary:Sanctuary,enterprise:Enterprise,courier:letters,isles:Isles,happenings:Happenings,wardrobe:Wardrobe,homestead:Homestead,seafaring:Seafaring,townsfolk:Townsfolk,saga:Saga,arcade:Arcade,album:Album,shores:Shores,deep:Deep,counter:Counter,calling:Calling,hearth:Hearth,annals:Annals,derby:Derby,manor:Manor,errand:Errand,cabin:Cabin,parlor:Parlor,exhibit:Exhibit,trail:Trail,ripple:Ripple,heir:Heir,diary:Diary}:
+  {harborlife:require('./harborlife.js'),expedition:require('./expedition.js'),chronicle:require('./chronicle.js'),sanctuary:require('./sanctuary.js'),enterprise:require('./enterprise.js'),courier:letters,isles:require('./isles.js'),happenings:require('./happenings.js'),wardrobe:require('./wardrobe.js'),homestead:require('./homestead.js'),seafaring:require('./seafaring.js'),townsfolk:require('./townsfolk.js'),saga:require('./saga.js'),arcade:require('./arcade.js'),album:require('./album.js'),diary:require('./diary.js'),heir:require('./heir.js'),ripple:require('./ripple.js'),trail:require('./trail.js'),exhibit:require('./exhibit.js'),parlor:require('./parlor.js'),cabin:require('./cabin.js'),errand:require('./errand.js'),manor:require('./manor.js'),derby:require('./derby.js'),annals:require('./annals.js'),hearth:require('./hearth.js'),calling:require('./calling.js'),counter:require('./counter.js'),deep:require('./deep.js'),shores:require('./shores.js')}
  const islands='回聲港 霧笛礁 松脂島 珊瑚灣 風箏丘 沉鐘城 白鹽港 紅帆埠 琥珀林 月鯨海 極光臺 無名驛'.split(' ')
  // Name, discovery, promise A/B, permanent outcome A/B
  const people=[
@@ -12800,7 +12898,7 @@ const Arch=(()=>{
   try{
    if(typeof raw!=='string'||raw.length>262144||new TextEncoder().encode(raw).length>262144)return null
    const data=JSON.parse(raw)
-   if(![5,6,7,8,9,10,11,12,13,format].includes(data.version)){
+   if(![5,6,7,8,9,10,11,12,13,14,format].includes(data.version)){
     const base=tide.read(raw)
     if(!base)return null
     const arch=start(home)
@@ -12825,7 +12923,10 @@ const Arch=(()=>{
      }else if(!rules.valid(d[name],base.day,d.fields.owned))return null
     }
     for(const [name,rules] of Object.entries(later)){
-     if(!Object.hasOwn(d,name))d[name]=rules.start()
+     if(!Object.hasOwn(d,name)){
+      if(name==='harborlife'&&data.version>=15)return null
+      d[name]=rules.start()
+     }
      else if(!rules.valid(d[name],base.day,...(name==='sanctuary'?[d.fields.owned]:[])))return null
     }
     if(data.version<14){
@@ -13902,7 +14003,7 @@ function slots(data=null){
    .map(raw=>({raw,data:decode(raw)})).filter(x=>x.data).sort((a,b)=>b.data.base.day-a.data.base.day)
   if(daily.length)choices.push(['每日備份',()=>panel('每日備份','選擇一天預覽，還原到其他空槽。',daily.map(({raw,data})=>['第 '+data.base.day+' 天',()=>previewImport(raw)]))])
   if(VoyageVault.enabled)choices.push(['查看網站備份',rescueBrowser])
-  for(const [suffix,name] of [['.previous','上一代'],['.legacy','首次升級前'],['.before8','v8 升級前'],['.before9','v9 升級前'],['.before10','v10 升級前'],['.before11','v11 升級前'],['.before12','v12 升級前'],['.before13','v13 升級前'],['.before14','v14 升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
+  for(const [suffix,name] of [['.previous','上一代'],['.legacy','首次升級前'],['.before8','v8 升級前'],['.before9','v9 升級前'],['.before10','v10 升級前'],['.before11','v11 升級前'],['.before12','v12 升級前'],['.before13','v13 升級前'],['.before14','v14 升級前'],['.before15','v15 升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
    const raw=localStorage.getItem(saveKey+suffix)
    if(raw!==null)choices.push(['下載'+name,()=>downloadVoyage(raw)])
   }
@@ -14891,7 +14992,7 @@ const Satchel=(()=>{
     const controls=sh.row(),input=sh.el(controls,'input')
     input.value=bins.names[selected];input.maxLength=8;input.setAttribute('aria-label','箱子名稱')
     sh.button(controls,'重新命名',()=>sh.act(()=>Reserve.rename(arch,selected,input.value.trim()),'已更新箱名。'))
-    sh.el(sh.body,'p','最多八個字，名稱不可重複。每種物品只佔一格，取空後回到預設分類。')
+    sh.el(sh.body,'p','最多八個字，名稱不可重複。每種物品只佔一格，取空後回到目前歸箱規則。')
    }
    const space=Reserve.capacity-Reserve.used(arch.chest)
    const verb=take?'取回':'存入'
@@ -14906,6 +15007,20 @@ const Satchel=(()=>{
    }
    const all=rows.filter(r=>take||!stars.includes(r.id)).map(r=>[r.id,r.count])
    const actions=sh.row()
+   if(!take){
+    const config=sh.el(sh.body,'details')
+    sh.el(config,'summary','自訂歸箱規則')
+    ;['隨身材料','農園','果園','牧場'].forEach((name,i)=>{
+     const label=sh.el(config,'label',name+' ')
+     const select=sh.el(label,'select')
+     select.setAttribute('aria-label',name)
+     select.add(new Option('使用預設分類','-1'))
+     bins.names.forEach((bin,j)=>select.add(new Option(bin,j)))
+     const source='bfoh'[i]
+     select.value=arch.harborlife.rules.find(r=>r[0]===source)?.[1]??-1
+     select.onchange=()=>sh.act(()=>HarborLife.rule(arch,source,Number(select.value)),'已儲存歸箱規則。')
+    })
+   }
    sh.button(actions,selected>=0?(take?'取回這箱':'收納此分類'):take?'全部取回':'一鍵收納（保留最愛）',()=>transfer(all),{off:!all.length,cls:'main'})
    sh.button(actions,'回背包',()=>{sh.close();open()})
    if(!rows.length)return sh.el(sh.body,'p',take?'箱裡還沒有物品。':'背包還沒有物品。')
@@ -15630,6 +15745,7 @@ const Harbor=(()=>{
   spots.forEach(([name,a,b,site],i)=>stops.push({name:name+' · '+jobs[i],verb:'',x:a,y:b,fn:()=>interact(site),id:'site'+site,up:[26,-22,52][i]}))
   residents.forEach(({name,x:a,y:b,id,kin,job,at})=>stops.push({name:name+' · '+job,verb:'拜訪',x:a,y:b,at,id:kin?'kin'+id:'site'+(5+id),
    fn:()=>kin?Kin.resident(id):id<3?interact(5+id):Tales.resident(id),person:true}))
+  stops.push({name:'別院庭門',verb:'走進',x:118,y:129,id:'yardgate',fn:()=>Estate.open(true)})
   grounds.forEach(g=>stops.push({name:g.name,verb:g.verb,x:g.at[0],y:g.at[1],up:g.up,id:g.id,fn:g.open}))
   if(arch.home.cat&&!arch.errand.out&&arch.homestead.dug!==s.day){const [a,b]=safe(...Homestead.burrow(s.day));stops.push({name:'貓咪發現的東西',verb:'挖開',x:a,y:b,up:20,id:'dig',fn:dig})}
   if(event>=0){const [name,[a,b]]=Happenings.list[event];stops.push({name,verb:'處理',x:a,y:b,fn:Happenings.meet,id:'event',up:52})}
@@ -15703,7 +15819,7 @@ const Harbor=(()=>{
    b.innerHTML='<b></b><span></span>';b.firstChild.textContent=tag;b.lastChild.textContent=text
    b.onclick=go;quest.append(b)
   }
-  line(main.tag,main.text,()=>{
+  line(main.tag,main.text+(main.supplies?' · '+main.supplies:''),()=>{
    const i=main.site===null?-1:siteStop(main.site)
    i<0?journal():navigate(...beside(stops[i]),i)
   })
@@ -15782,7 +15898,7 @@ const Harbor=(()=>{
  }
  const turns=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]]
  // Poses are local to this visit. A work action, movement or changing scene ends them.
- let gesture=null
+ let gesture=null,expression=null
  function bicycle(){
   if(riding)mount()
   bike=!bike;gesture=null;doing=null;halt()
@@ -15826,7 +15942,9 @@ const Harbor=(()=>{
    sh.button(bar,'我的位置',()=>{focus=[x,y];sh.draw()})
    sh.button(bar,bike?'停放單車':'騎腳踏車',()=>{sh.close();bicycle();root.querySelector('.menu').focus({preventScroll:true})})
    if(pin)sh.button(bar,'走到旗子 '+pin.join('、'),()=>{sh.close();navigate(...pin)})
-   sh.el(sh.body,'p','紅點是你，紫點是居民。點陸地插旗，再放大或出發。商會每日可營業一次。')
+   sh.el(sh.body,'p','紅點是你，紫點是居民。點陸地插旗，再放大或出發。')
+   const supplies=objective().supplies
+   if(supplies)sh.el(sh.body,'p','目前材料 · '+supplies)
    const row=sh.row(),query=sh.el(row,'input'),group=sh.el(row,'select')
    query.placeholder='找地點或居民';query.value=search;query.setAttribute('aria-label',query.placeholder)
    group.setAttribute('aria-label','地圖分類')
@@ -15838,7 +15956,8 @@ const Harbor=(()=>{
     const candidates=stops.filter(r=>(!filter||Boolean(r.person)===(filter===2))&&r.name.includes(search.trim()))
     const dist=r=>Math.hypot(x-spotOf(r).x,y-spotOf(r).y)
     for(const r of candidates.sort((a,b)=>dist(a)-dist(b)).slice(0,12)){
-     sh.button(list,r.name+' · '+Math.ceil(dist(r))+' 格',()=>{sh.close();goTo(r.id)})
+     const hours=typeof r.id==='string'&&/^shop\d+$/.test(r.id)?' · '+(s.end>=0?'祭典暫停':'晨光至入夜'):''
+     sh.button(list,r.name+' · '+Math.ceil(dist(r))+' 格'+hours,()=>{sh.close();goTo(r.id)})
     }
     if(!candidates.length)sh.el(list,'p','沒有符合的目標。')
    }
@@ -15881,6 +16000,11 @@ const Harbor=(()=>{
     if(riding)mount()
     bike=false;doing=null;gesture=name||null;rested=performance.now()
    },{on:(gesture||'')===name})
+   sh.el(sh.body,'h3','表情')
+   const faces=sh.row()
+   for(const [label,icon] of [['開心','sun'],['生氣','bang'],['招手','wave'],['愛心','heart']])sh.button(faces,label,()=>{
+    sh.close();expression=[icon,performance.now()+3200]
+   })
    sh.el(sh.body,'h3','職業履歷')
    const jobs=sh.row('tasks')
    for(const {name,level} of levels)sh.el(jobs,'div',name+' · Lv. '+level,'card')
@@ -16501,9 +16625,11 @@ const Harbor=(()=>{
     const say=moods.get(r.name)
     if(say&&shown(r.at.x*tile-ox,r.at.y*tile-oy))Motion.bubble(r.at.x*tile-ox,r.at.y*tile-oy-42-(r.at.lift||0)+(still?0:Math.round(sin(time*4))),say[0])
    }
+   if(expression&&ms<expression[1])Motion.bubble(x*tile-ox,y*tile-oy-38,expression[0])
    if(s.end>=0||s.festival>=0)lanterns(ox,oy,w,h,time)
    box(0,0,w,h,Almanac.light(s)[1])
    if(s.end>=0||s.energy<=1)box(0,0,w,h,s.energy&&s.end<0?'#2a1c4a33':'#0d1a4a5c')
+   if(!low&&(s.end>=0||s.energy<=2))seaLight(ox,oy,w,h,still?0:time,s.end>=0||s.energy<2)
    if(!low&&(s.end>=0||s.energy<=1)){skyglass(ox,oy,w,h,time,true);glints(ox,oy,w,h,time)}
    if(s.end>=0||s.energy<=2){
     const lamps=[]
@@ -16604,6 +16730,18 @@ const Harbor=(()=>{
   for(let j=0;j<4;j++){
    const u=a+2+j*4-(n+j)%2,tall=9+(n+j*5)%6,sway=Math.round(sin(time*1.6+n+j)*1.2)
    box(u,b-tall,1,tall,season===3?'#9aa58c':'#4f8a4a');box(u+sway,b-tall-4,2,5,season===3?'#e9f2f4':'#8a5a3a')
+  }
+ }
+ function seaLight(ox,oy,w,h,time,night){
+  const v0=Math.max(0,floor(oy/tile)),v1=Math.min(size-1,floor((oy+h)/tile))
+  const u0=Math.max(0,floor(ox/tile)),u1=Math.min(size-1,floor((ox+w)/tile))
+  for(let v=v0;v<=v1;v++)for(let u=u0;u<=u1;u++){
+   const seed=(u*71+v*119)%37
+   if(seed>=7||kind(u,v)!=='sea')continue
+   const offset=Math.round(sin(time*1.4+v)*3)+4
+   const a=u*tile+offset-ox,b=v*tile+seed*2-oy
+   box(a,b,5+seed,1,night?'#b9deff82':'#ffc77c99')
+   box(a+2,b+2,3+seed,1,night?'#81a9df52':'#ef986255')
   }
  }
  function glints(ox,oy,w,h,time){
@@ -16908,7 +17046,8 @@ function project(i){
 // One tracked objective for both views. site is an interact() id, or null for the journal.
 function objective(){
  const lamps=s.votes.filter(v=>v!==-1).length,tag=s.festival<0?'潮燈 '+lamps+'/3':'建設 '+s.built.filter(Boolean).length+'/3'
- const row=(text,site)=>({tag,text,site})
+ const needs=things.flatMap((thing,i)=>s.festival<0&&s.votes[i]<0?[thing+' '+Math.min(2,s.bag[i])+'/2']:[])
+ const row=(text,site)=>({tag,text,site,supplies:needs.join('、')})
  if(s.end>=0)return row('祭典之夜',4)
  if(s.festival>=0){
   const ready=names.findIndex((_,i)=>Tide.canBuild(s,i)),friend=s.friends.findIndex(v=>v<3)
@@ -17028,7 +17167,11 @@ function interact(i){
   else toast('麥子還在發芽，睡一晚再來。')
  }else if(i===1)fish()
  else if(i===2){if(commit('wood')){Harbor.perform('chop',{spot:'site2'});toast('劈好了！松木 +1')}}
- else if(i===3)panel('海風小屋','睡一晚可以補滿體力，也會讓田裡的麥子成熟。',[['走進家裡',()=>Hearth.open()],['晨露莊園',()=>Homestead.open(0)],['家園與工坊',()=>Home.open()],['別院布置',()=>Estate.open()],['睡到明天',()=>{if(commit('sleep'))toast('早安！'+(s.crop?'麥子熟了。':'今天想做什麼？'))}]])
+ else if(i===3){
+  const guest=HarborLife.visitor(s),visit=guest>=0&&arch.harborlife.memory.at(-1)?.[0]!==s.day
+  const greet=()=>{const failure=Sheet.save(()=>HarborLife.visit(arch,s));panel(names[guest],failure||'今天來看看你。聊了一會兒，已記入手帳。')}
+  panel('海風小屋','睡一晚可以補滿體力，也會讓田裡的麥子成熟。',[...(visit?[[names[guest]+'正在等你',greet]]:[]),['走進家裡',()=>Hearth.open()],['晨露莊園',()=>Homestead.open(0)],['家園與工坊',()=>Home.open()],['別院布置',()=>Estate.open()],['睡到明天',()=>{if(commit('sleep'))toast('早安！'+(s.crop?'麥子熟了。':'今天想做什麼？'))}]])
+ }
  else if(i===4){
   if(s.built.every(Boolean))panel('燈塔留言簿','小禾　今天第一朵花開了，和你的帽子一樣黃。\n阿湊　新船的名字決定了，就叫「回聲」。\n桑婆婆　桌子還留了一個空位。晚飯記得回來。')
   else if(s.festival!==-1)panel('潮燈祭的回憶',s.festival?'港口多了一條回家的船。':'老樹下，總有人為你留個座位。')

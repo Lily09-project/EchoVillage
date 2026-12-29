@@ -105,6 +105,11 @@ const Diary=(()=>{
   const details=sh.el(sh.body,'details','','gazette')
   sh.el(details,'summary','回聲港早報 · '+paper.headline)
   sh.el(details,'p',paper.report)
+  sh.el(details,'p',HarborLife.story(s.day))
+  const guest=HarborLife.visitor(s)
+  const memory=arch.harborlife.memory
+  if(guest>=0&&memory.at(-1)?.[0]!==s.day)sh.button(details,names[guest]+'在別院等你',()=>{sh.close();Harbor.goTo(0)})
+  for(const [day,who,mood] of memory.slice(-5).reverse())sh.el(details,'p','第 '+day+' 天 · '+names[who]+'來訪 · '+HarborLife.emotions[mood])
   sh.el(details,'p','今日'+paper.sky+'，明日'+paper.tomorrow+'。')
   sh.el(details,'p','今日售價相對基準　'+paper.market.map(m=>m.name+' '+m.percent+'%').join('　'))
   sh.button(details,'看市場行情',()=>{sh.close();Townsfolk.open(2)})

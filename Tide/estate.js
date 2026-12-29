@@ -171,7 +171,7 @@ const Estate=(()=>{
   box(4,1,8,4,sun);box(4,3,8,1,'#bd5140');box(1,4,14,1,cream)
   c.restore()
  }
- function open(){
+ function open(fromGate=false){
   const d=document.createElement('dialog')
   d.className='estate'
   d.setAttribute('aria-label','海風別院')
@@ -255,6 +255,11 @@ const Estate=(()=>{
   button(build,'復原',()=>{if(h.undo())hint();else message.textContent='沒有可復原的步驟。'})
   button(build,'重做',()=>{if(h.redo())hint();else message.textContent='沒有可重做的步驟。'})
   walk.hidden=true
+  button(walk,'查看家具',()=>{
+   const floor=h.value()[z]
+   const nearby=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>bounded(pos%W+dx,W)?floor[pos+dx+W*dy]:0).find(v=>v>=10)
+   message.textContent=nearby?'眼前是「'+Fields.label(nearby-10)+'」。':'走近擺好的家具，再按查看。'
+  })
   const dirs={ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowRight:[1,0]}
   Object.values(dirs).forEach((dir,i)=>button(walk,['向左','向上','向下','向右'][i],()=>move(...dir)))
   canvas.onclick=e=>{
@@ -287,6 +292,7 @@ const Estate=(()=>{
   }
   actions.lastChild.onclick=()=>d.requestClose?d.requestClose():h.value()===arch.estate||confirm('捨棄尚未儲存的配置？')?d.close():null
   document.body.append(d);d.showModal();Motion.iris();hint()
+  if(fromGate)mode.click()
   const timer=setInterval(()=>{tick++;render()},350)
   d.onclose=()=>{clearInterval(timer);d.remove()}
  }

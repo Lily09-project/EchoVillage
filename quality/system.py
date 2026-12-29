@@ -234,7 +234,7 @@ def main():
     gate('browser',browser)
     # Independent player stories, each in its own browser and profile.
     stories=['village','sea','rescue','deliver']
-    parts=['old','scenes','fitting','motion','town','days','layout','tide9','light','audit-followup','audit-bulletin','audit-museum','audit-lamp','audit-guest','audit-harbor-edges','audit-household','audit-expedition-log','audit-pony-coats','audit-hud-contrast','audit-coral-tide','audit-version-update','audit-reserve-bins','audit-beacon-endings','audit-map-navigation','audit-idle-prefetch','audit-annual-reel','audit-yard-stairs']
+    parts=['harbor-life','old','scenes','fitting','motion','town','days','layout','tide9','light','audit-followup','audit-bulletin','audit-museum','audit-lamp','audit-guest','audit-harbor-edges','audit-household','audit-expedition-log','audit-pony-coats','audit-hud-contrast','audit-coral-tide','audit-version-update','audit-reserve-bins','audit-beacon-endings','audit-map-navigation','audit-idle-prefetch','audit-annual-reel','audit-yard-stairs']
     def opening():
         def check_opening(name):
             log=run('opening-'+name,[sys.executable,'quality/opening.py',str(OUT),name])
@@ -244,7 +244,7 @@ def main():
             check_opening(name)
         with ThreadPoolExecutor(2) as pool:
             list(pool.map(check_opening,parts))
-        return '開場直達港區、兩結局、兩種送信選擇、舊檔、試衣間、動作與拍照、手帳與新頁面、港區光影與省電、9.0 五個入口與進度重載、寵物與房客重載、館藏星章、早報分支及預報、礦燈照明、港區生態與視野裁切、家庭聚會、遠洋操舵與日誌、高潮退潮、日期卡對比、舊分頁與收納分類、三種燈塔結局、地圖與任務導航、閒置預載、年度回顧與庭院樓梯、100 次切換、18 種尺寸×字級×左右手'
+        return '港區 9.2 新功能及 v14 升級、開場直達港區、兩結局、兩種送信選擇、舊檔、試衣間、動作與拍照、手帳與新頁面、港區光影與省電、9.0 五個入口與進度重載、寵物與房客重載、館藏星章、早報分支及預報、礦燈照明、港區生態與視野裁切、家庭聚會、遠洋操舵與日誌、高潮退潮、日期卡對比、舊分頁與收納分類、三種燈塔結局、地圖與任務導航、閒置預載、年度回顧與庭院樓梯、100 次切換、18 種尺寸×字級×左右手'
     gate('opening',opening)
     walks=list('abcdef')
     def shores():

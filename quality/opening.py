@@ -519,7 +519,7 @@ def town(page):
     page.wait_for_function('arch.album.days.some(Boolean)')
     shut()
     kept = page.evaluate(SAVED)
-    assert kept['version'] == 14
+    assert kept['version'] == 15
     page.reload()
     g.check()
     after = page.evaluate('JSON.parse(exportVoyage())')
@@ -1439,7 +1439,7 @@ def audit_version_update(page):
         assert page.evaluate('commitVoyage()')
         assert page.evaluate("localStorage.getItem(saveKey+'.legacy')") == legacy
         current = page.evaluate('localStorage.getItem(saveKey)')
-        assert json.loads(current)['version'] == 14
+        assert json.loads(current)['version'] == 15
         assert not stale.evaluate('commitVoyage()')
         assert stale.evaluate('localStorage.getItem(saveKey)') == current
 
@@ -1778,9 +1778,68 @@ def audit_followup(page):
     assert not g.errors, g.errors
 
 
+def harbor_life(page):
+    g = Player(page)
+    page.goto(GAME)
+    old_save = page.evaluate("""() => {
+        const old = JSON.parse(exportVoyage());
+        old.version = 14;
+        old.base.day = 2;
+        old.base.friends[0] = 1;
+        delete old.arch.harborlife;
+        const raw = JSON.stringify(old);
+        localStorage.setItem(saveKey,raw);
+        return raw;
+    }""")
+    page.reload()
+    assert page.evaluate('s.day === 2 && s.friends[0] === 1')
+    assert page.evaluate('commitVoyage()')
+    assert page.evaluate("localStorage.getItem(saveKey+'.legacy')") == old_save
+    page.keyboard.press('u')
+    atlas = page.get_by_role('dialog', name='回聲港地圖')
+    assert '金麥 0/2' in atlas.inner_text()
+    atlas.get_by_role('textbox').fill('藤子花束')
+    atlas.get_by_role('button', name='藤子花束', exact=False).filter(has_text='晨光至入夜').wait_for()
+    page.keyboard.press('Escape')
+    g.go('海風別院')
+    g.choose('小禾正在等你')
+    assert '已記入手帳' in page.locator('#body').inner_text()
+    g.back()
+    page.evaluate('Diary.open(0)')
+    paper = page.locator('details.gazette')
+    paper.locator('summary').click()
+    assert page.evaluate('HarborLife.story(s.day)') in paper.inner_text()
+    assert '第 2 天 · 小禾來訪' in paper.inner_text()
+    page.keyboard.press('Escape')
+    g.go('別院庭門')
+    yard = page.get_by_role('dialog', name='海風別院')
+    yard.get_by_role('button', name='查看家具').click()
+    assert '家具' in yard.locator('output').inner_text()
+    yard.get_by_role('button', name='離開').click()
+    page.evaluate('Harbor.profile()')
+    page.get_by_role('button', name='招手', exact=True).click()
+    page.evaluate('Satchel.chest()')
+    box = page.get_by_role('dialog', name='家園收納箱')
+    box.get_by_text('自訂歸箱規則', exact=True).click()
+    box.get_by_label('隨身材料').select_option('3')
+    page.reload()
+    assert page.evaluate("Reserve.bin(arch,'b0')===3 && arch.harborlife.memory[0][1]===0")
+    page.evaluate('Chronicle.open(3)')
+    page.get_by_role('button', name='潮燈連線', exact=True).click()
+    page.get_by_role('button', name='2 排 2 格 空位').click()
+    assert page.get_by_role('button', name='2 排 2 格 潮燈').is_disabled()
+    page.set_viewport_size({'width': 390, 'height': 844})
+    page.get_by_role('button', name='再下一局').click()
+    cells = page.locator('.harbor-cell:enabled')
+    assert cells.count() == 9
+    assert cells.evaluate_all('buttons => buttons.every(b => b.getBoundingClientRect().right <= innerWidth)')
+    page.screenshot(path=OUT / 'tide92-board-390.png')
+    g.check()
+
+
 if __name__ == '__main__':
     part = sys.argv[2] if len(sys.argv) > 2 else 'all'
-    jobs = {'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
+    jobs = {'harbor-life': harbor_life, 'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
             'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days, 'tide9': tide9, 'light': harbor_light, 'audit-followup': audit_followup,
             'audit-bulletin': audit_bulletin, 'audit-museum': audit_museum,
             'audit-lamp': audit_lamp, 'audit-guest': audit_guest,

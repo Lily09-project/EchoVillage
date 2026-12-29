@@ -148,7 +148,7 @@ const Satchel=(()=>{
     const controls=sh.row(),input=sh.el(controls,'input')
     input.value=bins.names[selected];input.maxLength=8;input.setAttribute('aria-label','箱子名稱')
     sh.button(controls,'重新命名',()=>sh.act(()=>Reserve.rename(arch,selected,input.value.trim()),'已更新箱名。'))
-    sh.el(sh.body,'p','最多八個字，名稱不可重複。每種物品只佔一格，取空後回到預設分類。')
+    sh.el(sh.body,'p','最多八個字，名稱不可重複。每種物品只佔一格，取空後回到目前歸箱規則。')
    }
    const space=Reserve.capacity-Reserve.used(arch.chest)
    const verb=take?'取回':'存入'
@@ -163,6 +163,20 @@ const Satchel=(()=>{
    }
    const all=rows.filter(r=>take||!stars.includes(r.id)).map(r=>[r.id,r.count])
    const actions=sh.row()
+   if(!take){
+    const config=sh.el(sh.body,'details')
+    sh.el(config,'summary','自訂歸箱規則')
+    ;['隨身材料','農園','果園','牧場'].forEach((name,i)=>{
+     const label=sh.el(config,'label',name+' ')
+     const select=sh.el(label,'select')
+     select.setAttribute('aria-label',name)
+     select.add(new Option('使用預設分類','-1'))
+     bins.names.forEach((bin,j)=>select.add(new Option(bin,j)))
+     const source='bfoh'[i]
+     select.value=arch.harborlife.rules.find(r=>r[0]===source)?.[1]??-1
+     select.onchange=()=>sh.act(()=>HarborLife.rule(arch,source,Number(select.value)),'已儲存歸箱規則。')
+    })
+   }
    sh.button(actions,selected>=0?(take?'取回這箱':'收納此分類'):take?'全部取回':'一鍵收納（保留最愛）',()=>transfer(all),{off:!all.length,cls:'main'})
    sh.button(actions,'回背包',()=>{sh.close();open()})
    if(!rows.length)return sh.el(sh.body,'p',take?'箱裡還沒有物品。':'背包還沒有物品。')

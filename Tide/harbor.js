@@ -549,6 +549,7 @@ const Harbor=(()=>{
   spots.forEach(([name,a,b,site],i)=>stops.push({name:name+' · '+jobs[i],verb:'',x:a,y:b,fn:()=>interact(site),id:'site'+site,up:[26,-22,52][i]}))
   residents.forEach(({name,x:a,y:b,id,kin,job,at})=>stops.push({name:name+' · '+job,verb:'拜訪',x:a,y:b,at,id:kin?'kin'+id:'site'+(5+id),
    fn:()=>kin?Kin.resident(id):id<3?interact(5+id):Tales.resident(id),person:true}))
+  stops.push({name:'別院庭門',verb:'走進',x:118,y:129,id:'yardgate',fn:()=>Estate.open(true)})
   grounds.forEach(g=>stops.push({name:g.name,verb:g.verb,x:g.at[0],y:g.at[1],up:g.up,id:g.id,fn:g.open}))
   if(arch.home.cat&&!arch.errand.out&&arch.homestead.dug!==s.day){const [a,b]=safe(...Homestead.burrow(s.day));stops.push({name:'貓咪發現的東西',verb:'挖開',x:a,y:b,up:20,id:'dig',fn:dig})}
   if(event>=0){const [name,[a,b]]=Happenings.list[event];stops.push({name,verb:'處理',x:a,y:b,fn:Happenings.meet,id:'event',up:52})}
@@ -622,7 +623,7 @@ const Harbor=(()=>{
    b.innerHTML='<b></b><span></span>';b.firstChild.textContent=tag;b.lastChild.textContent=text
    b.onclick=go;quest.append(b)
   }
-  line(main.tag,main.text,()=>{
+  line(main.tag,main.text+(main.supplies?' · '+main.supplies:''),()=>{
    const i=main.site===null?-1:siteStop(main.site)
    i<0?journal():navigate(...beside(stops[i]),i)
   })
@@ -701,7 +702,7 @@ const Harbor=(()=>{
  }
  const turns=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]]
  // Poses are local to this visit. A work action, movement or changing scene ends them.
- let gesture=null
+ let gesture=null,expression=null
  function bicycle(){
   if(riding)mount()
   bike=!bike;gesture=null;doing=null;halt()
@@ -745,7 +746,9 @@ const Harbor=(()=>{
    sh.button(bar,'我的位置',()=>{focus=[x,y];sh.draw()})
    sh.button(bar,bike?'停放單車':'騎腳踏車',()=>{sh.close();bicycle();root.querySelector('.menu').focus({preventScroll:true})})
    if(pin)sh.button(bar,'走到旗子 '+pin.join('、'),()=>{sh.close();navigate(...pin)})
-   sh.el(sh.body,'p','紅點是你，紫點是居民。點陸地插旗，再放大或出發。商會每日可營業一次。')
+   sh.el(sh.body,'p','紅點是你，紫點是居民。點陸地插旗，再放大或出發。')
+   const supplies=objective().supplies
+   if(supplies)sh.el(sh.body,'p','目前材料 · '+supplies)
    const row=sh.row(),query=sh.el(row,'input'),group=sh.el(row,'select')
    query.placeholder='找地點或居民';query.value=search;query.setAttribute('aria-label',query.placeholder)
    group.setAttribute('aria-label','地圖分類')
@@ -757,7 +760,8 @@ const Harbor=(()=>{
     const candidates=stops.filter(r=>(!filter||Boolean(r.person)===(filter===2))&&r.name.includes(search.trim()))
     const dist=r=>Math.hypot(x-spotOf(r).x,y-spotOf(r).y)
     for(const r of candidates.sort((a,b)=>dist(a)-dist(b)).slice(0,12)){
-     sh.button(list,r.name+' · '+Math.ceil(dist(r))+' 格',()=>{sh.close();goTo(r.id)})
+     const hours=typeof r.id==='string'&&/^shop\d+$/.test(r.id)?' · '+(s.end>=0?'祭典暫停':'晨光至入夜'):''
+     sh.button(list,r.name+' · '+Math.ceil(dist(r))+' 格'+hours,()=>{sh.close();goTo(r.id)})
     }
     if(!candidates.length)sh.el(list,'p','沒有符合的目標。')
    }
@@ -800,6 +804,11 @@ const Harbor=(()=>{
     if(riding)mount()
     bike=false;doing=null;gesture=name||null;rested=performance.now()
    },{on:(gesture||'')===name})
+   sh.el(sh.body,'h3','表情')
+   const faces=sh.row()
+   for(const [label,icon] of [['開心','sun'],['生氣','bang'],['招手','wave'],['愛心','heart']])sh.button(faces,label,()=>{
+    sh.close();expression=[icon,performance.now()+3200]
+   })
    sh.el(sh.body,'h3','職業履歷')
    const jobs=sh.row('tasks')
    for(const {name,level} of levels)sh.el(jobs,'div',name+' · Lv. '+level,'card')
@@ -1420,9 +1429,11 @@ const Harbor=(()=>{
     const say=moods.get(r.name)
     if(say&&shown(r.at.x*tile-ox,r.at.y*tile-oy))Motion.bubble(r.at.x*tile-ox,r.at.y*tile-oy-42-(r.at.lift||0)+(still?0:Math.round(sin(time*4))),say[0])
    }
+   if(expression&&ms<expression[1])Motion.bubble(x*tile-ox,y*tile-oy-38,expression[0])
    if(s.end>=0||s.festival>=0)lanterns(ox,oy,w,h,time)
    box(0,0,w,h,Almanac.light(s)[1])
    if(s.end>=0||s.energy<=1)box(0,0,w,h,s.energy&&s.end<0?'#2a1c4a33':'#0d1a4a5c')
+   if(!low&&(s.end>=0||s.energy<=2))seaLight(ox,oy,w,h,still?0:time,s.end>=0||s.energy<2)
    if(!low&&(s.end>=0||s.energy<=1)){skyglass(ox,oy,w,h,time,true);glints(ox,oy,w,h,time)}
    if(s.end>=0||s.energy<=2){
     const lamps=[]
@@ -1523,6 +1534,18 @@ const Harbor=(()=>{
   for(let j=0;j<4;j++){
    const u=a+2+j*4-(n+j)%2,tall=9+(n+j*5)%6,sway=Math.round(sin(time*1.6+n+j)*1.2)
    box(u,b-tall,1,tall,season===3?'#9aa58c':'#4f8a4a');box(u+sway,b-tall-4,2,5,season===3?'#e9f2f4':'#8a5a3a')
+  }
+ }
+ function seaLight(ox,oy,w,h,time,night){
+  const v0=Math.max(0,floor(oy/tile)),v1=Math.min(size-1,floor((oy+h)/tile))
+  const u0=Math.max(0,floor(ox/tile)),u1=Math.min(size-1,floor((ox+w)/tile))
+  for(let v=v0;v<=v1;v++)for(let u=u0;u<=u1;u++){
+   const seed=(u*71+v*119)%37
+   if(seed>=7||kind(u,v)!=='sea')continue
+   const offset=Math.round(sin(time*1.4+v)*3)+4
+   const a=u*tile+offset-ox,b=v*tile+seed*2-oy
+   box(a,b,5+seed,1,night?'#b9deff82':'#ffc77c99')
+   box(a+2,b+2,3+seed,1,night?'#81a9df52':'#ef986255')
   }
  }
  function glints(ox,oy,w,h,time){
