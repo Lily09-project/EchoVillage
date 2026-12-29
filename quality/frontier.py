@@ -75,8 +75,9 @@ with sync_playwright() as pw:
    move(.04)
    return Math.abs(walk-3.8)<.001&&Math.abs(sprint-6.2)<.001&&p.x===x&&!keys.size
   }""")
-  p.tap('#district')
-  p.locator('#harbor output').filter(has_text='回聲港').wait_for()
+  # Starting harbor drawing can keep the browser busy before a touch action settles.
+  p.locator('#district').tap(timeout=15000)
+  p.locator('#harbor output').filter(has_text='回聲港').wait_for(timeout=15000)
   if w in (390,1366):
    p.screenshot(path=out/f'harbor8-{w}.png')
    if w==390:

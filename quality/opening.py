@@ -1588,15 +1588,17 @@ def audit_map_navigation(page):
 
     task = page.locator('#harbor .quest button').first
     assert '播種' in task.inner_text()
-    task.click()
-    page.wait_for_function("""() => {
+    page.evaluate("""() => {
         const radar=document.querySelector('#harbor .radar').getContext('2d');
-        const data=radar.getImageData(0,0,128,128).data;
-        for(let i=0;i<data.length;i+=4) {
-            if(data[i]===255&&data[i+1]===206&&data[i+2]===80) return true;
-        }
-        return false;
+        const fill=radar.fillRect;
+        window.routeDraws=0;
+        radar.fillRect=function(x,y,w,h) {
+            if(this.fillStyle==='#ffce50' && w===1.5 && h===1.5) routeDraws++;
+            return fill.call(this,x,y,w,h);
+        };
     }""")
+    task.click()
+    page.wait_for_function('routeDraws>0')
     action = page.locator('#harbor .use').filter(has_text='田地')
     action.wait_for()
     action.click()
