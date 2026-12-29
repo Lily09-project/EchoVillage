@@ -1329,15 +1329,14 @@ def audit_hud_contrast(page):
     page.evaluate('Journey.settings()')
     g.choose('高對比 關')
     g.back()
-    card = page.locator('#harbor .hud button.card').first
-    contrast = """card => {
+    contrast = """(button, labels) => {
         const channels = color => color.match(/\\d+/g).slice(0,3).map(Number);
         const luminance = color => channels(color).map(v => v/255)
             .map(v => v<=0.04045 ? v/12.92 : ((v+0.055)/1.055)**2.4)
             .reduce((sum,v,i) => sum+v*[0.2126,0.7152,0.0722][i],0);
-        const bg = luminance(getComputedStyle(card).backgroundColor);
-        return ['#hudDay','#hudCoins'].map(id => {
-            const fg=luminance(getComputedStyle(card.querySelector(id)).color);
+        const bg = luminance(getComputedStyle(button).backgroundColor);
+        return labels.map(selector => {
+            const fg=luminance(getComputedStyle(button.querySelector(selector)).color);
             return (Math.max(fg,bg)+0.05)/(Math.min(fg,bg)+0.05);
         });
     }"""
@@ -1345,15 +1344,24 @@ def audit_hud_contrast(page):
         page.set_viewport_size({'width': width, 'height': height})
         page.reload()
         assert page.locator('body').evaluate("el => el.classList.contains('contrast')")
-        page.mouse.move(width-2, height//2)
-        assert min(card.evaluate(contrast)) >= 4.5
-        card.hover()
-        assert min(card.evaluate(contrast)) >= 4.5, ('hover', width, card.evaluate(contrast))
-        page.mouse.move(width-2, height//2)
-        page.keyboard.press('Tab')
-        card.focus()
-        assert card.evaluate("el => el.matches(':focus-visible')")
-        assert min(card.evaluate(contrast)) >= 4.5, ('focus', width, card.evaluate(contrast))
+        controls = [
+            (page.locator('#harbor .hud button.card').first, ['#hudDay', '#hudCoins']),
+            (page.locator('#harbor .quest button').first, ['b', 'span']),
+        ]
+        for button, labels in controls:
+            page.mouse.move(width-2, height//2)
+            page.locator('#harbor nav .menu').focus()
+            ratio = button.evaluate(contrast, labels)
+            assert min(ratio) >= 4.5, ('normal', width, labels, ratio)
+            button.hover()
+            ratio = button.evaluate(contrast, labels)
+            assert min(ratio) >= 4.5, ('hover', width, labels, ratio)
+            page.mouse.move(width-2, height//2)
+            page.keyboard.press('Tab')
+            button.focus()
+            assert button.evaluate("el => el.matches(':focus-visible')")
+            ratio = button.evaluate(contrast, labels)
+            assert min(ratio) >= 4.5, ('focus', width, labels, ratio)
         page.screenshot(path=OUT / f'p108-hud-focus-{width}.png')
     g.check()
 
@@ -1490,6 +1498,115 @@ def audit_reserve_bins(page):
     g.check()
 
 
+def audit_beacon_endings(page):
+    """Replay the same late story save, then check each ending in the harbor renderer."""
+    g = Player(page)
+    page.goto(GAME)
+    assert page.evaluate("""() => {
+        const choices=[0,1,2,0,1];
+        for (const [i,choice] of choices.entries()) {
+            s.day=Chronicle.story[i].day;
+            if (!Chronicle.act(arch,s,'chapter',choice)) return false;
+        }
+        s.day=225;
+        return commitVoyage();
+    }""")
+    preface = page.evaluate("localStorage.getItem(saveKey)")
+    panel = page.locator('dialog[data-id="chronicle"][open]')
+    for branch, choice, title, color in (
+        (0, '交給潮汐站', '星圖之港', '#2d8787'),
+        (1, '交給船隊', '不沉的燈塔', '#cb5446'),
+        (2, '交給街坊', '百家燈火', '#a75e98'),
+    ):
+        page.evaluate('raw => localStorage.setItem(saveKey,raw)', preface)
+        page.reload()
+        page.evaluate('Chronicle.open(1)')
+        panel.get_by_role('button', name=choice, exact=True).click()
+        panel.get_by_text(title, exact=False).wait_for()
+        assert panel.get_by_role('button', name=choice, exact=True).count() == 0
+        page.reload()
+        assert page.evaluate('Chronicle.ending(arch.chronicle)') == branch
+        assert page.evaluate('s.end') == -1
+        page.evaluate("""() => {
+            window.beaconColors = null;
+            const draw=Chronicle.draw, rect=window.box;
+            Chronicle.draw = (...args) => {
+                const seen=new Set();
+                window.box = (...paint) => { seen.add(paint[4]); return rect(...paint); };
+                try { return draw(...args); }
+                finally { window.box=rect; beaconColors=Array.from(seen); }
+            };
+            Harbor.hide();
+            localStorage.setItem('echo.place.'+slot,JSON.stringify([128,130]));
+            Harbor.open();
+        }""")
+        assert page.evaluate('beaconColors') is not None
+        beacon_colors = page.evaluate('beaconColors')
+        assert (set(beacon_colors) & {'#2d8787','#cb5446','#a75e98'}) == {color}
+        page.screenshot(path=OUT / f'p199-beacon-{branch}.png')
+        page.evaluate("""() => {
+            Harbor.hide();
+            localStorage.setItem('echo.place.'+slot,JSON.stringify(Harbor.safe(110,218)));
+            Harbor.open();
+        }""")
+        assert page.evaluate('beaconColors') == []
+    g.sleep()
+    page.reload()
+    assert page.evaluate('s.day===226 && s.end===-1 && Chronicle.ending(arch.chronicle)===2')
+    g.check()
+
+
+def audit_map_navigation(page):
+    """Check the atlas pin, minimap route and task progress through real entry points."""
+    g = Player(page)
+    page.goto(GAME)
+    page.keyboard.press('u')
+    atlas = page.locator('dialog[data-id="atlas"][open]')
+    chart = atlas.locator('canvas.mapview')
+
+    def point(x, y):
+        chart.evaluate("""(canvas, [x,y]) => {
+            const rect=canvas.getBoundingClientRect();
+            canvas.dispatchEvent(new MouseEvent('click', {bubbles:true,
+                clientX:rect.left+canvas.clientLeft+(x+.5)*canvas.clientWidth/256,
+                clientY:rect.top+canvas.clientTop+(y+.5)*canvas.clientHeight/256}));
+        }""", [x, y])
+
+    point(5, 5)
+    atlas.get_by_text('這一格不能走，請點道路或草地。', exact=True).wait_for()
+    assert not atlas.get_by_role('button', name='走到旗子', exact=False).count()
+    point(132, 130)
+    atlas.get_by_role('button', name='4 倍', exact=True).click()
+    assert atlas.get_by_role('button', name='4 倍', exact=True).get_attribute('aria-pressed') == 'true'
+    atlas.get_by_label('地圖分類').select_option(label='居民')
+    atlas.get_by_label('找地點或居民').fill('無此居民測試')
+    atlas.get_by_text('沒有符合的目標。', exact=True).wait_for()
+    atlas.get_by_role('button', name='走到旗子 132、130', exact=True).click()
+    page.wait_for_function('Harbor.spot[0]===132 && Harbor.spot[1]===130')
+    page.reload()
+    assert page.evaluate('Harbor.spot') == [132, 130]
+
+    task = page.locator('#harbor .quest button').first
+    assert '播種' in task.inner_text()
+    task.click()
+    page.wait_for_function("""() => {
+        const radar=document.querySelector('#harbor .radar').getContext('2d');
+        const data=radar.getImageData(0,0,128,128).data;
+        for(let i=0;i<data.length;i+=4) {
+            if(data[i]===255&&data[i+1]===206&&data[i+2]===80) return true;
+        }
+        return false;
+    }""")
+    action = page.locator('#harbor .use').filter(has_text='田地')
+    action.wait_for()
+    action.click()
+    page.wait_for_function('s.crop === s.day')
+    assert '到碼頭釣魚' in task.inner_text()
+    page.reload()
+    assert '到碼頭釣魚' in task.inner_text() and page.evaluate('s.crop === s.day')
+    g.check()
+
+
 def audit_followup(page):
     g = Player(page)
     page.goto(GAME)
@@ -1508,7 +1625,8 @@ if __name__ == '__main__':
             'audit-harbor-edges': audit_harbor_edges, 'audit-household': audit_household,
             'audit-expedition-log': audit_expedition_log, 'audit-pony-coats': audit_pony_coats,
             'audit-hud-contrast': audit_hud_contrast, 'audit-coral-tide': audit_coral_tide,
-            'audit-version-update': audit_version_update, 'audit-reserve-bins': audit_reserve_bins}
+            'audit-version-update': audit_version_update, 'audit-reserve-bins': audit_reserve_bins,
+            'audit-beacon-endings': audit_beacon_endings, 'audit-map-navigation': audit_map_navigation}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='msedge')
         for name, job in jobs.items():

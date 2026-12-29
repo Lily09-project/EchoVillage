@@ -2,6 +2,24 @@
 
 
 
+
+## 第六輪補驗
+
+複核前輪的 40 項。清冊共 **101 項通過、39 項部分驗證**。P213 的全年居民排程與遠近更新升為通過。
+
+P108 重現高對比任務徽章在停留或聚焦時與背景同色，實測停留對比 1:1。修正後以兩種視窗寬度核對日期卡與任務文字。新補驗也涵蓋地圖插旗與住址重載、任務進度與小地圖路線、六種產業政策順序，以及三種燈塔結局在港區的畫面差異。
+
+其餘限制逐項保留在清冊。缺遊戲入口的項目包含自訂收納規則、逐店時段、獨立表情、跨島騎乘、多跳傳聞與獨立桌遊。需要額外對照的範圍包含全素材色盤、跨島地形交界、全地圖物件裁切、實體輔具與各介面延遲。
+
+```powershell
+node --test Tide/audit40.test.cjs
+'audit-hud-contrast', 'audit-beacon-endings', 'audit-map-navigation' | ForEach-Object {
+    py -3.12 -X utf8 quality/opening.py reports/acceptance/audit40 $_
+}
+```
+
+案例已接入一鍵回歸，對比與結局截圖隨瀏覽器日誌保存。
+
 ## 第五輪補驗
 
 複核前輪的 42 項部分驗證。清冊共 **100 項通過、40 項部分驗證**。P92 與 P218 升為通過。其餘欄位列明已驗範圍與還缺的畫面、資料或條件。
@@ -107,11 +125,11 @@ py -3.12 -X utf8 quality/p90_audit/workshop.py "Tide/回聲村_潮燈祭.html" "
 | P101 | 快捷工具列（10 格工具、數字鍵、拖曳切換） | 通過 | 十格工具可拖曳，重開保留排序，數字鍵 5 仍開啟對應背包。 | [補驗 工具列與新手引導](../../quality/p90_audit/browser.py) |
 | P102 | 背包重製（圖示化、分類、排序、搜尋、收藏） | 通過 | 背包來源、排序、分類、搜尋、最愛及交易界線。 | [satchel:10](../../Tide/satchel.test.cjs#L10)、[satchel:26](../../Tide/satchel.test.cjs#L26)、`opening-scenes.log` |
 | P103 | 收納箱進階（多個箱子、命名、分類、自動整理） | 部分 | 四類來源一鍵歸箱，最愛留在背包。實測跨箱分類、改名、重載取回及取空回預設分類。缺自訂自動歸箱策略。 | `opening-audit-reserve-bins.log`、[收納策略](../../Tide/reserve.test.cjs)、`reserve.log` |
-| P104 | 世界地圖（縮放、標記、店鋪時間、居民位置） | 部分 | 地圖有縮放、旗標、居民查找及導航。地圖只提供商會每日營業一次的文字，缺逐店時段資料。 | `opening-tide9.log` |
-| P105 | 任務追蹤（小地圖導航、材料需求、進度提示） | 部分 | 手帳、導航線及小地圖目標圖示均有操作證據。材料需求只列在任務畫面，小地圖缺材料欄位。 | `opening-village.log` |
+| P104 | 世界地圖（縮放、標記、店鋪時間、居民位置） | 部分 | 用港區地圖拒絕水面插旗，陸地的旗標經四倍縮放仍能觸發導航，抵達位置在重載後保留。另驗居民篩選無搜尋結果，地圖仍缺逐店營業時段。 | `opening-audit-map-navigation.log`、`opening-tide9.log` |
+| P105 | 任務追蹤（小地圖導航、材料需求、進度提示） | 部分 | 從任務按鈕開啟小地圖導航線，走到田地並播種，追蹤文字切換到釣魚且重載後保留。材料欄位仍只在任務面板。 | `opening-audit-map-navigation.log`、`opening-village.log` |
 | P106 | 互動提示（靠近物件才顯示操作資訊） | 通過 | 引導移動到鄰近位置才出現可用互動，跨引擎驗證靠近驛站與 NPC。 | `harbor-engines.log`、`opening-village.log` |
 | P107 | 手機介面（虛擬搖桿、快捷操作、單手模式） | 通過 | 三引擎手機模擬搖桿與觸控，另測左右手及快捷工具。 | `harbor-engines.log`、`opening-layout.log` |
-| P108 | 無障礙（字體大小、對比、色彩提示、按鍵設定） | 部分 | 修正高對比日期卡的日期文字在停留與鍵盤焦點時與底色相同。1280 與 390 像素寬度的日期、餘額在預設、停留、鍵盤重跑皆達 4.5:1。輔具實機與全畫面非顏色辨識仍待驗。 | [對比修正](../../Tide/index.html)、`opening-audit-hud-contrast.log`、`opening-layout.log` |
+| P108 | 無障礙（字體大小、對比、色彩提示、按鍵設定） | 部分 | 本輪修正高對比任務徽章在滑鼠停留和鍵盤焦點時黃色文字與背景同色。桌面及 390 像素寬窄版的日期、餘額、任務徽章及說明在普通、停留和鍵盤焦點狀態均達 4.5:1。輔具實機與全畫面非顏色辨識待驗。 | [樣式修正](../../Tide/index.html)、`opening-audit-hud-contrast.log`、`opening-layout.log` |
 | P109 | 新手體驗（分段教學、首次操作提示、自由跳過） | 通過 | 首日引導依玩家操作推進，可略過、重開仍略過，設定可重播。 | [補驗 工具列與新手引導](../../quality/p90_audit/browser.py) |
 | P110 | 角色建立與外觀編輯器 | 部分 | 試衣、外觀編輯與重載均有證據；初次開啟遊戲直接進港區，缺建立角色頁面。 | `opening-fitting.log` |
 | P111 | 40 種髮型與自由髮色 | 通過 | 40 髮型、自訂 RGB、舊穿搭碼及重新載入。 | [wardrobe:25](../../Tide/wardrobe.test.cjs#L25)、`opening-fitting.log` |
@@ -199,10 +217,10 @@ py -3.12 -X utf8 quality/p90_audit/workshop.py "Tide/回聲村_潮燈祭.html" "
 | P193 | 村莊發展與人口成長 | 通過 | 遷入家庭僅進空地，人口只按進度增加且保有紀錄。 | [annals:28](../../Tide/annals.test.cjs#L28) |
 | P194 | 公共建設提案及投票 | 通過 | 可提交議會決策，每季一次及重複投票拒絕；瀏覽器逐一驗 20 組。 | [chronicle:37](../../Tide/chronicle.test.cjs#L37)、`journey.log` |
 | P195 | 自然災害與災後重建 | 通過 | 暴風暫停運送，完成重建恢復，並有跨年界線。 | [chronicle:37](../../Tide/chronicle.test.cjs#L37)、[chronicle:156](../../Tide/chronicle.test.cjs#L156) |
-| P196 | 港口產業發展路線 | 部分 | 議會、運送、季結算及風災有回歸。缺混合產業路線對全地圖及居民的固定對照。 | `journey.log`、[chronicle:156](../../Tide/chronicle.test.cjs#L156) |
+| P196 | 港口產業發展路線 | 部分 | 依兩季先後順序逐一驗六種不同議案組合、同季拒重及重載。核對風災損壞、修復後恢復航運、貨運收益和週市集溢價。仍缺各組合對全地圖及逐位居民的固定對照。 | [政策組合補驗](../../Tide/audit40.test.cjs)、`journey.log` |
 | P197 | 家族傳承深化 | 通過 | 三種家族傳承對配送、售價或投票有效果，換裝和資料完整性另有案例。 | [chronicle:145](../../Tide/chronicle.test.cjs#L145)、[wardrobe:13](../../Tide/wardrobe.test.cjs#L13) |
 | P198 | 歷史年鑑與紀念館 | 通過 | 年代記錄有界限，年度回顧畫面可讀及播放。 | [chronicle:122](../../Tide/chronicle.test.cjs#L122)、[chronicle:165](../../Tide/chronicle.test.cjs#L165) |
-| P199 | 多重世界結局及自由遊玩 | 部分 | 兩種序章祭典、燈塔結局及結束後續玩有回歸。全地圖與每位居民對各結局的反應未逐一對照。 | [chronicle:49](../../Tide/chronicle.test.cjs#L49)、`opening-village.log`、`opening-sea.log` |
+| P199 | 多重世界結局及自由遊玩 | 部分 | 同一份最終章前存檔選三種結局，核對結局文字、重載及港區燈塔三套配色。終局後仍可睡到隔天並保存結局。全地圖與逐位居民的反應仍缺基準。 | `opening-audit-beacon-endings.log`、`opening-village.log`、`opening-sea.log` |
 | P200 | 每日隨機新聞與天氣預報 | 部分 | 112 日逐日天氣、同存檔兩條燈塔分支、重載與防重領均有證據。新聞由日期與事件狀態固定選擇，缺隨機選報。 | [早報邏輯](../../Tide/diary.js#L90)、[事件排程](../../Tide/happenings.js)、[瀏覽器補驗](../../quality/opening.py)・`opening-audit-bulletin.log`、[全年規則](../../Tide/audit65.test.cjs) |
 | P201 | 每週特色市集 | 通過 | 週市集依遊戲日觸發，重複領獎受限。 | [chronicle:63](../../Tide/chronicle.test.cjs#L63) |
 | P202 | 春季花卉展 | 通過 | 花卉展以花束品質計分並限制領獎。 | [chronicle:138](../../Tide/chronicle.test.cjs#L138)、[chronicle:63](../../Tide/chronicle.test.cjs#L63) |
@@ -214,21 +232,21 @@ py -3.12 -X utf8 quality/p90_audit/workshop.py "Tide/回聲村_潮燈祭.html" "
 | P208 | 賽馬、划船及運動競賽 | 通過 | 賽馬、划船的回合、分數及只付一次。 | [chronicle:63](../../Tide/chronicle.test.cjs#L63) |
 | P209 | 年度頒獎與回顧影片 | 通過 | 年度頒獎五獎與一次性款項、回顧影片可以播放。 | [annals:4](../../Tide/annals.test.cjs#L4)、[chronicle:165](../../Tide/chronicle.test.cjs#L165) |
 | P210 | 地圖分區載入 | 通過 | 地圖分區在視野及閒置邊界建立，可見區塊不被提前淘汰。 | [harbor:126](../../Tide/harbor.test.cjs#L126) |
-| P211 | 非可見物件停止渲染 | 部分 | 實測港區中部及南岸的建築提交次數，遠處建築會裁切。全地圖各種物件的繪製計數未量測。 | `opening-audit-harbor-edges.log`、`opening-light.log` |
+| P211 | 非可見物件停止渲染 | 部分 | 已有港區建築裁切及遊走居民的瀏覽器抽驗。本輪觀察三種燈塔結果在港區中央提交圖元，南岸畫面則無燈塔圖元。全地圖各類物件尚缺同類量測。 | `opening-audit-beacon-endings.log`、`opening-audit-harbor-edges.log` |
 | P212 | 像素圖集及素材快取 | 通過 | 圖集 93 項、53 個獨立畫面、邊界、重複鍵和重建一致。 | `harbor-atlas.log` |
-| P213 | 大量居民分級模擬 | 部分 | 港區抽驗遊走居民在兩軸 34 與 24 格內更新，中央與南岸的更新集合不同。各層長時間更新頻率缺完整取樣。 | `opening-audit-harbor-edges.log`、[居民日結](../../Tide/chronicle.js) |
+| P213 | 大量居民分級模擬 | 通過 | 112 個遊戲日每天三時段各核對 100 位居民的可達位置，共 33,600 筆位置，同時段無重疊。瀏覽器驗證遊走只在指定距離內更新，切換中央與南岸更新對象隨之改變。 | [全年排程補驗](../../Tide/audit40.test.cjs)、`opening-audit-harbor-edges.log` |
 | P214 | 尋路演算法與碰撞優化 | 通過 | 所有可走格連通，碰撞不會穿水、樹、懸崖；40 條路線比對及延遲。 | [harbor:81](../../Tide/harbor.test.cjs#L81)、`browser.log` |
 | P215 | 背景運算與工作分配 | 部分 | 現行區塊預載使用瀏覽器閒置回呼和主執行緒快取。缺獨立工作執行緒和跨執行緒分配。 | [harbor:126](../../Tide/harbor.test.cjs#L126) |
 | P216 | 自動畫質調整 | 通過 | 自動畫質對短暫卡頓、背景暫停及持續掉幀有測試；省電和正常邏輯有瀏覽器斷言。 | [breeze:32](../../Tide/breeze.test.cjs#L32)、`opening-light.log` |
 | P217 | 存檔格式升級與資料遷移 | 通過 | v14 遷移、跨瀏覽器匯入、過期覆寫拒絕。 | `transfer.log` |
 | P218 | 離線遊玩及版本更新管理 | 通過 | 離線正式單檔重跑 v13 升至 v14，原文封存，同一來源舊分頁不能覆寫。遇 v15 可辨識且原檔維持，放回 v14 後可續玩。另有真實 v4 跨瀏覽器遷移回歸。 | `opening-audit-version-update.log`、`transfer.log`、`play.log` |
 | P219 | 程式模組化與內容編輯工具 | 通過 | 港區編輯、拒絕非法位置、撤銷、下載、匯入及試玩。 | `harbor-editor.log` |
-| P220 | 全模組單元測試 | 部分 | 本輪新增四個 Node 案例及四條瀏覽器流程，併入一鍵驗證。全瀏覽器模組的逐檔分支覆蓋率門檻仍缺。 | [本輪規則補驗](../../Tide/audit42.test.cjs)、[系統回歸](../../quality/system.py)・`expansion.log` |
+| P220 | 全模組單元測試 | 部分 | 本輪新增兩個 Node 案例及兩條瀏覽器流程，並把任務徽章加入對比回歸。全瀏覽器模組逐檔分支覆蓋與各模組門檻仍缺。 | [本輪規則測試](../../Tide/audit40.test.cjs)、[系統回歸](../../quality/system.py) |
 | P221 | 跨系統整合測試 | 通過 | 跨模組探索、住宅、貨運、議會與存檔路線。 | `journey.log` |
 | P222 | 新玩家完整流程 E2E | 通過 | 新局兩個祭典結果，兩種送信分支、重載與續玩。 | `opening-village.log`、`opening-sea.log`、`opening-rescue.log`、`opening-deliver.log` |
 | P223 | 存檔遷移及歷史版本回歸 | 通過 | 歷史檔匯入，原三槽保留，衝突與離線返房。 | `transfer.log` |
 | P224 | 輸入、權限、依賴與資料安全 | 部分 | 沿用隔離測試的輸入、依賴及權限回歸。所有角色和操作的完整交叉矩陣仍缺。 | `audit.log`、`rooms.log`、[enterprise:42](../../Tide/enterprise.test.cjs#L42) |
-| P225 | 效能、記憶體及負載測試 | 部分 | 尋路、存讀檔、記憶體與 100 房負載均具既有閘門。所有介面 P95 及實體裝置對照仍缺。 | `browser.log`、`expansion.log`、`opening-audit-harbor-edges.log` |
+| P225 | 效能、記憶體及負載測試 | 部分 | 本機尋路、存讀檔、記憶體及隔離 100 房負載有回歸。本輪另核對全年 33,600 筆居民位置均可達。全部介面 P95 與實體裝置對照仍待驗。 | [居民排程](../../Tide/audit40.test.cjs)、`browser.log`、`expansion.log` |
 | P226 | 異常中斷與復原測試 | 通過 | 中斷重啟、毀損、配額不足、原文保存與復原。 | `recovery.log`、`archive-quota.log` |
 | P227 | 多瀏覽器與多解析度測試 | 通過 | Edge、Firefox、WebKit 和 18 種視窗，含觸控模擬。 | `harbor-engines.log`、`opening-layout.log` |
 | P228 | GitHub Actions、PR 與發布驗證 | 通過 | 上一輪 PR #42、必要 CI 及 Pages 發布已驗證。 | [PR #42](https://github.com/Lily09-project/EchoVillage/pull/42) 與 [部署](https://github.com/Lily09-project/EchoVillage/actions/runs/52311496004) |
