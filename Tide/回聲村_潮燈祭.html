@@ -12451,7 +12451,9 @@ const Enterprise=(()=>{
   const d=t.enterprise,n=Math.min(d.shelf[i],demand(d,i,t.day))
   if(!n||d.sale[i]===t.day)return false
   const amount=quote(d,i,t.day)*n
-  if(staff&&!pay(t,i,-5)||!pay(t,i,amount))return false
+  // Check that revenue can post before writing the payroll entry.
+  if(staff&&(!num(d.income+amount)||!num(t.home.coins-5+amount)||!pay(t,i,-5)))return false
+  if(!pay(t,i,amount))return false
   d.shelf[i]-=n;d.sold[i]+=n;d.sale[i]=t.day
   return true
  }
@@ -17006,7 +17008,9 @@ function fish(){
   if(reel>=30&&reel<=70){if(commit('fish')){Harbor.perform('show',{item:'fish',spot:'site1'});Sound.work('splash');toast('釣到了！銀魚 +'+(s.built[1]?2:1))}}
   else{chime([262,196]);Harbor.perform('startle');toast('魚游走了，再試一次吧。')}
  }]])
- $('fish').hidden=false;casting=true;reel=0
+ const bar=$('fish')
+ reel=0;bar.firstChild.style.left='0%'
+ bar.hidden=false;casting=true
  $('shade').querySelector('article').dataset.mode='fish'
  Harbor.perform('fish',{spot:'site1'})
 }

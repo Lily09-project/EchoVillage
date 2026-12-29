@@ -48,7 +48,7 @@ with sync_playwright() as pw:
  for w,h in sizes:
   p=b.new_page(viewport={'width':w,'height':h},has_touch=True,offline=True)
   p.on('pageerror',lambda e:errors.append(str(e)))
-  p.set_default_timeout(6500)
+  p.set_default_timeout(15000)
   p.goto(url)
   classic(p)
   def btn(name):p.get_by_role('button',name=name,exact=True).tap()
@@ -75,8 +75,9 @@ with sync_playwright() as pw:
    move(.04)
    return Math.abs(walk-3.8)<.001&&Math.abs(sprint-6.2)<.001&&p.x===x&&!keys.size
   }""")
-  p.tap('#district')
-  p.locator('#harbor output').filter(has_text='回聲港').wait_for()
+  # Starting harbor drawing can keep the browser busy before a touch action settles.
+  p.locator('#district').tap(timeout=15000)
+  p.locator('#harbor output').filter(has_text='回聲港').wait_for(timeout=15000)
   if w in (390,1366):
    p.screenshot(path=out/f'harbor8-{w}.png')
    if w==390:

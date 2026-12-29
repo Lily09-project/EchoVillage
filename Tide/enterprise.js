@@ -42,7 +42,9 @@ const Enterprise=(()=>{
   const d=t.enterprise,n=Math.min(d.shelf[i],demand(d,i,t.day))
   if(!n||d.sale[i]===t.day)return false
   const amount=quote(d,i,t.day)*n
-  if(staff&&!pay(t,i,-5)||!pay(t,i,amount))return false
+  // Check that revenue can post before writing the payroll entry.
+  if(staff&&(!num(d.income+amount)||!num(t.home.coins-5+amount)||!pay(t,i,-5)))return false
+  if(!pay(t,i,amount))return false
   d.shelf[i]-=n;d.sold[i]+=n;d.sale[i]=t.day
   return true
  }

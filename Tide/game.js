@@ -267,7 +267,9 @@ function fish(){
   if(reel>=30&&reel<=70){if(commit('fish')){Harbor.perform('show',{item:'fish',spot:'site1'});Sound.work('splash');toast('釣到了！銀魚 +'+(s.built[1]?2:1))}}
   else{chime([262,196]);Harbor.perform('startle');toast('魚游走了，再試一次吧。')}
  }]])
- $('fish').hidden=false;casting=true;reel=0
+ const bar=$('fish')
+ reel=0;bar.firstChild.style.left='0%'
+ bar.hidden=false;casting=true
  $('shade').querySelector('article').dataset.mode='fish'
  Harbor.perform('fish',{spot:'site1'})
 }
