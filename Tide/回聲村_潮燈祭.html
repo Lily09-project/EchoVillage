@@ -451,6 +451,7 @@ dialog[open]:not(#ocean,#isle,#roam,#stroll,.expedition){animation:rise .2s ease
 .contrast #orchard [data-plot=wet]:not(:hover,:focus-visible){background:#0b3d44}
 .contrast #orchard [data-plot=ripe]:not(:hover,:focus-visible){color:#000;background:#ffe57d}
 .contrast #harbor .card strong,.contrast #hudCoins{color:#ffe57d}
+.contrast #harbor .card:is(:hover,:focus-visible) :is(#hudDay,#hudCoins){color:inherit}
 /* Fitting room */
 #wardrobe{width:min(96vw,980px);height:min(94dvh,640px);max-width:none;max-height:none;margin:auto;padding:0;overflow:hidden;color:var(--ink);background:linear-gradient(#fffdf6,var(--paper) 30%,#f8ecd0);border:1px solid #8b6a3a;border-radius:20px;box-shadow:var(--sheet);font:16px/1.5 "Microsoft JhengHei",sans-serif}
 #wardrobe[open]{display:grid;grid-template-columns:minmax(250px,38%) minmax(0,1fr)}

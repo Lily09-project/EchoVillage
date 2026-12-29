@@ -1322,6 +1322,174 @@ def audit_pony_coats(page):
     g.check()
 
 
+def audit_hud_contrast(page):
+    """High-contrast date and balance stay legible on hover and keyboard focus."""
+    g = Player(page)
+    page.goto(GAME)
+    page.evaluate('Journey.settings()')
+    g.choose('高對比 關')
+    g.back()
+    card = page.locator('#harbor .hud button.card').first
+    contrast = """card => {
+        const channels = color => color.match(/\\d+/g).slice(0,3).map(Number);
+        const luminance = color => channels(color).map(v => v/255)
+            .map(v => v<=0.04045 ? v/12.92 : ((v+0.055)/1.055)**2.4)
+            .reduce((sum,v,i) => sum+v*[0.2126,0.7152,0.0722][i],0);
+        const bg = luminance(getComputedStyle(card).backgroundColor);
+        return ['#hudDay','#hudCoins'].map(id => {
+            const fg=luminance(getComputedStyle(card.querySelector(id)).color);
+            return (Math.max(fg,bg)+0.05)/(Math.min(fg,bg)+0.05);
+        });
+    }"""
+    for width, height in [(1280, 720), (390, 844)]:
+        page.set_viewport_size({'width': width, 'height': height})
+        page.reload()
+        assert page.locator('body').evaluate("el => el.classList.contains('contrast')")
+        page.mouse.move(width-2, height//2)
+        assert min(card.evaluate(contrast)) >= 4.5
+        card.hover()
+        assert min(card.evaluate(contrast)) >= 4.5, ('hover', width, card.evaluate(contrast))
+        page.mouse.move(width-2, height//2)
+        page.keyboard.press('Tab')
+        card.focus()
+        assert card.evaluate("el => el.matches(':focus-visible')")
+        assert min(card.evaluate(contrast)) >= 4.5, ('focus', width, card.evaluate(contrast))
+        page.screenshot(path=OUT / f'p108-hud-focus-{width}.png')
+    g.check()
+
+
+def audit_coral_tide(page):
+    """Check the live tide transition and being sent back to dry shore."""
+    g = Player(page)
+    page.goto(GAME)
+    page.evaluate("""() => {
+        const open = Stroll.open;
+        Stroll.open = spec => {
+            const tick = spec.tick;
+            window.advanceCoralTide = dt => tick(dt, Stroll.live);
+            return open({...spec, tick:(_dt,api) => tick(0,api)});
+        };
+        Arch.visit(arch, 1);
+        return Shores.open(3, () => Harbor.open());
+    }""")
+    coast = page.locator('#stroll')
+    talk = coast.locator('.talk')
+    if talk.is_visible():
+        talk.get_by_role('button').last.click()
+    banner = coast.locator('output')
+    page.wait_for_function("""() => document.querySelector('#stroll output').textContent.includes('退潮')""")
+    assert page.evaluate("Shores.land(3).at(14,28)+Shores.land(3).at(14,27)") == ':s'
+    page.evaluate('Stroll.live.put(14,28)')
+    page.evaluate('Stroll.live.go(14,27)')
+    page.wait_for_function('Stroll.live.p.y===27')
+    page.evaluate('advanceCoralTide(9.49)')
+    assert '退潮' in banner.text_content()
+    assert page.evaluate("() => {advanceCoralTide(.02); return Stroll.live.p.ride?.vehicle}") == 'swim'
+    page.wait_for_function('!Stroll.live.p.ride && Stroll.live.p.y===28')
+    assert '漲潮' in banner.text_content()
+    page.evaluate('Stroll.live.go(14,27)')
+    assert page.evaluate('Stroll.live.p.y') == 28
+    page.evaluate('advanceCoralTide(6.5)')
+    page.wait_for_function("""() => document.querySelector('#stroll output').textContent.includes('退潮')""")
+    page.evaluate('Stroll.live.go(14,27)')
+    page.wait_for_function('Stroll.live.p.y===27')
+    page.screenshot(path=OUT / 'p92-coral-tide.png')
+    g.check()
+
+
+def audit_version_update(page):
+    """An offline v13 save upgrades once, and stale tabs cannot write after a future save arrives."""
+    g = Player(page)
+    page.goto(GAME)
+    legacy = page.evaluate("""() => {
+        const value=JSON.parse(exportVoyage());
+        value.version=13;
+        value.base.bag[0]=7;
+        const raw=JSON.stringify(value);
+        localStorage.setItem(saveKey,raw);
+        return raw;
+    }""")
+    page.reload()
+    assert page.evaluate('s.bag[0]') == 7
+
+    stale = page.context.new_page()
+    try:
+        stale.goto(GAME)
+        assert stale.evaluate('s.bag[0]') == 7
+        assert page.evaluate('commitVoyage()')
+        assert page.evaluate("localStorage.getItem(saveKey+'.legacy')") == legacy
+        current = page.evaluate('localStorage.getItem(saveKey)')
+        assert json.loads(current)['version'] == 14
+        assert not stale.evaluate('commitVoyage()')
+        assert stale.evaluate('localStorage.getItem(saveKey)') == current
+
+        future = page.evaluate("""() => {
+            const value=JSON.parse(exportVoyage());
+            value.version=Arch.format+1;
+            value.base.bag[0]=42;
+            const raw=JSON.stringify(value);
+            localStorage.setItem(saveKey,raw);
+            return raw;
+        }""")
+        assert not page.evaluate('commitVoyage()')
+        page.reload()
+        assert page.evaluate('locked && !persistent')
+        assert not page.evaluate('commitVoyage()')
+        assert page.evaluate('localStorage.getItem(saveKey)') == future
+        assert page.evaluate("localStorage.getItem(saveKey+'.legacy')") == legacy
+
+        page.evaluate('raw => localStorage.setItem(saveKey,raw)', current)
+        page.reload()
+        assert page.evaluate('s.bag[0]===7 && !locked')
+        g.check()
+    finally:
+        stale.close()
+
+
+def audit_reserve_bins(page):
+    """The bulk button routes all four stock sources and respects favorites."""
+    g = Player(page)
+    page.goto(GAME)
+    assert page.evaluate("""() => {
+        s.bag[0]=2; s.bag[1]=3;
+        arch.fields.stock[0]=4; arch.orchard.stock[0]=5; arch.homestead.store[0]=6;
+        return commitVoyage();
+    }""")
+
+    def cabinet():
+        g.tool('背包')
+        page.locator('#choices button').filter(has_text='家園收納箱').click()
+        return page.locator('dialog[data-id="reserve"][open]')
+
+    def stored():
+        return page.evaluate("""() => Satchel.stowed(arch,s).map(item =>
+            [item.id, item.count, Reserve.bin(arch,item.id)])""")
+
+    g.tool('背包')
+    page.get_by_role('button', name='加入最愛 金麥', exact=True).click()
+    page.locator('#choices button').filter(has_text='家園收納箱').click()
+    panel = page.locator('dialog[data-id="reserve"][open]')
+    panel.get_by_role('button', name='一鍵收納（保留最愛）', exact=True).click()
+    assert page.evaluate('s.bag.slice(0,2)') == [2, 0]
+    expected = [['b1', 3, 0], ['f0', 4, 1], ['o0', 5, 2], ['h0', 6, 3]]
+    assert sorted(stored()) == sorted(expected)
+    panel.get_by_role('button', name='取回', exact=True).first.click()
+    panel.get_by_label('銀魚移到箱子').select_option('1')
+    panel.get_by_role('button', name='農園', exact=True).click()
+    panel.get_by_label('箱子名稱').fill('島上備料')
+    panel.get_by_role('button', name='重新命名', exact=True).click()
+    page.reload()
+    panel = cabinet()
+    panel.locator('nav').get_by_role('button', name='取回', exact=True).click()
+    panel.get_by_role('button', name='島上備料', exact=True).click()
+    assert '銀魚 ×3' in panel.inner_text()
+    panel.get_by_role('button', name='取回這箱', exact=True).click()
+    assert page.evaluate('s.bag.slice(0,2)') == [2, 3]
+    assert page.evaluate("arch.fields.stock[0]===4 && Reserve.bin(arch,'b1')===0")
+    assert sorted(stored()) == [['h0', 6, 3], ['o0', 5, 2]]
+    g.check()
+
+
 def audit_followup(page):
     g = Player(page)
     page.goto(GAME)
@@ -1338,14 +1506,18 @@ if __name__ == '__main__':
             'audit-bulletin': audit_bulletin, 'audit-museum': audit_museum,
             'audit-lamp': audit_lamp, 'audit-guest': audit_guest,
             'audit-harbor-edges': audit_harbor_edges, 'audit-household': audit_household,
-            'audit-expedition-log': audit_expedition_log, 'audit-pony-coats': audit_pony_coats}
+            'audit-expedition-log': audit_expedition_log, 'audit-pony-coats': audit_pony_coats,
+            'audit-hud-contrast': audit_hud_contrast, 'audit-coral-tide': audit_coral_tide,
+            'audit-version-update': audit_version_update, 'audit-reserve-bins': audit_reserve_bins}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='msedge')
         for name, job in jobs.items():
             if part in ('all', name):
-                page = browser.new_page(offline=True, reduced_motion='reduce', viewport={'width': 1280, 'height': 720})
-                job(page)
-                page.close()
+                context = browser.new_context(offline=True, reduced_motion='reduce', viewport={'width': 1280, 'height': 720})
+                try:
+                    job(context.new_page())
+                finally:
+                    context.close()
                 print('PASS', name, flush=True)
         if part in ('all', 'layout'):
             layout(browser)
