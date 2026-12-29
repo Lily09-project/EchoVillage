@@ -40,13 +40,22 @@ class Player:
         self.p.locator('#harbor .tools button').filter(has_text=name).click()
 
     def fish(self, target):
-        for _ in range(12):
-            if self.p.evaluate('s.bag[1]') >= target:
-                return
+        while self.p.evaluate('s.bag[1]') < target:
+            before = self.p.evaluate('s.bag[1]')
             self.tool('釣竿')
             self.reel_in(True)
-            self.p.wait_for_timeout(80)
-        assert self.p.evaluate('s.bag[1]') >= target
+            assert self.p.evaluate('s.bag[1]') > before, 'green reel did not catch a fish'
+        # Reopen synchronously while the last rendered marker is still in the green band.
+        # This captures the first visible position before any animation frame can update it.
+        position = self.p.evaluate("""() => {
+            const bar = document.querySelector('#fish');
+            const lastPosition = parseFloat(bar.firstChild.style.left);
+            fish();
+            const reopened = parseFloat(bar.firstChild.style.left);
+            closePanel();
+            return [lastPosition, reopened];
+        }""")
+        assert 43 <= position[0] <= 57 and position[1] == 0, position
 
     def reel_in(self, catch):
         # Read the visible float and activate the reel button in the same frame.
@@ -57,7 +66,8 @@ class Player:
                 .find(button => button.textContent.trim() === '收竿');
             if (!button || float.hidden || !float.firstChild.style.left) return false;
             const position = parseFloat(float.firstChild.style.left);
-            if (shouldCatch ? position < 43 || position > 57 : position > 20) return false;
+            if (shouldCatch ? !float.classList.contains('active') || position < 43 || position > 57
+                            : position > 20) return false;
             button.click();
             return true;
         }""", arg=catch)
