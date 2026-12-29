@@ -29,10 +29,12 @@ class Player:
         p = self.p
         p.locator('#harbor .guide').click()
         p.locator('#harbor section button').filter(has_text=name).first.click()
-        p.locator('#harbor .use').filter(has_text=name).wait_for()
-        p.wait_for_function("document.querySelector('#harbor output').textContent.startsWith('回聲港')")
+        p.wait_for_function("document.querySelector('#harbor output').textContent.startsWith('回聲港')", timeout=25000)
+        action = p.locator('#harbor .use').filter(has_text=name)
         if enter:
-            p.locator('#harbor .use').click()
+            action.click(timeout=25000)
+        else:
+            action.wait_for(timeout=25000)
 
     def tool(self, name):
         self.p.locator('#harbor .tools button').filter(has_text=name).click()
