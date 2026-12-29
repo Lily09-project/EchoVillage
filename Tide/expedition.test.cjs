@@ -97,6 +97,26 @@ test('six solvable cave systems and guardians with equivalent peaceful rewards',
   assert.notDeepEqual(E.cave(play(d,'mine').mine),E.cave(play(play(at(i),'land'),'mine').mine))
  }
 })
+test('P174 every spirit lasts across maps and adds a point of health',()=>{
+ let d=E.start()
+ for(let i=0;i<6;i++){
+  const [x,y]=E.regions[i].pos
+  assert.equal(E.fight(d).hp,12+i)
+  d=play({...d,x,y},'land')
+  const first=play(d,'mine')
+  d=first
+  for(const cell of [...E.cave(first.mine).order,90]){
+   for(const [dx,dy] of route(d.mine,cell))d=play(d,'step',dx,dy)
+   d=play(d,cell===90?'descend':'switch')
+  }
+  d=JSON.parse(JSON.stringify(play(d,'leave')))
+  assert.equal(d.spirits,(1<<(i+1))-1)
+  const [otherX,otherY]=E.regions[(i+3)%6].pos
+  assert.equal(E.fight({...d,x:otherX,y:otherY}).hp,13+i)
+  assert.equal(play(d,'dive').dive.air,66)
+ }
+})
+
 test('corrupt snapshots, impossible positions, duplicate rewards and invalid actions rejected',()=>{
  const d=play(play(at(2),'land'),'mine')
  for(const patch of [{extra:1},{x:NaN},{y:-1},{ore:1.4},{wrecks:1},{relics:4},{species:1},{parts:[0,,1]},{mine:{...d.mine,p:100}},{mine:{...d.mine,floor:4}},{dive:{x:0,y:1,air:2}}])

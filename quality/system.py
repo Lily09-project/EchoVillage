@@ -233,12 +233,12 @@ def main():
     # Measured alone, before anything else competes for the processor.
     gate('browser',browser)
     # Independent player stories, each in its own browser and profile.
-    parts=['village','sea','rescue','deliver','old','scenes','fitting','motion','town','days','layout','tide9','light','audit-followup','audit-bulletin','audit-museum','audit-lamp','audit-guest']
+    parts=['village','sea','rescue','deliver','old','scenes','fitting','motion','town','days','layout','tide9','light','audit-followup','audit-bulletin','audit-museum','audit-lamp','audit-guest','audit-harbor-edges','audit-household','audit-expedition-log','audit-pony-coats']
     def opening():
         with ThreadPoolExecutor(4) as pool:
             logs=list(pool.map(lambda name:run('opening-'+name,[sys.executable,'quality/opening.py',str(OUT),name]),parts))
         need(all('PASS '+name in log for name,log in zip(parts,logs)),'missing opening part')
-        return '開場直達港區、兩結局、兩種送信選擇、舊檔、試衣間、動作與拍照、手帳與新頁面、港區光影與省電、9.0 五個入口與進度重載、寵物與房客重載、館藏星章、早報分支及預報、礦燈照明、100 次切換、18 種尺寸×字級×左右手'
+        return '開場直達港區、兩結局、兩種送信選擇、舊檔、試衣間、動作與拍照、手帳與新頁面、港區光影與省電、9.0 五個入口與進度重載、寵物與房客重載、館藏星章、早報分支及預報、礦燈照明、港區生態與視野裁切、家庭聚會、遠洋操舵與日誌、100 次切換、18 種尺寸×字級×左右手'
     gate('opening',opening)
     walks=list('abcdef')
     def shores():
