@@ -738,10 +738,163 @@ def layout(browser):
     page.close()
 
 
+def audit_companions(page):
+    """Check pet movement, interaction and reload through the yard."""
+    panel = page.locator('dialog[data-id="sanctuary"][open]')
+
+    def open_yard():
+        page.locator('#harbor .menu').click()
+        page.get_by_role('button', name='海風庭院', exact=True).click()
+        panel.wait_for()
+
+    def tab(label):
+        panel.get_by_role('button', name=label, exact=True).click()
+
+    open_yard()
+    tab('夥伴')
+    panel.get_by_label('選擇夥伴').select_option(index=1)
+    panel.get_by_role('button', name='領養 ◈ 10', exact=True).click()
+    assert page.evaluate('arch.sanctuary.follow') == 1
+    portrait = panel.get_by_label('夥伴互動')
+    read_pixels = """(canvas, bounds) => Array.from(canvas.getContext('2d').getImageData(...bounds).data)"""
+    prior = portrait.evaluate(read_pixels, [80, 15, 7, 4])
+    panel.get_by_role('button', name='摸摸', exact=True).click()
+    assert portrait.evaluate(read_pixels, [80, 15, 7, 4]) != prior
+    page.screenshot(path=OUT / 'companion-interaction.png')
+
+    page.emulate_media(reduced_motion='no-preference')
+    frames = portrait.evaluate("""async canvas => {
+        const seen = new Set();
+        for (let n=0; n<9; n++) {
+            const data = canvas.getContext('2d').getImageData(71, 25, 23, 18).data;
+            seen.add(Array.from(data).join(','));
+            await new Promise(resolve => setTimeout(resolve, 125));
+        }
+        return seen.size;
+    }""")
+    assert frames > 1
+    page.emulate_media(reduced_motion='reduce')
+    tab('家園')
+    yard = panel.get_by_label('海風庭院')
+    pet_pixel = """(canvas, bounds) => {
+        const data=canvas.getContext('2d').getImageData(...bounds).data;
+        for (let i=0; i<data.length; i+=4) {
+            if (data[i]===188 && data[i+1]===115 && data[i+2]===80) return true;
+        }
+        return false;
+    }"""
+    move_left = panel.get_by_role('button', name='←', exact=True)
+    move_left.click()
+    assert yard.evaluate(pet_pixel, [164, 202, 12, 16])
+    move_left.click()
+    assert yard.evaluate(pet_pixel, [144, 202, 12, 16])
+    assert not yard.evaluate(pet_pixel, [164, 202, 12, 16])
+    page.reload()
+    assert page.evaluate('arch.sanctuary.follow') == 1
+    open_yard()
+    tab('夥伴')
+    panel.get_by_label('選擇夥伴').select_option(index=1)
+    panel.get_by_role('button', name='休息', exact=True).click()
+    tab('家園')
+    assert not yard.evaluate(pet_pixel, [164, 202, 12, 16])
+    page.reload()
+    assert page.evaluate('arch.sanctuary.follow') == -1
+
+    open_yard()
+    tab('採集')
+    panel.get_by_role('button', name='調查', exact=True).click()
+    panel.get_by_role('button', name='拍照留念', exact=True).click()
+    page.reload()
+    open_yard()
+    tab('相簿')
+    text = panel.inner_text()
+    assert '回聲內海' in text and '第 1 天' in text and '春' in text
+    with page.expect_download() as download:
+        panel.get_by_role('button', name='下載照片', exact=True).click()
+    assert download.value.suggested_filename.endswith('.png')
+    panel.get_by_role('button', name='關閉', exact=True).click()
+
+    page.locator('#harbor .menu').click()
+    page.get_by_role('button', name='今日手帳', exact=True).click()
+    paper = page.locator('.gazette')
+    paper.locator('summary').click()
+    weather = page.evaluate("Diary.bulletin(arch, s.day)")
+    assert f'今日{weather["sky"]}，明日{weather["tomorrow"]}。' in paper.inner_text()
+    page.locator('dialog[open]').get_by_role('button', name='關閉', exact=True).click()
+
+
+
+def audit_seasonal_events(page):
+    """Walk both festival activities through the completed round and reload."""
+    for day, name, choices in (
+        (56, '夏夜煙火海灘派對', ('紅焰', '藍星', '金雨')),
+        (112, '冬雪雕燈光節', ('雪兔', '冰船', '雪塔')),
+    ):
+        assert page.evaluate('day => { s.day=day-1; return commit(\'sleep\') }', day)
+        page.locator('#harbor .menu').click()
+        page.get_by_role('button', name='回聲港年誌', exact=True).click()
+        fair = page.locator('dialog[data-id="chronicle"][open]')
+        fair.get_by_role('button', name='歲時祭', exact=True).click()
+        assert name in fair.inner_text()
+        wallet = page.evaluate('arch.home.coins')
+        sequence = page.evaluate('day => day === 56 ? Chronicle.pattern(day) : [0, 1, 0]', day)
+        for option in sequence:
+            fair.get_by_role('button', name=choices[option], exact=True).click()
+        assert page.evaluate('arch.chronicle.festival') == sequence
+        fair.get_by_text('獲勝！獲得 30 貝幣。下季再來。', exact=True).wait_for()
+        assert page.evaluate('arch.home.coins') == wallet + 30
+        assert fair.get_by_role('button', name=choices[0], exact=True).count() == 0
+        page.reload()
+        assert page.evaluate('arch.chronicle.festival') == sequence
+
+
+
+def audit_movement_directions(page):
+    """Use a clear patch verified by the real collision map for each key pair."""
+    center = page.evaluate("""() => {
+        for(let y=105;y<145;y++) for(let x=105;x<145;x++){
+            if ([-2,-1,0,1,2].every(dx => [-2,-1,0,1,2].every(dy => Harbor.walk(x+dx,y+dy)))) return [x,y];
+        }
+        return null;
+    }""")
+    assert center
+    for dx, dy in ((1,0),(-1,0),(0,1),(0,-1),(1,1),(1,-1),(-1,1),(-1,-1)):
+        start = page.evaluate("""
+            point => {
+                Harbor.hide();
+                localStorage.setItem('echo.place.' + slot, JSON.stringify(point));
+                Harbor.open();
+                return Harbor.spot;
+            }
+        """, center)
+        assert start == center
+        keys = ((['ArrowRight'] if dx > 0 else ['ArrowLeft']) if dx else [])
+        keys += ((['ArrowDown'] if dy > 0 else ['ArrowUp']) if dy else [])
+        try:
+            for key in keys:
+                page.keyboard.down(key)
+            page.wait_for_function(
+                '([x,y,dx,dy]) => (!dx || (Harbor.spot[0]-x)*dx>.65) && (!dy || (Harbor.spot[1]-y)*dy>.65)',
+                arg=[*start, dx, dy],
+            )
+        finally:
+            for key in keys:
+                page.keyboard.up(key)
+
+
+def audit_followup(page):
+    g = Player(page)
+    page.goto(GAME)
+    audit_companions(page)
+    audit_seasonal_events(page)
+    audit_movement_directions(page)
+    assert not g.errors, g.errors
+
+
 if __name__ == '__main__':
     part = sys.argv[2] if len(sys.argv) > 2 else 'all'
     jobs = {'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
-            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days, 'tide9': tide9, 'light': harbor_light}
+            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days, 'tide9': tide9, 'light': harbor_light, 'audit-followup': audit_followup}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='msedge')
         for name, job in jobs.items():
