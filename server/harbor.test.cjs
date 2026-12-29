@@ -1,12 +1,13 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const {serve}=require('./harbor.cjs')
+const {listenLocal}=require('./test-listen.cjs')
 async function start(t,options={}) {
  const app=serve({dbPath:':memory:',limit:10000,...options})
- await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve))
+ const port=await listenLocal(app)
  const stop=()=>app.listening?new Promise(resolve=>app.close(resolve)):undefined
  t.after(stop)
- return {...clientsFor(app.address().port),stop}
+ return {...clientsFor(port),stop}
 }
 function clientsFor(port){
  const url='http://127.0.0.1:'+port+'/api'

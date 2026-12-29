@@ -7,19 +7,7 @@ from play import classic
 root = Path(__file__).resolve().parents[1]
 service = subprocess.Popen(['node','-e',"""
 const app=require('./server/harbor.cjs').serve({dbPath:':memory:'})
-const {randomInt}=require('node:crypto')
-// Use the dynamic port range to avoid browser-restricted ports on Windows.
-let attempts=0
-function bind(){
-  attempts++
-  app.listen(randomInt(49152,65536),'127.0.0.1')
-}
-app.on('error',error=>{
-  if(error.code!=='EADDRINUSE'||attempts>=16)throw error
-  bind()
-})
-app.once('listening',()=>console.log('http://127.0.0.1:'+app.address().port+'/'))
-bind()
+require('./server/test-listen.cjs').listenLocal(app).then(port=>console.log('http://127.0.0.1:'+port+'/'))
 """], cwd=root, stdout=subprocess.PIPE, text=True)
 try:
     url=service.stdout.readline().strip()

@@ -27,12 +27,19 @@ with sync_playwright() as pw:
   p.locator('#tags span').filter(has_text=name).first.click()
   p.wait_for_selector('#shade:not([hidden])')
  def catch():
-  for _ in range(4):
-   go(51,142)
-   p.wait_for_function("document.querySelector('#fish.active')")
-   button('收竿')
-   if '釣到了' in p.locator('#toast').inner_text():return
-  raise AssertionError('no fish caught')
+  before=p.evaluate('s.bag[1]')
+  go(51,142)
+  # Click in the same frame that marks the float as in range.
+  p.wait_for_function("""() => {
+   const float = document.querySelector('#fish.active:not([hidden])');
+   const button = [...document.querySelectorAll('#choices button')]
+      .find(item => item.textContent.trim() === '收竿');
+   if (!float || !button) return false;
+   button.click();
+   return true;
+  }""")
+  assert p.evaluate('s.bag[1]') > before, 'fish was not caught'
+  assert '釣到了' in p.locator('#toast').inner_text()
  def button(t):
   area='#choices' if p.locator('#shade').is_visible() else 'main'
   p.locator(area+' button:visible').filter(has_text=t).first.click()

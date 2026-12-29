@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 from playwright.sync_api import sync_playwright
 cmd="""const app=require('./server/harbor.cjs').serve({dbPath:':memory:'})
-app.listen(0,'127.0.0.1',()=>console.log('http://127.0.0.1:'+app.address().port+'/'))"""
+require('./server/test-listen.cjs').listenLocal(app).then(port=>console.log('http://127.0.0.1:'+port+'/'))"""
 service=Popen(['node','-e',cmd],cwd=Path(__file__).resolve().parents[1],stdout=PIPE,text=True)
 try:
  url=service.stdout.readline().strip()
