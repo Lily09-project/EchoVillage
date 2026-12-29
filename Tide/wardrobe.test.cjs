@@ -36,7 +36,8 @@ test('forty haircuts, RGB colors and old codes survive a v13 upgrade',()=>{
  }
  assert.equal(read(13),null)
  assert.deepEqual(read(14).arch.wardrobe,a.wardrobe)
- assert.equal(read(15),null)
+ assert.deepEqual(read(15).arch.wardrobe,a.wardrobe)
+ assert.equal(read(A.format+1),null)
  for(const bad of ['#abc','#fffffg','#00000000','red',{},10,-1,null]){
   a.wardrobe.wear[6]=bad
   assert.equal(read(14),null)
