@@ -1076,6 +1076,252 @@ def audit_guest(page):
     g.check()
 
 
+def audit_harbor_edges(page):
+    """Observe the packed harbor's draw calls and movement around two camera positions."""
+    g = Player(page)
+    page.goto(GAME)
+    page.evaluate("""() => {
+        window.edgeProbe = {frames: [], fish: [], petals: [], leaves: [], grass: [], foam: [],
+                            facade: [], crowds: [], reflections: 0};
+        const drawBox = window.box;
+        window.box = function (x, y, width, height, color) {
+            const list = {'#174c74a6':'fish','#ffc9dd':'petals','#ffb1c9':'leaves',
+                          '#539859':'grass','#eaffefa8':'foam'}[color];
+            if (list) edgeProbe[list].push([Math.round(x), Math.round(y)]);
+            return drawBox(x, y, width, height, color);
+        };
+        const paintFacade = Breeze.facade;
+        Breeze.facade = (...args) => {
+            edgeProbe.facade.push([args[1], args[2], args[3].distance]);
+            return paintFacade(...args);
+        };
+        const paintAir = Breeze.air;
+        Breeze.air = (...args) => {
+            const e = edgeProbe;
+            const {low,still,sky} = args[1];
+            e.frames.push({low,still,sky, fish:e.fish, petals:e.petals, leaves:e.leaves, grass:e.grass,
+                           foam:e.foam, facade:e.facade, crowds:e.crowds, reflections:e.reflections});
+            if (e.frames.length > 24) e.frames.shift();
+            for (const key of ['fish','petals','leaves','grass','foam','facade','crowds']) e[key]=[];
+            e.reflections=0;
+            return paintAir(...args);
+        };
+        const image = CanvasRenderingContext2D.prototype.drawImage;
+        CanvasRenderingContext2D.prototype.drawImage = function (...args) {
+            if (this.canvas.matches('#harbor canvas') && args.length===9 && this.globalAlpha<1) {
+                edgeProbe.reflections++;
+            }
+            return image.apply(this, args);
+        };
+        const wander = Townsfolk.wander;
+        Townsfolk.wander = (resident, ...args) => {
+            const [x,y] = Harbor.spot;
+            edgeProbe.crowds.push([resident.i, resident.at.x-x, resident.at.y-y]);
+            return wander(resident, ...args);
+        };
+        const stamp = Stroll.stamp;
+        window.canopies = [];
+        Stroll.stamp = (name, ...args) => {
+            if (name.startsWith('tree')) {
+                canopies.push(name);
+                if (canopies.length>3500) canopies.splice(0,1000);
+            }
+            return stamp(name, ...args);
+        };
+    }""")
+
+    def move_camera(position):
+        actual = page.evaluate("""point => {
+            Harbor.hide();
+            const spot=Harbor.safe(...point);
+            localStorage.setItem('echo.place.' + slot, JSON.stringify(spot));
+            edgeProbe.frames=[];
+            canopies=[];
+            Harbor.open();
+            return Harbor.spot;
+        }""", position)
+        assert abs(actual[0] - position[0]) <= 4 and abs(actual[1] - position[1]) <= 4, actual
+
+    move_camera([128, 130])
+    page.wait_for_function('edgeProbe.frames.length>=2 && edgeProbe.frames.at(-1).crowds.length>0')
+    center = page.evaluate("edgeProbe.frames.at(-1)")
+    assert len(center['facade']) > 1
+    assert center['grass'] and center['petals'] and center['leaves']
+    assert center['reflections'] > 0
+    assert all(abs(dx) < 34 and abs(dy) < 24 for _, dx, dy in center['crowds'])
+    assert {key.rsplit('.', 1)[-1] for key in page.evaluate('canopies')} == {'0'}
+
+    page.emulate_media(reduced_motion='no-preference')
+    page.wait_for_function("""() => {
+        const frames=edgeProbe.frames.filter(r => !r.still && !r.low && r.grass.length && r.leaves.length);
+        return frames.length>=2 && new Set(frames.map(r=>JSON.stringify(r.grass))).size>1
+            && new Set(frames.map(r=>JSON.stringify(r.leaves))).size>1
+            && canopies.some(key => !key.endsWith('.0'));
+    }""")
+    page.screenshot(path=OUT / 'p93-harbor-foliage.png')
+
+    move_camera([110, 218])
+    page.wait_for_function("""() => {
+        const frames=edgeProbe.frames.filter(r=>!r.low && r.fish.length>0 && r.foam.length>0);
+        return frames.length>=2 && new Set(frames.map(r=>JSON.stringify(r.fish))).size>1
+           && new Set(frames.map(r=>JSON.stringify(r.foam))).size>1;
+    }""")
+    sea = page.evaluate("edgeProbe.frames.filter(r=>!r.low && r.fish.length).at(-1)")
+    assert len(sea['fish']) >= 3 and len(sea['fish']) % 3 == 0
+    assert len(sea['facade']) < len(center['facade'])
+    assert all(distance >= 15 for _, _, distance in sea['facade'])
+    assert not set(row[0] for row in sea['crowds']).intersection(row[0] for row in center['crowds'])
+    page.screenshot(path=OUT / 'p99-school-at-the-pier.png')
+    page.evaluate('arch.almanac.low=true; edgeProbe.frames=[]')
+    page.wait_for_function('edgeProbe.frames.length>1 && edgeProbe.frames.at(-1).low')
+    quiet = page.evaluate('edgeProbe.frames.at(-1)')
+    assert not quiet['fish'] and not quiet['foam'] and quiet['reflections'] == 0, quiet
+    assert not page.evaluate('Harbor.walk(110, 234)')
+    page.evaluate('arch.almanac.low=false; s.day=5')
+    g.sleep()
+    page.reload()
+    assert page.evaluate("s.day===6 && Happenings.open(arch.happenings,6)===18")
+    assert page.evaluate('Harbor.walk(110, 234)')
+    g.go('退潮的沙洲')
+    g.choose('堆一座沙塔')
+    g.back()
+    page.reload()
+    assert page.evaluate("Happenings.open(arch.happenings,6)===-1 && Harbor.walk(110, 234)")
+    g.sleep()
+    page.reload()
+    assert page.evaluate('s.day===7 && !Harbor.walk(110, 234)')
+    g.check()
+
+
+def audit_household(page):
+    """Use the real party button for every existing guest combination."""
+    g = Player(page)
+    page.goto(GAME)
+    page.evaluate('s.day=58; arch.home.coins=500')
+    panel = page.locator('dialog[data-id="sanctuary"][open]')
+
+    def open_yard():
+        page.locator('#harbor .menu').click()
+        page.get_by_role('button', name='海風庭院', exact=True).click()
+
+    def family_pixels():
+        return panel.get_by_label('海風庭院').evaluate("""canvas => {
+            const ctx=canvas.getContext('2d');
+            return [[198,65,14,17],[179,82,14,15],[141,84,14,17]]
+                .map(bounds=>Array.from(ctx.getImageData(...bounds).data));
+        }""")
+
+    for mask in range(1, 8):
+        assert page.evaluate("""mask => {
+            arch.kin=Kin.start();
+            if(mask&1){
+                for(let day=1;day<=5;day++) arch.kin=Kin.act(arch.kin,day,'talk',0);
+                arch.kin=Kin.act(arch.kin,5,'date',0);
+                arch.kin=Kin.act(arch.kin,6,'marry',0);
+            }
+            arch.heir=Heir.start();
+            if(mask&2) arch.heir.kid=[57,2,0,0,0,0];
+            if(mask&4){
+                arch.heir.head=1;
+                arch.heir.since=52;
+                arch.heir.line=[[-1,Wardrobe.current(),0,51,-1,52]];
+            }
+            arch.sanctuary.party=0;
+            return commitVoyage();
+        }""", mask)
+        page.reload()
+        open_yard()
+        empty = family_pixels()
+        panel.get_by_role('button', name='家庭聚會', exact=True).click()
+        panel.get_by_role('button', name='家人已到齊', exact=True).wait_for()
+        assert panel.get_by_role('button', name='家人已到齊', exact=True).is_disabled()
+        arrived = family_pixels()
+        assert [a != b for a, b in zip(arrived, empty)] == [bool(mask & bit) for bit in (1, 2, 4)], mask
+        page.reload()
+        assert page.evaluate('arch.sanctuary.party') == 58
+        open_yard()
+        assert family_pixels() == arrived
+        panel.get_by_role('button', name='關閉', exact=True).click()
+    g.sleep()
+    page.reload()
+    assert page.evaluate('s.day') == 59
+    open_yard()
+    assert panel.get_by_role('button', name='家庭聚會', exact=True).is_enabled()
+    g.check()
+
+
+def audit_expedition_log(page):
+    """Verify chart movement and the six recorded region cards on a reloaded save."""
+    g = Player(page)
+    page.goto(GAME)
+    panel = page.locator('dialog[data-id="expedition"][open]')
+    page.evaluate('Expedition.open()')
+    start = page.evaluate('[arch.expedition.x, arch.expedition.y]')
+    panel.get_by_role('button', name='向右', exact=True).click()
+    after_key = page.evaluate('[arch.expedition.x, arch.expedition.y]')
+    assert after_key[0] > start[0]
+    chart = panel.get_by_label('六區海圖，點選目的地航行')
+    bounds = chart.bounding_box()
+    chart.click(position={'x': bounds['width'] * 0.65, 'y': bounds['height'] * 0.60})
+    panel.get_by_text('已下錨。', exact=True).wait_for()
+    anchor = page.evaluate('[arch.expedition.x, arch.expedition.y]')
+    assert anchor[0] > after_key[0] + 10 and anchor[1] > after_key[1]
+    page.reload()
+    assert page.evaluate('[arch.expedition.x, arch.expedition.y]') == anchor
+    page.evaluate('Expedition.open()')
+    panel.get_by_role('button', name='遠洋圖鑑', exact=True).click()
+    assert '登岸 0/6　救援 0/6　生物 0/18　遺物 0/6' in panel.inner_text()
+    panel.get_by_role('button', name='關閉', exact=True).click()
+
+    expected = page.evaluate("""() => {
+        Object.assign(arch.expedition, {
+            lands:63, rescues:63, wrecks:63, species:262143, spirits:63, relics:63,
+        });
+        if (!Expedition.valid(arch.expedition) || !commitVoyage()) return null;
+        return Expedition.regions.map((region,i) =>
+            [region.name,region.small,region.large,region.spirit+'精靈',region.relic,
+             '暗流通往'+Expedition.regions[(i+3)%6].name]);
+    }""")
+    assert expected and len(expected) == 6
+    page.reload()
+    page.evaluate('Expedition.open()')
+    panel.get_by_role('button', name='遠洋圖鑑', exact=True).click()
+    assert '登岸 6/6　救援 6/6　生物 18/18　遺物 6/6' in panel.inner_text()
+    cards = panel.locator('.card')
+    assert cards.count() == 6
+    for index, (region, *details) in enumerate(expected):
+        card = cards.nth(index)
+        assert card.locator('strong').inner_text().startswith(region+'　')
+        for detail in ['已登岸', '小艇已脫險', *details]:
+            card.get_by_text(detail, exact=True).wait_for()
+    page.screenshot(path=OUT / 'p169-expedition-log.png')
+    g.check()
+
+
+def audit_pony_coats(page):
+    g = Player(page)
+    page.goto(GAME)
+    assert page.evaluate('arch.home.coins=500; commitVoyage()')
+    g.tool('小馬')
+    stable = page.locator('dialog[data-id="stable"][open]')
+    cards = stable.locator('.card')
+    assert cards.count() == 4
+    pixels = [canvas.evaluate("c => c.toDataURL()") for canvas in cards.locator('canvas').all()]
+    assert len(set(pixels)) == 4
+    for index in range(4):
+        label = '帶回家 220 貝' if index == 0 else '換成牠 30 貝'
+        cards.nth(index).get_by_role('button', name=label, exact=True).click()
+        assert page.evaluate('[arch.hearth.pony, arch.home.coins]') == [index+1, 280-30*index]
+        cards.nth(index).get_by_role('button', name='一起出發', exact=True).wait_for()
+    page.reload()
+    assert page.evaluate('arch.hearth.pony') == 4
+    g.tool('小馬')
+    assert page.evaluate('Harbor.riding')
+    g.tool('小馬')
+    assert not page.evaluate('Harbor.riding')
+    g.check()
+
+
 def audit_followup(page):
     g = Player(page)
     page.goto(GAME)
@@ -1090,7 +1336,9 @@ if __name__ == '__main__':
     jobs = {'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
             'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days, 'tide9': tide9, 'light': harbor_light, 'audit-followup': audit_followup,
             'audit-bulletin': audit_bulletin, 'audit-museum': audit_museum,
-            'audit-lamp': audit_lamp, 'audit-guest': audit_guest}
+            'audit-lamp': audit_lamp, 'audit-guest': audit_guest,
+            'audit-harbor-edges': audit_harbor_edges, 'audit-household': audit_household,
+            'audit-expedition-log': audit_expedition_log, 'audit-pony-coats': audit_pony_coats}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='msedge')
         for name, job in jobs.items():
