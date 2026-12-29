@@ -1,5 +1,23 @@
 # P90–P229 逐項驗收
 
+
+## 第三輪補驗
+
+複核前輪的 52 項部分驗證。清冊共 **94 項通過、46 項部分驗證**，共 140 項。本輪升為通過的項目為 P140、P143、P161、P162、P173、P189。
+
+P200 以真實瀏覽器存檔對照同日早報、隔天港口天氣，以及處理與略過同一事件的分支。原規格的隨機新聞仍缺實作。P189 驗證時重現展品遮住星章，修正博物館的星章繪製層後，重跑佔用展位與每個獎勵門檻。P129 與 P168 補測現有操作，原規格尚缺的情境見各列。其餘項目保留既有證據與各自的限制。
+
+可從專案根目錄重跑本輪案例，瀏覽器使用隔離的本機存檔。
+
+```powershell
+node --test Tide/audit52.test.cjs
+'audit-bulletin', 'audit-guest', 'audit-museum', 'audit-lamp' | ForEach-Object {
+    py -3.12 -X utf8 quality/opening.py reports/acceptance/audit52 $_
+}
+```
+
+案例已接入下方的一鍵回歸。系統報告保留各段日誌，以及 P200 隔日早報、P189 館藏星章和 P173 礦燈畫面的截圖。
+
 ## 第二輪補驗
 
 複核前輪的 65 項。整份清冊合計 **88 項通過、52 項部分驗證**。
@@ -51,7 +69,7 @@ py -3.12 -X utf8 quality/p90_audit/workshop.py "Tide/回聲村_潮燈祭.html" "
 | P96 | 四季場景（春櫻、夏綠、秋楓、冬雪） | 通過 | 春夏秋冬交界存檔重載，保留四季畫面。 | `year.log` |
 | P97 | 角色動畫（八方向移動、奔跑、坐下、工作） | 通過 | 同一片合法地面實測八種按鍵方向，逐軸核對位移。奔跑、坐下、工作姿勢沿用既有斷言。 | [瀏覽器補驗](../../quality/opening.py)・`opening-audit-followup.log`；原證據 `opening-motion.log`、[motion:6](../../Tide/motion.test.cjs#L6) |
 | P98 | 建築細節（煙囪、窗燈、招牌、開關門動畫） | 通過 | 屋門及煙囪分開隨接近、風向變化，場景有窗燈及招牌。 | [breeze:48](../../Tide/breeze.test.cjs#L48)、`opening-light.log` |
-| P99 | 環境生態（蝴蝶、螢火蟲、海鷗、松鼠、魚群） | 部分 | 補驗蝴蝶及螢火蟲的日夜切換、海鷗沙岸和松鼠冬季排除。魚群未納入這組棲地取樣。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 `opening-light.log` |
+| P99 | 環境生態（蝴蝶、螢火蟲、海鷗、松鼠、魚群） | 部分 | 陸上四種生物及其棲地、日夜與季節已抽驗。遠洋有各區水下生物，六種大型生物已實測拍攝。港區生態表缺魚群資料，無群游樣本可驗。 | [棲地測試](../../Tide/audit65.test.cjs)、[遠洋拍攝](../../Tide/audit52.test.cjs)、`opening-light.log` |
 | P100 | 主畫面 HUD 重製（精簡資訊、透明背景、情境式顯示） | 通過 | 主畫面 HUD、按鈕及情境提示在 18 種尺寸與不同字級、左右手配置有界線和重疊斷言。 | `opening-layout.log` |
 | P101 | 快捷工具列（10 格工具、數字鍵、拖曳切換） | 通過 | 十格工具可拖曳，重開保留排序，數字鍵 5 仍開啟對應背包。 | [補驗 工具列與新手引導](../../quality/p90_audit/browser.py) |
 | P102 | 背包重製（圖示化、分類、排序、搜尋、收藏） | 通過 | 背包來源、排序、分類、搜尋、最愛及交易界線。 | [satchel:10](../../Tide/satchel.test.cjs#L10)、[satchel:26](../../Tide/satchel.test.cjs#L26)、`opening-scenes.log` |
@@ -81,7 +99,7 @@ py -3.12 -X utf8 quality/p90_audit/workshop.py "Tide/回聲村_潮燈祭.html" "
 | P126 | 功能型家具與工作台 | 通過 | 木工台實際製作、扣款並回到放置畫面，重載後保留已製作款式。 | [補驗 工坊與裝潢](../../quality/p90_audit/workshop.py) |
 | P127 | 家具製作、染色、改造 | 通過 | 驗證家具製作、染色、改造及拒絕替換成未擁有的款式。狀態可序列化。 | [補驗 家園、農務與寵物](../../quality/p90_audit/home.cjs) |
 | P128 | 房屋設計藍圖與復原 | 通過 | 藍圖保留擁有權與歷史，堵門或寫入失敗時復原。 | [estate:53](../../Tide/estate.test.cjs#L53)、[estate:80](../../Tide/estate.test.cjs#L80) |
-| P129 | 居民拜訪及家庭聚會 | 部分 | 已驗證房客邀請、符合家庭條件才可聚會及同日拒重。各個人物到場的腳本和場景組合未逐一走查。 | [補驗 家園、農務與寵物](../../quality/p90_audit/home.cjs) |
+| P129 | 居民拜訪及家庭聚會 | 部分 | 庭院用選單邀請首末兩位居民，重載仍有對話及畫面，送客後恢復空景；無家庭成員時聚會按鈕停用。既有資料測試也覆蓋合資格聚會與同日拒重，家人各種到場組合未逐一實測。 | [瀏覽器補驗](../../quality/opening.py)・`opening-audit-guest.log`、[聚會規則](../../quality/p90_audit/home.cjs) |
 | P130 | 100 位居民個人作息 | 通過 | 100 位居民有不重疊的可達站位，分時段、雨天與就寢作息有案例。 | [townsfolk:87](../../Tide/townsfolk.test.cjs#L87)、[townsfolk:96](../../Tide/townsfolk.test.cjs#L96)、[harbor:32](../../Tide/harbor.test.cjs#L32) |
 | P131 | 個性、興趣、喜好與厭惡 | 通過 | 100 位居民各驗 28 日，確認個性、興趣、喜歡與厭惡欄位可用且偏好有別。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 [townsfolk:39](../../Tide/townsfolk.test.cjs#L39)、`opening-town.log` |
 | P132 | 居民需求與情緒 | 部分 | 100 位居民各驗 28 日需求與情緒欄位、休假行程及錢包。情緒依當日事件與關係計算，未證實有獨立跨日情緒狀態。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 [chronicle:103](../../Tide/chronicle.test.cjs#L103) |
@@ -92,10 +110,10 @@ py -3.12 -X utf8 quality/p90_audit/workshop.py "Tide/回聲村_潮燈祭.html" "
 | P137 | 居民工作、休假與消費 | 部分 | 100 位居民各驗 28 日的輪值、休假與錢包上下限。角色預算由日結規則模擬，無具名店鋪逐筆消費可對帳。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 [townsfolk:96](../../Tide/townsfolk.test.cjs#L96)、[enterprise:8](../../Tide/enterprise.test.cjs#L8) |
 | P138 | 搬家、新住戶與家庭變化 | 部分 | 搬遷、新住戶空地及玩家伴侶、家庭狀態已有測試；一般居民各自成家與家庭狀態遷移缺可操作案例。 | [annals:17](../../Tide/annals.test.cjs#L17)、[annals:28](../../Tide/annals.test.cjs#L28) |
 | P139 | 居民人生故事及年度回顧 | 部分 | 逐一訪問 100 位居民並重新讀回各自事件。年鑑有回顧，沒有每人每年完整的分支組合可對照。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 [chronicle:20](../../Tide/chronicle.test.cjs#L20)、[chronicle:165](../../Tide/chronicle.test.cjs#L165) |
-| P140 | 土壤肥力及作物品質 | 部分 | 施肥上限、重複施肥與土壤疲勞已有邊界測試；未逐一量測各作物及料理加成的品質組合。 | [補驗 家園、農務與寵物](../../quality/p90_audit/home.cjs) |
+| P140 | 土壤肥力及作物品質 | 通過 | 24 種作物各驗 8 種成熟品質及加成組合、3 種土質，共 576 組。核對熟成前拒收、連作扣減、地力 69/70 門檻、肥力及品質上限。 | [本輪 Node 補驗](../../Tide/audit52.test.cjs)、[施肥邊界](../../quality/p90_audit/home.cjs) |
 | P141 | 作物病蟲害與防治 | 通過 | 蟲害會讓作物停長。清除後恢復生長，二次清除遭拒。 | [補驗 家園、農務與寵物](../../quality/p90_audit/home.cjs) |
 | P142 | 種子育種、稀有品種 | 通過 | 選育需要兩份作物且會提升種植品質。稀有粉種需要相鄰的紅白盛花，跨列相鄰遭拒。 | [enterprise:28](../../Tide/enterprise.test.cjs#L28)、[orchard:38](../../Tide/orchard.test.cjs#L38) |
-| P143 | 溫室及全年種植 | 部分 | 跨季樣本驗證溫室補水與除蟲，並比對露天進度。全年逐種產量超出現有對照樣本，保留未驗。 | [補驗 家園、農務與寵物](../../quality/p90_audit/home.cjs) |
+| P143 | 溫室及全年種植 | 通過 | 24 種作物各跨四個季節交界，共 96 組。溫室逐日自動補水、防蟲、存檔往返後可於 7 日內採收；同期無手動澆水的露天組均不可採收。 | [本輪 Node 補驗](../../Tide/audit52.test.cjs)、[跨季抽驗](../../quality/p90_audit/home.cjs) |
 | P144 | 自動灑水與灌溉 | 通過 | 水渠只在建成後灌溉，缺水天停止生長。 | [fields:10](../../Tide/fields.test.cjs#L10) |
 | P145 | 畜牧繁殖與血統 | 部分 | 可實測配種繁殖及產物，現有資料著重個體品質，缺用來對父母、祖代逐筆追溯的血統清冊。 | [homestead:48](../../Tide/homestead.test.cjs#L48)、[enterprise:28](../../Tide/enterprise.test.cjs#L28) |
 | P146 | 雞舍、牛棚、蜂箱及魚塭 | 通過 | 蜂箱、魚塭、雞舍、牛棚各跑 20 日，核對生產週期、重複操作拒絕與序列化。 | [補驗 商會規則](../../quality/p90_audit/economy.cjs) |
@@ -113,19 +131,19 @@ py -3.12 -X utf8 quality/p90_audit/workshop.py "Tide/回聲村_潮燈祭.html" "
 | P158 | 財務報表與成本分析 | 部分 | 既有獨立帳本顯示收入、成本、淨流量及最近 28 筆。尚無分店與跨期報表可比較。 | [enterprise:8](../../Tide/enterprise.test.cjs#L8) |
 | P159 | 商會聲望及產業發展 | 部分 | 合約、運送及政策進度都有資料斷言。未找到產業聲望改變地表之後的固定畫面可比較。 | [enterprise:50](../../Tide/enterprise.test.cjs#L50)、[chronicle:37](../../Tide/chronicle.test.cjs#L37) |
 | P160 | 自由駕船與海圖探索 | 部分 | 海圖可操舵，目的地有位置與距離判定。現有登岸點受區域限制，無任意海岸停泊及每航程追蹤的完整證據。 | [expedition:16](../../Tide/expedition.test.cjs#L16) |
-| P161 | 風向、洋流、浪高 | 部分 | 現有航行公式使用風向、洋流、浪況及船員。風向可達性已測，未取得可只變動浪況的獨立操船量測。 | [expedition:107](../../Tide/expedition.test.cjs#L107)、[expedition:16](../../Tide/expedition.test.cjs#L16) |
-| P162 | 船體、引擎、船帆與船艙改造 | 部分 | 六類整備可升至三級且會扣礦石。船廠船體和遠洋零件分屬既有系統，共享硬體狀態未驗證。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 `frontier.log`、[seafaring:25](../../Tide/seafaring.test.cjs#L25) |
+| P161 | 風向、洋流、浪高 | 通過 | 固定風向與洋流時，0、1、2 公尺浪高的向東淨位移分別為 6、5、4 格，側向洋流均推 1 格。另驗不同日風流、3 公尺、船體減浪及零輸入。 | [本輪 Node 補驗](../../Tide/audit52.test.cjs)、[航線測試](../../Tide/expedition.test.cjs) |
+| P162 | 船體、引擎、船帆與船艙改造 | 通過 | 實際由船廠改造四級船體及遠洋整備三級引擎、船帆、船艙，核對花費、升級上限及重載。無改造、僅船體、僅遠洋整備及兩者合用，同一風況分別移動 6、7、11、12 格；升級後潛水氧氣 90。 | [本輪 Node 補驗](../../Tide/audit52.test.cjs)、[既有升級](../../Tide/audit65.test.cjs)、`frontier.log` |
 | P163 | 船員技能及分工 | 部分 | 能雇用船員、限制名額並驗證角色對航行效果。未見可手動分派艙位與職責的既有入口。 | [seafaring:25](../../Tide/seafaring.test.cjs#L25)、[expedition:16](../../Tide/expedition.test.cjs#L16) |
 | P164 | 海上隨機事件與救援 | 通過 | 掃描 112 天的求救與無事件日，合法救援後存讀仍拒絕當日重領。遠洋區域救援沿用既有流程。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 [seafaring:41](../../Tide/seafaring.test.cjs#L41)、[expedition:29](../../Tide/expedition.test.cjs#L29) |
 | P165 | 沉船、藏寶圖、海底洞穴 | 通過 | 救援、藏寶圖、海底洞窟和寶藏流程與入口限制作驗證。 | [expedition:29](../../Tide/expedition.test.cjs#L29)、[expedition:143](../../Tide/expedition.test.cjs#L143) |
 | P166 | 深海潛水與氧氣管理 | 通過 | 失氧後回復且不得憑空領取獎勵，海底洞窟共用氧量。 | [expedition:50](../../Tide/expedition.test.cjs#L50)、[expedition:143](../../Tide/expedition.test.cjs#L143) |
 | P167 | 神祕島與隱藏航線 | 通過 | 六區逐一開啟沉船暗流、重載後前往對岸，驗證未打撈不得抄捷徑。隱島領獎仍沿用既有案例。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 [expedition:29](../../Tide/expedition.test.cjs#L29)、[isles:20](../../Tide/isles.test.cjs#L20) |
-| P168 | 海洋生態及大型生物 | 部分 | 既有測試證明魚種會季節性出現，遠洋可拍攝大型生物。未見可追蹤大型生物逐日棲地和遷移的資料。 | [deep:13](../../Tide/deep.test.cjs#L13) |
+| P168 | 海洋生態及大型生物 | 部分 | 六區各自步行至正確潛點拍攝大型生物，核對不同物種、錯位拒收、重複拍攝拒收及上浮保存。缺大型生物逐日的棲地與遷移資料。 | [本輪 Node 補驗](../../Tide/audit52.test.cjs)、[季節魚種](../../Tide/deep.test.cjs#L13) |
 | P169 | 遠洋探險與航海日誌 | 部分 | 六區登岸、暗流、救援和採集具有保存紀錄。現有航海日誌主要顯示累計項目，無完整逐航跡可核對。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 [seafaring:25](../../Tide/seafaring.test.cjs#L25)、`opening-tide9.log` |
 | P170 | 多層礦坑重新設計 | 通過 | 200 層礦坑、10 座遺跡、重載及獎勵唯一性。 | `mine-run.log` |
 | P171 | 隨機洞窟地形 | 通過 | 六區各重入八次，驗證種子更新、重讀同一地圖、開關及出口座標有效。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 [expedition:82](../../Tide/expedition.test.cjs#L82) |
 | P172 | 古代機關與解謎 | 通過 | 洞穴謎題的錯誤重試、和平解法與既有遺跡流程。 | [expedition:138](../../Tide/expedition.test.cjs#L138)、`mine-run.log` |
-| P173 | 探險裝備與工具 | 部分 | 六類升級逐級核對費用、上限，並驗證氧氣、護甲、武器實際效果。礦燈的視野和挖礦畫面未獨立量測。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 [expedition:29](../../Tide/expedition.test.cjs#L29)、[expedition:115](../../Tide/expedition.test.cjs#L115) |
+| P173 | 探險裝備與工具 | 通過 | 既有整備費用、上限、氧氣、護甲與武器仍在回歸內。補驗兩洞採礦倍率與未完成機關拒下樓；同一份月影深淵存檔的遠端地格，裝礦燈才出現在瀏覽器畫布。 | [本輪 Node 補驗](../../Tide/audit52.test.cjs)、[瀏覽器補驗](../../quality/opening.py)・`opening-audit-lamp.log`、[既有升級](../../Tide/audit65.test.cjs) |
 | P174 | 原創生物及友善精靈 | 部分 | 六區可以取得各自精靈，收藏及部分航行加成有測試；未覆蓋每個精靈跨區同行與表現。 | [reef:5](../../Tide/reef.test.cjs#L5) |
 | P175 | 可選擇的即時輕戰鬥 | 通過 | 守護者可即時挑戰或和平完成，兩法給等值獎勵。 | [expedition:82](../../Tide/expedition.test.cjs#L82) |
 | P176 | 閃避、防禦、技能 | 通過 | 攻擊提示、閃避、防禦、冷卻與難度有斷言。 | [expedition:115](../../Tide/expedition.test.cjs#L115) |
@@ -141,7 +159,7 @@ py -3.12 -X utf8 quality/p90_audit/workshop.py "Tide/回聲村_潮燈祭.html" "
 | P186 | 自由布置大型博物館 | 通過 | 四廳 540 格逐一核對展示和搬移，拒絕格位重疊及越界。最後一格重載可保留。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 [sanctuary:47](../../Tide/sanctuary.test.cjs#L47) |
 | P187 | 攝影圖鑑與生態紀錄 | 通過 | 採集後拍照、重載並打開相簿，核對採集地點、遊戲日、季節及 PNG 下載。畫面是現有像素圖鑑插畫。 | [瀏覽器補驗](../../quality/opening.py)・`opening-audit-followup.log`；原證據 [sanctuary:47](../../Tide/sanctuary.test.cjs#L47)、`opening-tide9.log` |
 | P188 | 稀有顏色及特殊個體 | 通過 | 兩組各 460 件藏品都含金色及白化個體，核對滿級寵物提高樣本中的白化數。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 [sanctuary:63](../../Tide/sanctuary.test.cjs#L63)、[sanctuary:37](../../Tide/sanctuary.test.cjs#L37) |
-| P189 | 收藏獎勵與永久展示 | 部分 | 收藏可展示並有攝影門檻。已補測布展重載，尚未逐一達成 1、25、100、460 件後重載比對星章。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 [sanctuary:47](../../Tide/sanctuary.test.cjs#L47)、[album:10](../../Tide/album.test.cjs#L10) |
+| P189 | 收藏獎勵與永久展示 | 通過 | 修正展示首格遮住已獲得星章。以 0、1、24、25、99、100、459、460 張照片測星章及稱號，逐次重載並保留首格展品，重複拍攝會被拒。 | [瀏覽器補驗](../../quality/opening.py)・`opening-audit-museum.log`、[展格回歸](../../Tide/audit65.test.cjs) |
 | P190 | 第二部主線《消失的第十三座燈塔》 | 通過 | 第十三座燈塔劇情跨年解鎖、分歧及結局後續玩。 | [chronicle:49](../../Tide/chronicle.test.cjs#L49)、`opening-tide9.log` |
 | P191 | 跨年度故事 | 通過 | 跨年劇情和進行中的存檔可回讀。 | [chronicle:49](../../Tide/chronicle.test.cjs#L49)、[chronicle:91](../../Tide/chronicle.test.cjs#L91) |
 | P192 | 100 位居民專屬人生事件 | 通過 | 100 位居民皆實際拜訪，核對各自記事日期、回讀及當天不可重複拜訪。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 [chronicle:20](../../Tide/chronicle.test.cjs#L20) |
@@ -152,7 +170,7 @@ py -3.12 -X utf8 quality/p90_audit/workshop.py "Tide/回聲村_潮燈祭.html" "
 | P197 | 家族傳承深化 | 通過 | 三種家族傳承對配送、售價或投票有效果，換裝和資料完整性另有案例。 | [chronicle:145](../../Tide/chronicle.test.cjs#L145)、[wardrobe:13](../../Tide/wardrobe.test.cjs#L13) |
 | P198 | 歷史年鑑與紀念館 | 通過 | 年代記錄有界限，年度回顧畫面可讀及播放。 | [chronicle:122](../../Tide/chronicle.test.cjs#L122)、[chronicle:165](../../Tide/chronicle.test.cjs#L165) |
 | P199 | 多重世界結局及自由遊玩 | 部分 | 祭典與燈塔結局、續玩均有驗證。每組結局在全地圖及每位居民身上的差異未逐一比對。 | [chronicle:49](../../Tide/chronicle.test.cjs#L49)、`opening-village.log`、`opening-sea.log` |
-| P200 | 每日隨機新聞與天氣預報 | 部分 | 核對 112 日早報、預報命中、讀取無副作用與解決後標題，瀏覽器也確認顯示預報。新聞按遊戲日和事件狀態決定。 | [Node 補驗](../../Tide/audit65.test.cjs)、[瀏覽器補驗](../../quality/opening.py)・`opening-audit-followup.log`；原證據 [news](../../Tide/news.js) |
+| P200 | 每日隨機新聞與天氣預報 | 部分 | 保留 112 日預報與讀取無副作用測試。瀏覽器從同一第 4 天存檔重玩解決與略過燈塔兩條路，驗第 5 天不同標題，重載後實測預報與港口 HUD 一致，且已解的事件不再可領。新聞固定按日期和事件決定，缺隨機選報。 | [早報邏輯](../../Tide/diary.js#L90)、[事件排程](../../Tide/happenings.js)、[瀏覽器補驗](../../quality/opening.py)・`opening-audit-bulletin.log`、[全年規則](../../Tide/audit65.test.cjs) |
 | P201 | 每週特色市集 | 通過 | 週市集依遊戲日觸發，重複領獎受限。 | [chronicle:63](../../Tide/chronicle.test.cjs#L63) |
 | P202 | 春季花卉展 | 通過 | 花卉展以花束品質計分並限制領獎。 | [chronicle:138](../../Tide/chronicle.test.cjs#L138)、[chronicle:63](../../Tide/chronicle.test.cjs#L63) |
 | P203 | 夏季煙火及海灘派對 | 通過 | 實際進入夏夜煙火海灘派對，按樂譜完成三拍，核對發獎一次與重載。 | [瀏覽器補驗](../../quality/opening.py)・`opening-audit-followup.log`；原證據 [chronicle:63](../../Tide/chronicle.test.cjs#L63) |
@@ -172,7 +190,7 @@ py -3.12 -X utf8 quality/p90_audit/workshop.py "Tide/回聲村_潮燈祭.html" "
 | P217 | 存檔格式升級與資料遷移 | 通過 | v14 遷移、跨瀏覽器匯入、過期覆寫拒絕。 | `transfer.log` |
 | P218 | 離線遊玩及版本更新管理 | 部分 | 離線單檔、真實舊版存檔轉移及禁止舊分頁覆寫有既有實測。未泛化到每一舊版本和所有瀏覽器快取情境。 | `play.log`、`transfer.log` |
 | P219 | 程式模組化與內容編輯工具 | 通過 | 港區編輯、拒絕非法位置、撤銷、下載、匯入及試玩。 | `harbor-editor.log` |
-| P220 | 全模組單元測試 | 部分 | 現有模組、規則及擴充測試持續通過，本輪補 12 個具名 Node 案例。完整逐模組分支覆蓋未量測。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 `expansion.log`、`rules.log` |
+| P220 | 全模組單元測試 | 部分 | 六個新 Node 案例已併入既有擴充測試，另加四條瀏覽器路徑。全模組的分支覆蓋率與門檻仍缺。 | [本輪 Node 補驗](../../Tide/audit52.test.cjs)、[系統回歸](../../quality/system.py)・`expansion.log`、`rules.log` |
 | P221 | 跨系統整合測試 | 通過 | 跨模組探索、住宅、貨運、議會與存檔路線。 | `journey.log` |
 | P222 | 新玩家完整流程 E2E | 通過 | 新局兩個祭典結果，兩種送信分支、重載與續玩。 | `opening-village.log`、`opening-sea.log`、`opening-rescue.log`、`opening-deliver.log` |
 | P223 | 存檔遷移及歷史版本回歸 | 通過 | 歷史檔匯入，原三槽保留，衝突與離線返房。 | `transfer.log` |

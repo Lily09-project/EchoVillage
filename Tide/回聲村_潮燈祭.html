@@ -12362,11 +12362,14 @@ const Sanctuary=(()=>{
      for(let p=0;p<135;p++){
       const x=p%15*20,y=Math.floor(p/15)*20
       box(x,y,20,20,p%2?'#cda579':'#f1d7a5')
-      if(p<badge){box(x+6,y+8,8,4,'#fff580');box(x+8,y+5,4,10,'#fff580')}
      }
      for(const [i,p] of d.displays)if(Math.floor(p/135)===v.hall){
       const x=p%15*20+10,y=Math.floor(p%135/15)*20+10
       box(x-9,y-8,18,17,i===id?'#bc4b41':ink);specimen(i,records.get(i)[2],x,y)
+     }
+     // Earned stars stay visible above the bottom-right edge of displayed specimens.
+     for(let p=0;p<badge;p++){
+      box(p*20+13,17,6,2,'#fff580');box(p*20+15,15,2,5,'#fff580')
      }
     },'自由布展')
     view.onclick=e=>{

@@ -882,6 +882,200 @@ def audit_movement_directions(page):
                 page.keyboard.up(key)
 
 
+def audit_bulletin(page):
+    """Compare the printed forecast to the independent harbor HUD after rollover."""
+    g = Player(page)
+    page.goto(GAME)
+    g.sleep()
+    g.sleep()
+    g.sleep()
+    assert page.evaluate('s.day') == 4
+    assert page.evaluate('s.energy') > 0
+    day_four = page.evaluate("Object.fromEntries(Object.entries(localStorage))")
+
+    def open_paper(headline):
+        page.locator('#harbor .menu').click()
+        page.get_by_role('button', name='今日手帳', exact=True).click()
+        paper = page.locator('.gazette')
+        summary = paper.locator('summary')
+        assert summary.inner_text() == f'回聲港早報 · {headline}'
+        summary.click()
+        return paper
+
+    def close_paper():
+        page.locator('dialog[open]').get_by_role('button', name='關閉', exact=True).click()
+
+    def read_weather(paper, today, tomorrow):
+        paper.get_by_text(f'今日{today}，明日{tomorrow}。', exact=True).wait_for()
+        assert page.locator('#hudDay').text_content().endswith(f' · {today}')
+
+    paper = open_paper('熄滅的燈塔')
+    read_weather(paper, '東風', '晴朗')
+    assert '燈油用完了' in paper.inner_text()
+    before = page.evaluate("[arch.home.coins, s.energy]")
+    paper.get_by_role('button', name='看市場行情', exact=True).click()
+    market = page.locator('dialog[open]')
+    assert '行情' in market.inner_text()
+    close_paper()
+    assert page.evaluate("localStorage.getItem('echo.tide.1')") == day_four['echo.tide.1']
+
+    g.go('熄滅的燈塔')
+    g.choose('爬上去擦鏡片')
+    assert page.evaluate('[arch.home.coins, s.energy]') == [before[0] + 9, before[1] - 1]
+    g.back()
+    page.reload()
+    assert page.evaluate('[arch.happenings.last, arch.happenings.seen[5]]') == [4, 1]
+    assert page.evaluate('[arch.home.coins, s.energy]') == [before[0] + 9, before[1] - 1]
+    paper = open_paper('今日的求助已解決')
+    read_weather(paper, '東風', '晴朗')
+    assert not paper.get_by_role('button', name='熄滅的燈塔').count()
+    close_paper()
+    page.locator('#harbor .guide').click()
+    assert not page.locator('#harbor section button').filter(has_text='熄滅的燈塔').count()
+    page.keyboard.press('Escape')
+    g.sleep()
+    page.reload()
+    assert page.evaluate('s.day') == 5
+    paper = open_paper('落在草地的星')
+    read_weather(paper, '晴朗', '海霧')
+    close_paper()
+
+    # Replay the same disposable save and let the lighthouse request expire.
+    page.evaluate("""snapshot => {
+        localStorage.clear();
+        for (const [key, value] of Object.entries(snapshot)) localStorage.setItem(key, value);
+    }""", day_four)
+    page.reload()
+    assert page.evaluate('s.day') == 4
+    g.sleep()
+    page.reload()
+    assert page.evaluate('s.day') == 5
+    paper = open_paper('迷路的夜航船')
+    read_weather(paper, '晴朗', '海霧')
+    page.screenshot(path=OUT / 'p200-followup-after-reload.png')
+    close_paper()
+    assert page.evaluate('arch.happenings.last') < 4
+    g.check()
+
+
+def audit_museum(page):
+    """The four photo thresholds are visible as stars on the saved exhibition."""
+    g = Player(page)
+    page.goto(GAME)
+    assert page.evaluate("""() => {
+        arch.sanctuary.found = Array.from({length: 460}, (_, id) => [id, s.day, 0]);
+        return Sanctuary.act(arch, s.day, 'show', 0, 0) && commitVoyage();
+    }""")
+    panel = page.locator('dialog[data-id="sanctuary"][open]')
+    previous = 0
+    for count, stars, title in (
+        (0, 0, '初訪'), (1, 1, '觀察員'), (24, 1, '觀察員'), (25, 2, '攝影師'),
+        (99, 2, '攝影師'), (100, 3, '博物學家'), (459, 3, '博物學家'), (460, 4, '群島館長'),
+    ):
+        if previous < count:
+            assert page.evaluate("""([from, to]) => {
+                for (let id=from; id<to; id++) {
+                    if (!Sanctuary.act(arch, s.day, 'photo', id)) return false;
+                }
+                return !Sanctuary.act(arch, s.day, 'photo', to-1) && commitVoyage();
+            }""", [previous, count])
+        page.reload()
+        page.locator('#harbor .menu').click()
+        page.get_by_role('button', name='海風庭院', exact=True).click()
+        panel.get_by_role('button', name='博物館', exact=True).click()
+        assert f'攝影 {count}　{title}' in panel.inner_text()
+        assert '已展示 1 件。' in panel.inner_text()
+        assert page.evaluate('arch.sanctuary.displays') == [[0, 0]]
+        canvas = panel.get_by_label('自由布展')
+        star_count = canvas.evaluate("""canvas => {
+            const ctx = canvas.getContext('2d');
+            return [15, 35, 55, 75, 95].filter(x => {
+                const [r,g,b] = ctx.getImageData(x, 17, 1, 1).data;
+                return r === 255 && g === 245 && b === 128;
+            }).length;
+        }""")
+        assert star_count == stars, (count, star_count, stars)
+        previous = count
+    page.screenshot(path=OUT / 'p189-permanent-stars.png')
+    g.check()
+
+
+def audit_lamp(page):
+    """A fixed walkable tile beyond the dark cave radius is visible only with a lamp."""
+    g = Player(page)
+    page.goto(GAME)
+    probe = page.evaluate("""() => {
+        const [x,y] = Expedition.regions[5].pos;
+        const atIsland = {...arch.expedition, x, y, ore: 100};
+        arch.expedition = Expedition.change(Expedition.change(atIsland, 'land'), 'mine');
+        if (!commitVoyage()) return null;
+        const {walk, order} = Expedition.cave(arch.expedition.mine);
+        const p = walk.find(n => n !== 90 && !order.includes(n)
+            && Math.hypot(n%13*24, Math.floor(n/13)*22) > 100);
+        return [16 + p%13*24, 12 + Math.floor(p/13)*22];
+    }""")
+    assert probe
+    dark_save = page.evaluate(SAVED)
+    panel = page.locator('dialog[data-id="expedition"][open]')
+    pixel = """(c, [x,y]) => Array.from(c.getContext('2d').getImageData(x,y,1,1).data)"""
+    canvas = panel.get_by_label('礦洞地圖')
+
+    page.reload()
+    page.evaluate('Expedition.open()')
+    unlit = canvas.evaluate(pixel, probe)
+    assert unlit != [88, 103, 128, 255]
+    panel.get_by_role('button', name='關閉', exact=True).click()
+    assert page.evaluate("""() => {
+        const d = arch.expedition;
+        const landed = Expedition.change(d, 'leave');
+        const equipped = Expedition.change(landed, 'upgrade', 3);
+        arch.expedition = {...equipped, mine: d.mine};
+        return commitVoyage();
+    }""")
+    page.reload()
+    assert page.evaluate('arch.expedition.parts[3]') == 1
+    assert page.evaluate(SAVED + '.arch.expedition.mine') == dark_save['arch']['expedition']['mine']
+    page.evaluate('Expedition.open()')
+    assert canvas.evaluate(pixel, probe) == [88, 103, 128, 255]
+    page.screenshot(path=OUT / 'p173-dark-cave-with-lamp.png')
+    g.check()
+
+
+def audit_guest(page):
+    """Invite and dismiss a first and last resident, checking the rendered guest."""
+    g = Player(page)
+    page.goto(GAME)
+    panel = page.locator('dialog[data-id="sanctuary"][open]')
+
+    def open_yard():
+        page.locator('#harbor .menu').click()
+        page.get_by_role('button', name='海風庭院', exact=True).click()
+
+    def portrait():
+        return panel.get_by_label('海風庭院').evaluate("""canvas =>
+            Array.from(canvas.getContext('2d').getImageData(127, 62, 16, 19).data)""")
+
+    open_yard()
+    selector = panel.get_by_label('邀請居民')
+    empty = portrait()
+    assert panel.get_by_role('button', name='家庭聚會', exact=True).is_disabled()
+    for index in (1, selector.locator('option').count() - 1):
+        name = selector.locator('option').nth(index).inner_text()
+        selector.select_option(index=index)
+        panel.get_by_text(f'{name}：「旅人，想一起布置客廳嗎？」', exact=True).wait_for()
+        invited = portrait()
+        assert invited != empty
+        page.reload()
+        assert page.evaluate('arch.sanctuary.guest') == index - 1
+        open_yard()
+        assert portrait() == invited
+        selector.select_option(index=0)
+        assert portrait() == empty
+    page.reload()
+    assert page.evaluate('arch.sanctuary.guest') == -1
+    g.check()
+
+
 def audit_followup(page):
     g = Player(page)
     page.goto(GAME)
@@ -894,7 +1088,9 @@ def audit_followup(page):
 if __name__ == '__main__':
     part = sys.argv[2] if len(sys.argv) > 2 else 'all'
     jobs = {'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
-            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days, 'tide9': tide9, 'light': harbor_light, 'audit-followup': audit_followup}
+            'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days, 'tide9': tide9, 'light': harbor_light, 'audit-followup': audit_followup,
+            'audit-bulletin': audit_bulletin, 'audit-museum': audit_museum,
+            'audit-lamp': audit_lamp, 'audit-guest': audit_guest}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='msedge')
         for name, job in jobs.items():
