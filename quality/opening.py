@@ -1607,6 +1607,154 @@ def audit_map_navigation(page):
     g.check()
 
 
+def audit_idle_prefetch(page):
+    """Observe the real idle queue and count just the chunk canvases it paints."""
+    g = Player(page)
+    page.add_init_script("""(() => {
+        let sequence=0;
+        const callbacks=new Map();
+        const cancelled=[];
+        window.idleProbe={callbacks,cancelled,scheduled:0,chunks:0};
+        window.requestIdleCallback=fn=>{
+            idleProbe.scheduled++;
+            callbacks.set(++sequence,fn);
+            return sequence;
+        };
+        window.cancelIdleCallback=id=>{
+            cancelled.push(id);
+            callbacks.delete(id);
+        };
+        const getContext=HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext=function(...args){
+            if(this.width===256&&this.height===256&&!this.isConnected) idleProbe.chunks++;
+            return getContext.apply(this,args);
+        };
+        idleProbe.run=budget=>{
+            const [id,callback]=callbacks.entries().next().value;
+            const before=idleProbe.chunks;
+            callbacks.delete(id);
+            callback({timeRemaining:()=>budget,didTimeout:false});
+            return idleProbe.chunks-before;
+        };
+    })()""")
+    page.goto(GAME)
+
+    def queue_idle(key='ArrowRight'):
+        page.keyboard.down(key)
+        try:
+            page.wait_for_function('idleProbe.callbacks.size===1')
+        finally:
+            page.keyboard.up(key)
+
+    queue_idle()
+    assert page.evaluate('idleProbe.run(5)') == 0
+    queue_idle()
+    assert page.evaluate('idleProbe.run(30)') == 1
+    queue_idle()
+    assert page.evaluate("""() => {
+        arch.almanac.low=true;
+        return idleProbe.run(30);
+    }""") == 0
+    queued = page.evaluate('idleProbe.scheduled')
+    page.keyboard.down('ArrowRight')
+    try:
+        start = page.evaluate('Harbor.spot[0]')
+        page.wait_for_function('start=>Harbor.spot[0]>start+.5', arg=start)
+    finally:
+        page.keyboard.up('ArrowRight')
+    assert page.evaluate('idleProbe.scheduled') == queued
+    page.evaluate('arch.almanac.low=false')
+    queue_idle('ArrowLeft')
+    assert page.evaluate("""() => {
+        const [id]=idleProbe.callbacks.keys();
+        Harbor.hide();
+        return idleProbe.callbacks.size===0 && idleProbe.cancelled.includes(id);
+    }""")
+    page.evaluate('Harbor.open()')
+    g.check()
+
+
+def audit_annual_reel(page):
+    """Follow the actual year picker and four seasons from a saved town history."""
+    g = Player(page)
+    page.goto(GAME)
+    assert page.evaluate("""() => {
+        for(const day of [1,29,57,85,113,141,169,197]){
+            s.day=day;
+            s.energy=6;
+            if(!Chronicle.act(arch,s,'visit',Chronicle.guest(day))) return false;
+        }
+        s.day=225;
+        return Chronicle.wake(arch,s)&&commitVoyage();
+    }""")
+    page.reload()
+    page.evaluate('Chronicle.open(4)')
+    panel = page.locator('dialog[data-id="chronicle"][open]')
+    previous_year = panel.get_by_role('button', name='上一年', exact=True)
+    following_year = panel.get_by_role('button', name='下一年', exact=True)
+    assert following_year.is_disabled()
+    for year in [2,1]:
+        panel.get_by_role('heading', name=f'第 {year} 年 · 四季回顧', exact=True).wait_for()
+        captions = panel.locator('.hero + .say').first
+        art = panel.get_by_label('本年度回顧影片')
+        images = set()
+        for season, text in [('春','完成 0 次展演'),('夏','與街坊赴約 4 次'),('秋','贏得 0 場競賽'),('冬','年末人口 100 人')]:
+            assert captions.inner_text().startswith(f'{season} · {text}'), captions.inner_text()
+            images.add(art.evaluate('canvas => canvas.toDataURL()'))
+            panel.get_by_role('button', name='下一幕', exact=True).click()
+        assert len(images) == 4
+        assert captions.inner_text().startswith('春 · ')
+        if year == 2:
+            previous_year.click()
+    assert previous_year.is_disabled() and following_year.is_enabled()
+    following_year.click()
+    panel.get_by_role('heading', name='第 2 年 · 四季回顧', exact=True).wait_for()
+    page.screenshot(path=OUT / 'p139-year-review.png')
+    g.check()
+
+
+def audit_yard_stairs(page):
+    g = Player(page)
+    page.goto(GAME)
+    assert page.evaluate('arch.home.coins=300; commitVoyage()')
+    panel = page.locator('dialog[data-id="sanctuary"][open]')
+
+    def open_yard():
+        page.locator('#harbor .menu').click()
+        page.get_by_role('button', name='海風庭院', exact=True).click()
+
+    def button(name):
+        return panel.get_by_role('button', name=name, exact=True)
+
+    open_yard()
+    assert button('上樓').is_disabled()
+    button('加蓋一層並加寬 ◈ 40').click()
+    assert page.evaluate('[arch.sanctuary.level, arch.home.coins]') == [1,260]
+    button('上樓').click()
+    panel.get_by_text('站在樓梯上才能換樓層。', exact=True).wait_for()
+    assert '1 樓 · 庭院' in panel.inner_text()
+    for _ in range(2):
+        button('↑').click()
+        assert '1 樓 · 庭院' in panel.inner_text()
+    button('↑').click()
+    assert '1 樓 · 屋內' in panel.inner_text()
+    for _ in range(5):
+        button('↑').click()
+    button('上樓').click()
+    assert '2 樓 · 屋內' in panel.inner_text()
+    button('下樓').click()
+    assert '1 樓 · 屋內' in panel.inner_text()
+    for _ in range(6):
+        button('↓').click()
+    assert '1 樓 · 庭院' in panel.inner_text()
+    page.reload()
+    assert page.evaluate('[arch.sanctuary.level, arch.home.coins]') == [1,260]
+    open_yard()
+    assert '1 樓 · 庭院' in panel.inner_text()
+    assert button('上樓').is_enabled()
+    g.check()
+
+
 def audit_followup(page):
     g = Player(page)
     page.goto(GAME)
@@ -1626,7 +1774,9 @@ if __name__ == '__main__':
             'audit-expedition-log': audit_expedition_log, 'audit-pony-coats': audit_pony_coats,
             'audit-hud-contrast': audit_hud_contrast, 'audit-coral-tide': audit_coral_tide,
             'audit-version-update': audit_version_update, 'audit-reserve-bins': audit_reserve_bins,
-            'audit-beacon-endings': audit_beacon_endings, 'audit-map-navigation': audit_map_navigation}
+            'audit-beacon-endings': audit_beacon_endings, 'audit-map-navigation': audit_map_navigation,
+            'audit-idle-prefetch': audit_idle_prefetch, 'audit-annual-reel': audit_annual_reel,
+            'audit-yard-stairs': audit_yard_stairs}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='msedge')
         for name, job in jobs.items():

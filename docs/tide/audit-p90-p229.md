@@ -3,6 +3,22 @@
 
 
 
+
+## 第七輪補驗
+
+複核目前 39 項部分驗證。清冊維持 **101 項通過、39 項部分驗證**。各項原規格的缺口列在對應資料列，例如缺操作入口、缺歷史紀錄欄位或缺實體裝置。兩年回顧、庭院樓梯、報價封頂及閒置預載補到新的實測證據。
+
+商會補驗重現累計收入達上限時，自動販售收不到款卻先扣 5 貝幣薪資。修正先檢查收入是否可入帳，再扣薪資。驗收核對滿額時帳款、材料及交易日誌，以及釋出額度後正常成交。另核對最近 28 筆日誌與全期帳務金額。
+
+```powershell
+node --test Tide/audit39.test.cjs
+'audit-idle-prefetch', 'audit-annual-reel', 'audit-yard-stairs' | ForEach-Object {
+    py -3.12 -X utf8 quality/opening.py reports/acceptance/audit39 $_
+}
+```
+
+案例已併入一鍵回歸。
+
 ## 第六輪補驗
 
 複核前輪的 40 項。清冊共 **101 項通過、39 項部分驗證**。P213 的全年居民排程與遠近更新升為通過。
@@ -140,8 +156,8 @@ py -3.12 -X utf8 quality/p90_audit/workshop.py "Tide/回聲村_潮燈祭.html" "
 | P116 | 騎馬與坐騎外觀 | 部分 | 四款馬廄外觀、收費、重載與上下馬已實測。外島沒有延續港區騎乘的入口。 | `opening-audit-pony-coats.log`、`shores-e.log` |
 | P117 | 工具操作動畫 | 通過 | 逐個工作姿勢有繪製資料，動作在正確時點命中，粒子有上限。 | [motion:6](../../Tide/motion.test.cjs#L6)、[motion:15](../../Tide/motion.test.cjs#L15) |
 | P118 | 自拍與拍照模式 | 通過 | 拍照時可切換姿勢，瀏覽器實測下載。 | `opening-motion.log` |
-| P119 | 稱號、個人名片、角色履歷 | 部分 | 稱號資格、名片下載與年度報告已有驗收。缺串接歷年資料的角色履歷。 | [album:10](../../Tide/album.test.cjs#L10)、`opening-motion.log` |
-| P120 | 室內外連續移動 | 部分 | 院內與室內能走過門墊，樓梯與堵路有既有回歸。由港區進自由布置庭院使用選單，缺同畫面連續通行。 | [sanctuary:6](../../Tide/sanctuary.test.cjs#L6) |
+| P119 | 稱號、個人名片、角色履歷 | 部分 | 稱號資格、名片下載與現年報有回歸。紀念館的兩年回顧另已實測，可逐年查看統計和代表性事件。缺串接個人歷年明細的履歷。 | [稱號規則](../../Tide/album.test.cjs)、`opening-motion.log`、`opening-audit-annual-reel.log` |
+| P120 | 室內外連續移動 | 部分 | 實測由庭院步行穿過門墊、上下樓再回庭院。樓梯外要求換樓時會拒絕，擴建與扣款重載後一致。港區進自由布置庭院仍經選單，缺同畫面連續通行。 | `opening-audit-yard-stairs.log`、[地板通行規則](../../Tide/sanctuary.test.cjs) |
 | P121 | 自由家具擺放與旋轉 | 通過 | 放置、移動及撤銷家具，堵門和無所有權拒絕。 | [estate:18](../../Tide/estate.test.cjs#L18)、[estate:53](../../Tide/estate.test.cjs#L53) |
 | P122 | 房屋擴建與樓層 | 通過 | 三層樓各有可達樓梯及獨立存檔。 | [estate:3](../../Tide/estate.test.cjs#L3) |
 | P123 | 牆紙、地板、屋頂、外牆 | 通過 | 逐一操作牆紙、地板、屋頂、外牆，驗證變更互不干涉且重新載入後保留。 | [補驗 工坊與裝潢](../../quality/p90_audit/workshop.py) |
@@ -160,7 +176,7 @@ py -3.12 -X utf8 quality/p90_audit/workshop.py "Tide/回聲村_潮燈祭.html" "
 | P136 | 主動拜訪及邀約 | 部分 | 100 位居民輪替接待及玩家手動邀請已驗。居民自主上門與邀約缺席事件仍缺入口。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 [chronicle:20](../../Tide/chronicle.test.cjs#L20) |
 | P137 | 居民工作、休假與消費 | 部分 | 100 位居民各 28 日輪值、休假與預算已驗。日結按居民及日期扣款，缺能對應具名店面的逐筆購買資料。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 [townsfolk:96](../../Tide/townsfolk.test.cjs#L96)、[enterprise:8](../../Tide/enterprise.test.cjs#L8) |
 | P138 | 搬家、新住戶與家庭變化 | 部分 | 搬遷、新住戶與玩家家庭的重載有既有回歸。缺一般居民自主成家的獨立情境。 | [annals:17](../../Tide/annals.test.cjs#L17)、[annals:28](../../Tide/annals.test.cjs#L28) |
-| P139 | 居民人生故事及年度回顧 | 部分 | 100 位居民個人故事與年度總分有重載證據。缺逐人逐年的分支記錄。 | [Node 補驗](../../Tide/audit65.test.cjs)；原證據 [chronicle:20](../../Tide/chronicle.test.cjs#L20)、[chronicle:165](../../Tide/chronicle.test.cjs#L165) |
+| P139 | 居民人生故事及年度回顧 | 部分 | 紀念館可切兩個已保存年度，實測每年四幕及四張不同畫布，核對春展演、夏赴約、秋競賽、冬人口。缺逐位居民一生的分支記錄。 | `opening-audit-annual-reel.log`、[居民故事](../../Tide/audit65.test.cjs) |
 | P140 | 土壤肥力及作物品質 | 通過 | 24 種作物各驗 8 種成熟品質及加成組合、3 種土質，共 576 組。核對熟成前拒收、連作扣減、地力 69/70 門檻、肥力及品質上限。 | [本輪 Node 補驗](../../Tide/audit52.test.cjs)、[施肥邊界](../../quality/p90_audit/home.cjs) |
 | P141 | 作物病蟲害與防治 | 通過 | 蟲害會讓作物停長。清除後恢復生長，二次清除遭拒。 | [補驗 家園、農務與寵物](../../quality/p90_audit/home.cjs) |
 | P142 | 種子育種、稀有品種 | 通過 | 選育需要兩份作物且會提升種植品質。稀有粉種需要相鄰的紅白盛花，跨列相鄰遭拒。 | [enterprise:28](../../Tide/enterprise.test.cjs#L28)、[orchard:38](../../Tide/orchard.test.cjs#L38) |
@@ -170,8 +186,8 @@ py -3.12 -X utf8 quality/p90_audit/workshop.py "Tide/回聲村_潮燈祭.html" "
 | P146 | 雞舍、牛棚、蜂箱及魚塭 | 通過 | 蜂箱、魚塭、雞舍、牛棚各跑 20 日，核對生產週期、重複操作拒絕與序列化。 | [補驗 商會規則](../../quality/p90_audit/economy.cjs) |
 | P147 | 農產品加工設備 | 通過 | 未成熟不得取出，成熟可領，等待時間影響價格。 | [homestead:42](../../Tide/homestead.test.cjs#L42) |
 | P148 | 農場助手與工作安排 | 通過 | 助手會扣除使用的庫存，依土壤執行並防止產物複製。 | [enterprise:28](../../Tide/enterprise.test.cjs#L28) |
-| P149 | 農場評級及年度競賽 | 部分 | 秋收競賽及領獎日界有測試。牧場會依參賽個體計分，全年農場的獨立評級仍缺。 | [chronicle:138](../../Tide/chronicle.test.cjs#L138)、[annals:4](../../Tide/annals.test.cjs#L4) |
-| P150 | 區域供需與動態物價 | 部分 | 實賣三件後該店報價降到 13，重載保持、其他店未變。缺跨區庫存移動後的計價資料鏈。 | [本輪商會補驗](../../Tide/audit46.test.cjs)、[季節與交易](../../Tide/townsfolk.test.cjs#L71) |
+| P149 | 農場評級及年度競賽 | 部分 | 實測助手累計採收 9 畦不獲獎，10 畦在第 112 日入帳 80 貝幣一次。收成與獎項重載後一致。缺依整座農場當年績效計算的綜合評級。 | [農事門檻](../../Tide/audit39.test.cjs)、[秋收及年度競賽](../../Tide/chronicle.test.cjs) |
+| P150 | 區域供需與動態物價 | 部分 | 既有門市交易會改變本店行情，其他店不受影響。本輪實測 16 次商船合約入帳，固定日期的報價加成在第 15 單封頂。缺跨區庫存移動後的計價資料鏈。 | [商船上限](../../Tide/audit39.test.cjs)、[門市報價](../../Tide/audit46.test.cjs) |
 | P151 | 商品品質與品牌 | 通過 | 高品質原料扣除一件、提高品牌等級與報價。 | [補驗 商會規則](../../quality/p90_audit/economy.cjs) |
 | P152 | 自由開設店鋪 | 通過 | 十種店鋪皆可開張、分別核對成本，拒絕重複開店和餘額不足。 | [補驗 商會規則](../../quality/p90_audit/economy.cjs) |
 | P153 | 商品陳列與定價 | 通過 | 修改陳列數量與價格，拒絕超界，結算後核對收入與當日鎖價。 | [補驗 商會規則](../../quality/p90_audit/economy.cjs) |
@@ -179,8 +195,8 @@ py -3.12 -X utf8 quality/p90_audit/workshop.py "Tide/回聲村_潮燈祭.html" "
 | P155 | 員工雇用與排班 | 通過 | 雇用、隔日排班、成交扣款並防重複。 | [enterprise:8](../../Tide/enterprise.test.cjs#L8) |
 | P156 | 物流、倉庫與運輸 | 部分 | 改道、滿額保留貨物及十家商店延後結款已有回歸。到貨直接入帳，缺分類倉接收貨物的入口。 | [本輪貨運補驗](../../Tide/audit46.test.cjs)、[取消運送](../../Tide/audit65.test.cjs)、`reserve.log` |
 | P157 | 商業合約與大型訂單 | 通過 | 大型訂單先保留貨品、交貨或取消退回且僅結算一次。 | [enterprise:50](../../Tide/enterprise.test.cjs#L50) |
-| P158 | 財務報表與成本分析 | 部分 | 十店各核對一次合約成本、收入、重載及拒重。現行畫面以整體收支與最近 28 筆為主，缺分店成本及期間選擇。 | [本輪帳務補驗](../../Tide/audit46.test.cjs)、[帳務規則](../../Tide/enterprise.js) |
-| P159 | 商會聲望及產業發展 | 部分 | 政策、契約及報價影響有資料測試。缺產業聲望改變地表的可操作情境。 | [enterprise:50](../../Tide/enterprise.test.cjs#L50)、[chronicle:37](../../Tide/chronicle.test.cjs#L37) |
+| P158 | 財務報表與成本分析 | 部分 | 修正自動販售收入達上限時仍扣薪資。回歸涵蓋薪資、貨架及日誌維持，釋出額度後可成對入帳。共 33 筆交易驗證只保留後 28 筆且全期收支總額正確。仍缺分店成本與可選期間。 | [帳務與上限測試](../../Tide/audit39.test.cjs)、[商會入帳](../../Tide/enterprise.js) |
+| P159 | 商會聲望及產業發展 | 部分 | 實際完成 16 筆商船合約，逐筆核對聲望、貨艙、結款重載及售價係數在 15 點封頂。聲望尚未對應產業解鎖或地表變化。 | [合約及聲望](../../Tide/audit39.test.cjs)、[議案](../../Tide/chronicle.test.cjs) |
 | P160 | 自由駕船與海圖探索 | 部分 | 方向操舵、點海圖下錨和重載船位有證據。登岸點限六海區域，缺任意海岸停泊。 | `opening-audit-expedition-log.log`、[操舵規則](../../Tide/expedition.test.cjs) |
 | P161 | 風向、洋流、浪高 | 通過 | 固定風向與洋流時，0、1、2 公尺浪高的向東淨位移分別為 6、5、4 格，側向洋流均推 1 格。另驗不同日風流、3 公尺、船體減浪及零輸入。 | [本輪 Node 補驗](../../Tide/audit52.test.cjs)、[航線測試](../../Tide/expedition.test.cjs) |
 | P162 | 船體、引擎、船帆與船艙改造 | 通過 | 實際由船廠改造四級船體及遠洋整備三級引擎、船帆、船艙，核對花費、升級上限及重載。無改造、僅船體、僅遠洋整備及兩者合用，同一風況分別移動 6、7、11、12 格；升級後潛水氧氣 90。 | [本輪 Node 補驗](../../Tide/audit52.test.cjs)、[既有升級](../../Tide/audit65.test.cjs)、`frontier.log` |
@@ -236,17 +252,17 @@ py -3.12 -X utf8 quality/p90_audit/workshop.py "Tide/回聲村_潮燈祭.html" "
 | P212 | 像素圖集及素材快取 | 通過 | 圖集 93 項、53 個獨立畫面、邊界、重複鍵和重建一致。 | `harbor-atlas.log` |
 | P213 | 大量居民分級模擬 | 通過 | 112 個遊戲日每天三時段各核對 100 位居民的可達位置，共 33,600 筆位置，同時段無重疊。瀏覽器驗證遊走只在指定距離內更新，切換中央與南岸更新對象隨之改變。 | [全年排程補驗](../../Tide/audit40.test.cjs)、`opening-audit-harbor-edges.log` |
 | P214 | 尋路演算法與碰撞優化 | 通過 | 所有可走格連通，碰撞不會穿水、樹、懸崖；40 條路線比對及延遲。 | [harbor:81](../../Tide/harbor.test.cjs#L81)、`browser.log` |
-| P215 | 背景運算與工作分配 | 部分 | 現行區塊預載使用瀏覽器閒置回呼和主執行緒快取。缺獨立工作執行緒和跨執行緒分配。 | [harbor:126](../../Tide/harbor.test.cjs#L126) |
+| P215 | 背景運算與工作分配 | 部分 | 在瀏覽器攔截實際閒置回呼，實測可用 30 毫秒預畫一個區塊、5 毫秒不處理、省電不排入新工作，以及離開港區取消仍待執行的回呼。獨立 Web Worker 與跨執行緒分派仍缺。 | `opening-audit-idle-prefetch.log`、[預載排程](../../Tide/harbor.js) |
 | P216 | 自動畫質調整 | 通過 | 自動畫質對短暫卡頓、背景暫停及持續掉幀有測試；省電和正常邏輯有瀏覽器斷言。 | [breeze:32](../../Tide/breeze.test.cjs#L32)、`opening-light.log` |
 | P217 | 存檔格式升級與資料遷移 | 通過 | v14 遷移、跨瀏覽器匯入、過期覆寫拒絕。 | `transfer.log` |
 | P218 | 離線遊玩及版本更新管理 | 通過 | 離線正式單檔重跑 v13 升至 v14，原文封存，同一來源舊分頁不能覆寫。遇 v15 可辨識且原檔維持，放回 v14 後可續玩。另有真實 v4 跨瀏覽器遷移回歸。 | `opening-audit-version-update.log`、`transfer.log`、`play.log` |
 | P219 | 程式模組化與內容編輯工具 | 通過 | 港區編輯、拒絕非法位置、撤銷、下載、匯入及試玩。 | `harbor-editor.log` |
-| P220 | 全模組單元測試 | 部分 | 本輪新增兩個 Node 案例及兩條瀏覽器流程，並把任務徽章加入對比回歸。全瀏覽器模組逐檔分支覆蓋與各模組門檻仍缺。 | [本輪規則測試](../../Tide/audit40.test.cjs)、[系統回歸](../../quality/system.py) |
+| P220 | 全模組單元測試 | 部分 | 本輪四個 Node 案例與三條瀏覽器流程已併入一鍵回歸。上一輪 Node 覆蓋量測涵蓋 67 個打包模組中的 58 個，其餘瀏覽器模組與逐檔門檻仍缺。 | [補驗規則](../../Tide/audit39.test.cjs)、[系統回歸](../../quality/system.py) |
 | P221 | 跨系統整合測試 | 通過 | 跨模組探索、住宅、貨運、議會與存檔路線。 | `journey.log` |
 | P222 | 新玩家完整流程 E2E | 通過 | 新局兩個祭典結果，兩種送信分支、重載與續玩。 | `opening-village.log`、`opening-sea.log`、`opening-rescue.log`、`opening-deliver.log` |
 | P223 | 存檔遷移及歷史版本回歸 | 通過 | 歷史檔匯入，原三槽保留，衝突與離線返房。 | `transfer.log` |
 | P224 | 輸入、權限、依賴與資料安全 | 部分 | 沿用隔離測試的輸入、依賴及權限回歸。所有角色和操作的完整交叉矩陣仍缺。 | `audit.log`、`rooms.log`、[enterprise:42](../../Tide/enterprise.test.cjs#L42) |
-| P225 | 效能、記憶體及負載測試 | 部分 | 本機尋路、存讀檔、記憶體及隔離 100 房負載有回歸。本輪另核對全年 33,600 筆居民位置均可達。全部介面 P95 與實體裝置對照仍待驗。 | [居民排程](../../Tide/audit40.test.cjs)、`browser.log`、`expansion.log` |
+| P225 | 效能、記憶體及負載測試 | 部分 | 保留本機尋路、存檔延遲、JS 堆和 100 房隔離負載。另直接測量閒置回呼每次建立的區塊數及其省電分支。尚缺全介面 P95 與實體裝置資料。 | `opening-audit-idle-prefetch.log`、`browser.log`、`expansion.log` |
 | P226 | 異常中斷與復原測試 | 通過 | 中斷重啟、毀損、配額不足、原文保存與復原。 | `recovery.log`、`archive-quota.log` |
 | P227 | 多瀏覽器與多解析度測試 | 通過 | Edge、Firefox、WebKit 和 18 種視窗，含觸控模擬。 | `harbor-engines.log`、`opening-layout.log` |
 | P228 | GitHub Actions、PR 與發布驗證 | 通過 | 上一輪 PR #42、必要 CI 及 Pages 發布已驗證。 | [PR #42](https://github.com/Lily09-project/EchoVillage/pull/42) 與 [部署](https://github.com/Lily09-project/EchoVillage/actions/runs/52311496004) |
