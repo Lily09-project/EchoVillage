@@ -13,25 +13,38 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(url)
     for season in range(1, 41):
-        page.evaluate("""() => {
-          for (let i=0;i<28;i++){
-            for (const a of ['farm','fish','wood','sleep']){
-              if (!commit(a) || !persistent) throw Error(a+' failed on '+s.day)
-            }
-          }
-        }""")
+        for _ in range(28):
+            # Keep each simulated day in its own browser task, then check the
+            # archive write before navigating away from that storage context.
+            result = page.evaluate("""() => {
+              const day = s.day;
+              for (const action of ['farm', 'fish', 'wood', 'sleep']) {
+                if (!commit(action) || !persistent) throw Error(action + ' failed on ' + day);
+              }
+              const raw = localStorage.getItem(saveKey + '.day' + day % 7);
+              return [day, decode(raw)?.base.day ?? null, raw?.length ?? 0];
+            }""")
+            day, backup_day, raw_size = result
+            assert backup_day == day, ('daily backup before reload', day, backup_day, raw_size)
         page.reload()
-        state = page.evaluate("""() => ({
-          day:s.day, bag:s.bag, energy:s.energy, crop:s.crop,
-          backups:Array.from({length:7},(_,i)=>decode(localStorage.getItem(saveKey+'.day'+i)).base.day),
-          previous:decode(localStorage.getItem(backupKey)).base.day,
-          rev, bytes:new TextEncoder().encode(exportVoyage()).length
-        })""")
+        state = page.evaluate("""() => {
+          const keys = Array.from({length:7}, (_, i) => saveKey + '.day' + i);
+          const snapshots = [...keys, backupKey].map(key => {
+            const raw = localStorage.getItem(key);
+            return {key, day:decode(raw)?.base.day ?? null, length:raw?.length ?? 0};
+          });
+          return {
+            day:s.day, bag:s.bag, energy:s.energy, crop:s.crop, rev,
+            backups:snapshots.slice(0,7).map(record => record.day),
+            previous:snapshots.at(-1).day, snapshots,
+            bytes:new TextEncoder().encode(exportVoyage()).length
+          };
+        }""")
         days = season * 28
         assert state['day'] == days + 1 and state['rev'] == 4 * days, state
         assert state['bag'] == [days]*3 and state['energy'] == 6 and state['crop'] == 0, state
-        assert sorted(state['backups']) == list(range(days-6, days+1))
-        assert state['previous'] == days
+        assert None not in state['backups'] and sorted(state['backups']) == list(range(days-6, days+1)), state
+        assert state['previous'] == days, state
         assert not errors, errors
         seasons.append(state)
     browser.close()
