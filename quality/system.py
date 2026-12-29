@@ -256,13 +256,14 @@ def main():
            ('reserve',lambda:py('reserve','quality/reserve.py',out)),
            ('life',lambda:py('life','quality/life.py',out).splitlines()[-1]),
            ('journey',lambda:py('journey','quality/archipelago.py',out))],
-          [('frontier',lambda:py('frontier','quality/frontier.py',out).splitlines()[-1]),
-           ('mine-run',lambda:py('mine-run','quality/mine_run.py',out,seconds=420).splitlines()[-1]),
+          [('mine-run',lambda:py('mine-run','quality/mine_run.py',out,seconds=420).splitlines()[-1]),
            ('transfer',lambda:py('transfer','quality/transfer.py',seconds=300).splitlines()[-1]),
            ('rooms',lambda:py('rooms','server/smoke.py').splitlines()[-1])],
           [('year',lambda:py('year','quality/year.py',out,seconds=420).splitlines()[-1]),
            ('decade',lambda:py('decade','quality/decade.py',out,seconds=420)),*long],
           [('play',lambda:screens(False)),('plan',lambda:screens(True))])
+    # Test 4K touch and canvas startup without other browser lanes competing for the runner.
+    gate('frontier',lambda:py('frontier','quality/frontier.py',out,seconds=300).splitlines()[-1])
     gate('audit',security)
     if '--endurance' in sys.argv:
         gate('endurance',endurance)

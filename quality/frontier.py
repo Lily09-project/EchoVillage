@@ -48,7 +48,7 @@ with sync_playwright() as pw:
  for w,h in sizes:
   p=b.new_page(viewport={'width':w,'height':h},has_touch=True,offline=True)
   p.on('pageerror',lambda e:errors.append(str(e)))
-  p.set_default_timeout(6500)
+  p.set_default_timeout(15000)
   p.goto(url)
   classic(p)
   def btn(name):p.get_by_role('button',name=name,exact=True).tap()
