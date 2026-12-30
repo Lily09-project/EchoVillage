@@ -2,9 +2,20 @@
 
 <h1 align="center">Echo Village · 回聲村群島來信</h1>
 
-## 9.1 · 港區穩定更新
-
 可在 [GitHub Pages 遊玩](https://lily09-project.github.io/EchoVillage/)，也可下載專案後直接用瀏覽器開啟 [回聲村_潮燈祭.html](Tide/回聲村_潮燈祭.html)。跨來源遊玩時，請先匯出進度，再到目的地匯入。
+
+## 9.2 · 回聲港日常
+
+- 黃昏海面帶暖色波光，入夜可見月光與原有燈火。從別院庭門可直接進入漫步模式，靠近家具後可以查看。
+- 從第 2 天起，和你有交情的居民會到海風別院等你。每天可接待一人，早報可看最近五次來訪與當天的港口短聞。在「旅人名片與動作」可選開心、生氣、招手或愛心。
+- 按 U 查看店舖時段與潮燈材料進度。從「背包 → 家園收納箱 → 存入 → 自訂歸箱規則」設定四種來源的預設箱。手動指定的整疊物品會優先留在指定箱，取空後再依規則分類。
+- 在回聲港年誌選「歲時祭 → 潮燈連線」，與桑婆婆輪流下棋。橫、直、斜任一方向連成三格就獲勝。
+
+首次儲存會將 v14 升級至 v15，並保留升級前的原文。建議先從「存檔管理」匯出進度。
+
+[9.2 發布檢查表](docs/release_checklist.md) · [PR #51](https://github.com/Lily09-project/EchoVillage/pull/51) · [驗證方式](quality/verification.md)
+
+## 9.1 · 港區穩定更新
 
 - **光影與生態**。晨昏投影會改變方向，靠近海風別院時屋門會打開。晴天能看見炊煙、迎風草木與近海魚群，港區事件會帶來彩虹，部分陣雨會出現局部閃電。
 - **畫面設定與預載**。減少動態模式固定炊煙與草木並停用閃電。省電模式會省略投影、炊煙與魚群，連續慢幀時也會暫時減少部分特效。支援閒置回呼的瀏覽器會預畫行進方向的地圖區塊。
@@ -245,7 +256,7 @@
 | 管道 | 版本 | 內容 |
 | --- | --- | --- |
 | [Windows 正式版](https://github.com/Lily09-project/EchoVillage/releases/tag/v1.4.0) | v1.4.0（2026-08-20） | 關係與故事歷程追溯，免安裝 portable 版 |
-| [網頁版](https://lily09-project.github.io/EchoVillage/) | `master` 最新版 | 合併到 `master` 後自動部署，包含尚未正式發行的 2.0 功能（傳聞、委託、日誌） |
+| [網頁版](https://lily09-project.github.io/EchoVillage/) | `master` 最新版 | 通過發布檢查後，首頁載入潮燈祭，經典版由遊戲說明進入 |
 
 網頁版是跟著主分支更新的預覽，不代表穩定的 Windows 版本。各版本的變更內容見 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -321,7 +332,7 @@ GitHub Actions：
 
 ### 網頁版
 
-`export_presets.cfg` 的 `Web` 預設使用單執行緒模板，不需要特殊伺服器標頭，可以直接放在 GitHub Pages。載入畫面是自訂的 `web/shell.html`；瀏覽器存檔寫在使用者端的 IndexedDB。平常由 [Web workflow](.github/workflows/web.yml) 自動建置與部署，本機建置方式見 [docs/architecture.md](docs/architecture.md#網頁版)。
+`export_presets.cfg` 的 `Web` 預設使用單執行緒模板，不需要特殊伺服器標頭，可以直接放在 GitHub Pages。經典版使用 `web/shell.html` 與 IndexedDB。首頁由 `quality/pages.py` 放入潮燈祭單檔及 `version.json`。平常由 [Web workflow](.github/workflows/web.yml) 自動建置與部署，本機建置方式見 [docs/architecture.md](docs/architecture.md#網頁版)。
 
 ## 專案結構
 

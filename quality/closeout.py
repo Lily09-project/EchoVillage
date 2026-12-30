@@ -1,4 +1,4 @@
-"""Isolated v14 recovery, write/read cycles and harbor dialog response."""
+"""Isolated save recovery, write/read cycles and harbor dialog response."""
 import json
 import sys
 from pathlib import Path

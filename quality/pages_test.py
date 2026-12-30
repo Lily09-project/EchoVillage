@@ -14,7 +14,7 @@ class Publication(unittest.TestCase):
    verify(dst)
    path=dst/'version.json'
    current=json.loads(path.read_text())
-   self.assertEqual(current['schema'],14)
+   self.assertEqual(current['schema'],15)
    help_text = (dst / 'help/index.html').read_text(encoding='utf8')
    self.assertIn(f'存檔格式為 v{current["schema"]}', help_text)
    self.assertIn('U 開啟港區地圖', help_text)

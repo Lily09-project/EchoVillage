@@ -1,5 +1,6 @@
 'use strict'
 const Reserve=(()=>{
+ const life=()=>typeof module==='undefined'?HarborLife:require('./harborlife.js')
  const capacity=9999
  const study=()=>({last:0,days:Array(15).fill(0)})
  const used=rows=>rows.reduce((n,row)=>n+row[1],0)
@@ -38,7 +39,7 @@ const Reserve=(()=>{
   if(b.names.includes(name))return false
   b.names[i]=name;a.bins=b;return true
  }
- const bin=(a,id)=>a.bins?.tags.find(t=>t[0]===id)?.[1]??'bfoh'.indexOf(id[0])
+ const bin=(a,id)=>a.bins?.tags.find(t=>t[0]===id)?.[1]??life().destination(a,id)
  function sort(a,id,i){
   if(![0,1,2,3].includes(i)||!a.chest.some(t=>t[0]===id)||bin(a,id)===i)return false
   const b=a.bins??bins()

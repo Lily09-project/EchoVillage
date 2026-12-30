@@ -386,7 +386,9 @@ const Chronicle=(()=>{
   contest(sh,3)
   const nav=sh.row(),g=sh.state.game??0
   games.forEach((label,i)=>sh.button(nav,label,()=>{sh.state.game=i;sh.draw()},{on:i===g}))
-  contest(sh,g)
+  sh.button(nav,'潮燈連線',()=>{sh.state.game=games.length;sh.draw()},{on:g===games.length})
+  if(g===games.length)HarborLife.board(sh)
+  else contest(sh,g)
  }
  function museum(sh){
   const d=arch.chronicle,idx=sh.state.reel??d.years.length-1,r=d.years[idx]

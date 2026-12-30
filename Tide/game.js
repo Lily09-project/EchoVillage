@@ -167,7 +167,8 @@ function project(i){
 // One tracked objective for both views. site is an interact() id, or null for the journal.
 function objective(){
  const lamps=s.votes.filter(v=>v!==-1).length,tag=s.festival<0?'潮燈 '+lamps+'/3':'建設 '+s.built.filter(Boolean).length+'/3'
- const row=(text,site)=>({tag,text,site})
+ const needs=things.flatMap((thing,i)=>s.festival<0&&s.votes[i]<0?[thing+' '+Math.min(2,s.bag[i])+'/2']:[])
+ const row=(text,site)=>({tag,text,site,supplies:needs.join('、')})
  if(s.end>=0)return row('祭典之夜',4)
  if(s.festival>=0){
   const ready=names.findIndex((_,i)=>Tide.canBuild(s,i)),friend=s.friends.findIndex(v=>v<3)
@@ -287,7 +288,11 @@ function interact(i){
   else toast('麥子還在發芽，睡一晚再來。')
  }else if(i===1)fish()
  else if(i===2){if(commit('wood')){Harbor.perform('chop',{spot:'site2'});toast('劈好了！松木 +1')}}
- else if(i===3)panel('海風小屋','睡一晚可以補滿體力，也會讓田裡的麥子成熟。',[['走進家裡',()=>Hearth.open()],['晨露莊園',()=>Homestead.open(0)],['家園與工坊',()=>Home.open()],['別院布置',()=>Estate.open()],['睡到明天',()=>{if(commit('sleep'))toast('早安！'+(s.crop?'麥子熟了。':'今天想做什麼？'))}]])
+ else if(i===3){
+  const guest=HarborLife.visitor(s),visit=guest>=0&&arch.harborlife.memory.at(-1)?.[0]!==s.day
+  const greet=()=>{const failure=Sheet.save(()=>HarborLife.visit(arch,s));panel(names[guest],failure||'今天來看看你。聊了一會兒，已記入手帳。')}
+  panel('海風小屋','睡一晚可以補滿體力，也會讓田裡的麥子成熟。',[...(visit?[[names[guest]+'正在等你',greet]]:[]),['走進家裡',()=>Hearth.open()],['晨露莊園',()=>Homestead.open(0)],['家園與工坊',()=>Home.open()],['別院布置',()=>Estate.open()],['睡到明天',()=>{if(commit('sleep'))toast('早安！'+(s.crop?'麥子熟了。':'今天想做什麼？'))}]])
+ }
  else if(i===4){
   if(s.built.every(Boolean))panel('燈塔留言簿','小禾　今天第一朵花開了，和你的帽子一樣黃。\n阿湊　新船的名字決定了，就叫「回聲」。\n桑婆婆　桌子還留了一個空位。晚飯記得回來。')
   else if(s.festival!==-1)panel('潮燈祭的回憶',s.festival?'港口多了一條回家的船。':'老樹下，總有人為你留個座位。')
