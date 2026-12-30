@@ -519,7 +519,7 @@ def town(page):
     page.wait_for_function('arch.album.days.some(Boolean)')
     shut()
     kept = page.evaluate(SAVED)
-    assert kept['version'] == 16
+    assert kept['version'] == 17
     page.reload()
     g.check()
     after = page.evaluate('JSON.parse(exportVoyage())')
@@ -719,6 +719,37 @@ def tide9(page):
     page.reload()
     g.check()
     assert page.evaluate(state) == expected
+
+
+def allotment(page):
+    g = Player(page)
+    page.goto(GAME)
+    yard = page.locator('dialog[data-id="allotment"]')
+
+    def enter():
+        page.locator('#harbor .menu').click()
+        page.locator('#choices').get_by_role('button', name='今日手帳').click()
+        page.get_by_role('button', name='四季小院', exact=True).click()
+
+    enter()
+    yard.get_by_role('button', name='播種').click()
+    yard.get_by_role('button', name='找香草').click()
+    yard.get_by_role('button', name='布置小院').click()
+    yard.get_by_role('button', name='小漁棚').click()
+    yard.get_by_role('button', name='位置 1').click()
+    yard.get_by_role('button', name='轉向').click()
+    yard.get_by_role('button', name='訂製並擺放').click()
+    yard.get_by_role('button', name='圍欄').click()
+    page.screenshot(path=OUT / 'allotment.png')
+    page.reload()
+    enter()
+    saved = page.evaluate(SAVED)
+    plot = saved['arch']['allotment']
+    assert plot['plot'] == [0, 1] and plot['herbs'] == 1
+    assert plot['rail'] == 1 and plot['decor'] == [[0, 1, 1]]
+    assert saved['arch']['home']['coins'] == 52
+    assert yard.get_by_role('button', name='收成').is_disabled()
+    assert not g.errors, g.errors
 
 
 def menu_review(page):
@@ -1488,7 +1519,7 @@ def audit_version_update(page):
         assert page.evaluate('commitVoyage()')
         assert page.evaluate("localStorage.getItem(saveKey+'.legacy')") == legacy
         current = page.evaluate('localStorage.getItem(saveKey)')
-        assert json.loads(current)['version'] == 16
+        assert json.loads(current)['version'] == 17
         assert not stale.evaluate('commitVoyage()')
         assert stale.evaluate('localStorage.getItem(saveKey)') == current
 
@@ -1912,7 +1943,7 @@ def daily_life(page):
     page.wait_for_function("!document.querySelector('#harbor output').textContent.startsWith('前往')",timeout=25000)
     find.click(timeout=25000)
     assert '貝幣 +' in page.locator('#body').inner_text()
-    assert page.evaluate(SAVED)['version']==16
+    assert page.evaluate(SAVED)['version']==17
     assert page.evaluate("localStorage.getItem(saveKey+'.legacy')")==old
     g.back()
     page.reload()
@@ -2005,7 +2036,7 @@ def drift_letter(page):
     letter.get_by_role('button',name='船帆',exact=True).tap()
     assert '裁縫' in letter.inner_text()
     kept = page.evaluate(SAVED)
-    assert kept['version']==16
+    assert kept['version']==17
     assert kept['arch']['dailyLife']['finds']==2
     assert kept['arch']['home']['coins']==saved_before['arch']['home']['coins']+1
     page.reload()
@@ -2023,7 +2054,7 @@ def drift_letter(page):
 
 if __name__ == '__main__':
     part = sys.argv[2] if len(sys.argv) > 2 else 'all'
-    jobs = {'menu-review': menu_review, 'drift-letter': drift_letter, 'daily-life': daily_life, 'harbor-life': harbor_life, 'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
+    jobs = {'allotment': allotment, 'menu-review': menu_review, 'drift-letter': drift_letter, 'daily-life': daily_life, 'harbor-life': harbor_life, 'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
             'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days, 'tide9': tide9, 'light': harbor_light, 'audit-followup': audit_followup,
             'audit-bulletin': audit_bulletin, 'audit-museum': audit_museum,
             'audit-lamp': audit_lamp, 'audit-guest': audit_guest,
@@ -2038,7 +2069,7 @@ if __name__ == '__main__':
         browser = pw.chromium.launch(channel='msedge')
         for name, job in jobs.items():
             if part in ('all', name):
-                touch = name == 'drift-letter'
+                touch = name in ('drift-letter','allotment')
                 viewport = {'width': 390, 'height': 844} if touch else {'width': 1280, 'height': 720}
                 context = browser.new_context(offline=True, reduced_motion='reduce', viewport=viewport, has_touch=touch)
                 try:

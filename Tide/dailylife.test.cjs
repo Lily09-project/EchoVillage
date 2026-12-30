@@ -15,14 +15,14 @@ test('9.2 imports intact and malformed current or future records are rejected',(
  a.harborlife.rules.push(['b',3])
  assert.equal(read(a,s),null)
  const loaded=read(a,s,15)
- assert.equal(loaded.version,16)
+ assert.equal(loaded.version,17)
  assert.deepEqual(loaded.arch.harborlife.rules,[['b',3]])
  assert.deepEqual(loaded.arch.dailyLife,Daily.start())
  for(const patch of [{day:2},{paid:1},{stray:0},{finds:8},{greeted:1},{finds:1}]){
   loaded.arch.dailyLife={...Daily.start(),...patch}
   assert.equal(read(loaded.arch,s),null)
  }
- assert.equal(read(a,s,17),null)
+ assert.equal(read(world().a,s,Arch.format+1),null)
 })
 
 test('three daily goals rotate and only completed goals pay once across a reload',()=>{
