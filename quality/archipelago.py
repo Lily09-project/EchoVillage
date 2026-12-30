@@ -95,10 +95,14 @@ with sync_playwright() as pw:
    votes.forEach((v,i)=>{if(v>=0)Arch.vote(arch,s.day,i,v)})
    return commitVoyage()
   }''',votes)
+  saved=p.evaluate('JSON.parse(localStorage.getItem(saveKey)).arch.policy')
+  assert saved==list(votes), ('council write',votes,saved)
   p.reload()
+  loaded=p.evaluate('[arch.policy,rev,slot,persistent]')
+  assert loaded[0]==saved, ('council reload',votes,loaded)
   click('✉ 群島');button('年鑑')
   text=p.inner_text('#body')
-  assert p.evaluate('arch.policy')==list(votes)
+  assert p.evaluate('arch.policy')==list(votes), ('council display',votes,p.evaluate('arch.policy'))
   for k,v in enumerate(votes):
    assert (expected[k][v] if v>=0 else '待議 · '+['紅帆埠','月鯨海','無名驛'][k]) in text,text
   outcomes.add(text.splitlines()[0])

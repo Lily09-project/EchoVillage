@@ -135,3 +135,15 @@ test('idle terrain loading never evicts a visible chunk or crosses the chart edg
  assert.equal(H.ahead(cache,3584,3584,512,512,1,0),null)
  assert.deepEqual(H.ahead(cache,512,512,256,256,0,1),[2,3])
 })
+
+test('route workspace stays isolated across reverse, blocked and zero length queries',()=>{
+ const saved=H.route(128,130,132,130)
+ const copy=structuredClone(saved)
+ for(let i=0;i<100;i++){
+  assert.deepEqual(H.route(128,130,128,130),[])
+  assert.deepEqual(H.route(128,130,-1,130),[])
+  assert.equal(H.route(132,130,128,130).length,4)
+  assert.deepEqual(H.route(128,130,132,130),copy)
+ }
+ assert.deepEqual(saved,copy)
+})

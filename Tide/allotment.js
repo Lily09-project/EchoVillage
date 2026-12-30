@@ -77,12 +77,14 @@ const Allotment=(()=>{
    const entry=preview?.[1]===pos?preview:d.decor.find(([id,p])=>p===pos&&id!==preview?.[0])
    if(!entry)continue
    const [id,,turn]=entry
+   c.save();c.translate(x,y-5);c.rotate(turn*Math.PI/2);c.translate(-x,5-y)
    box(x-7,y-7,15,6,wood);box(x-6,y-1,2,3,ink);box(x+4,y-1,2,3,ink)
    if(id===0){box(x-9,y-14,19,4,'#278a99');for(const u of [-6,6])box(x+u,y-10,1,6,wood)}
    if(id===1)for(const u of [-4,0,4])oval(x+u,y-9,2,4,'#357053')
    if(id===2){box(x-7,y-14,15,8,'#3b5079');box(x-1,y-12,3,3,cream)}
    if(id===3){oval(x,y-9,4,3,'#bb5934');box(x+4,y-11,3,2,cream)}
-   box(x+[-1,6,-1,-7][turn],y+[-7,-5,-3,-5][turn],2,2,'#fff1af')
+   box(x-1,y-7,2,2,'#fff1af')
+   c.restore()
    if(preview===entry&&d.decor.some(([item,at])=>item!==id&&at===pos)){
     box(x-10,y+3,21,2,'#bc3024')
    }else if(preview===entry)box(x-10,y+3,21,1,'#fff6c0')
@@ -94,6 +96,7 @@ const Allotment=(()=>{
    const d=arch.allotment,day=s.day,q=season(day),edit=sh.tab===2
    const hero=sh.row('hero'),view=sh.canvas(hero,160,96,()=>picture(d,day,arch.home.cat,edit?[id,pos,turn]:null),'四季小院全景')
    const side=sh.el(hero,'div','','side')
+   if(!edit)sh.el(side,'span','春夏秋冬'[q]+'季 · '+(28-(day-1)%28)+' 天後換季')
    const action=(text,op,i=0,off=false,msg='已儲存。')=>sh.button(side,text,()=>sh.act(()=>act(arch,s,op,i,pos,turn),msg),{off})
    if(!sh.tab){
     sh.el(side,'strong',d.plot?crops[d.plot[0]]+' · '+['播種','冒芽','結實','成熟'][stage(d.plot,day)]:'本季種子 · '+crops[q])

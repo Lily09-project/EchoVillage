@@ -102,7 +102,10 @@ const Diary=(()=>{
   if(guiding(arch,s))guideCard(sh,arch.diary.page,true)
   sh.el(sh.body,'p',n?'點一項就帶你過去。全部不做也沒關係，明天都還在，除了標「只有今天」的。':'今天沒有什麼非做不可的事。去散散步，或早點睡。')
   DailyLife.diary(sh)
-  const sideTrips=sh.row()
+  if(!arch.cove.found&&!arch.allotment.plot&&!arch.allotment.pick){
+   sh.el(sh.body,'p','第一次來？先到四季小院播種，三天後回來收成。想解謎就去暗礁郵路，第一張藏寶圖不需要船。','say')
+  }
+  const sideTrips=sh.row('row journeys')
   sh.button(sideTrips,'暗礁郵路',()=>{sh.close();Cove.show()})
   sh.button(sideTrips,'四季小院',()=>{sh.close();Allotment.show()},{cls:'main'})
   const paper=bulletin(arch,s.day)
@@ -136,6 +139,7 @@ const Diary=(()=>{
   if(d.page<10)sh.button(sh.row(),d.quiet?'重新在畫面上提醒':'先不用在畫面上提醒',()=>sh.act(()=>act(arch,s,'quiet'),'好的。'))
  }
  function weekPage(sh){
+  Cove.challenge(sh)
   sh.el(sh.body,'p','未來七天的天氣、海流和活動。先看好，再決定哪天出海。')
   const grid=sh.row('week')
   for(let n=0;n<7;n++){
@@ -145,7 +149,7 @@ const Diary=(()=>{
     if(sky==='晴朗'){oval(35,10,7,7,'#ffe27a');oval(35,10,5,5,'#fff2b0')}else if(sky==='陣雨'){oval(24,10,13,5,'#f4f8fa');for(let j=0;j<9;j++)line(9+j*4,17+j%3*3,8+j*4,21+j%3*3,'#d3f4ff')}else if(sky==='海霧'){for(let j=0;j<4;j++)oval(10+j*10,12+j%2*7,12,3,'#ffffffb0')}else for(let j=0;j<4;j++)line(4+j*3,8+j*5,34+j*3,6+j*5,'#ffffffc0')
     if(day%7===0){for(let j=0;j<7;j++)box(3+j*6,24-j%2,4,3,['#e2495f','#ffd35d','#5ec0a8'][j%3])}
    })
-   sh.el(e,'strong',n?n===1?'明天':'第 '+day+' 天':'今天');notes.push('春夏秋冬'[season]+'季 '+((day-1)%28+1)+' 日　'+sky,'海流　'+['平流','順流','逆流','渦流'][Seafaring.current(day)]);if(day%7===0)notes.push('釣魚大賽、牧場品評會');if(Hearth.jubilee(arch,day))notes.push('結婚紀念日');if((day-1)%28===0)notes.push('換季');sh.el(e,'span',notes.join('\n'));if(!n)e.classList.add('gold')
+   sh.el(e,'strong',n?n===1?'明天':'第 '+day+' 天':'今天');notes.push('春夏秋冬'[season]+'季 '+((day-1)%28+1)+' 日　'+sky,'海流　'+['平流','順流','逆流','渦流'][Seafaring.current(day)]);if(Cove.fair(day))notes.push('季末週獎勵 24 貝幣');if(day%7===0)notes.push('釣魚大賽、牧場品評會');if(Hearth.jubilee(arch,day))notes.push('結婚紀念日');if((day-1)%28===0)notes.push('換季');sh.el(e,'span',notes.join('\n'));if(!n)e.classList.add('gold')
   }
  }
  const open=(tab=0)=>s.end!==-1?panel('燈火仍明','看完祭典後再翻開手帳吧。'):Sheet.open({id:'diary',title:'今日手帳',tabs:['今天','十天引導 '+arch.diary.page+'/10','這一週'],tab,paint:sh=>[dayPage,guidePage,weekPage][sh.tab](sh)})
