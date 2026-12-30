@@ -1,5 +1,37 @@
 # Echo Village 發布檢查表
 
+## 9.3 · 會呼吸的回聲港
+
+### 功能與驗收
+
+| 項目 | 通過條件 |
+| --- | --- |
+| P230 居民互動 | 每天的居民固定，靠近時可見招手。回應後當天無法再次領取小禮物。儲存失敗可重試且貝幣不變。 |
+| P231 海灘尋寶 | 每天三個不同的漂流物出現在可達沙灘。拾物後重新載入，同日不得再領取。 |
+| P232 每日小目標 | 每天正好有三項，成功操作才記錄進度。已領取的目標重新載入後不得再領，隔天重新計算。 |
+| P233 居民偏好 | 送禮介面和關係紀錄共用既有偏好。送中最愛顯示專屬回應。同日第二次送禮停用。 |
+| P234 暖色燈光 | 桌面與觸控模擬確認廣場路燈、窗戶染光與夜間地圖可讀性，維持原有像素畫。 |
+| P235 環境動態 | 各季節套用對應環境，啟用降低動態後可辨識潮線和生物。 |
+| P236 角色表情 | 對話和送禮後顯示像素表情，祝福或提示仍有文字可讀。 |
+| P237 介面 | 窄版目標、送禮按鈕與文字不超出視窗，送禮按鈕至少高 44 像素。 |
+| 存檔 | v15 可升級至 v16，首次成功儲存保留舊檔原文，拒絕損壞和未來版本紀錄。 |
+
+### 重現與發布
+
+1. 執行 `node --test Tide/*.test.cjs`，再用 `python -X utf8 quality/opening.py reports/acceptance/tide93 daily-life` 驗證港區操作，於 `reports/acceptance/tide93` 檢查窄版截圖。完整套件執行 `python -X utf8 quality/final_acceptance.py`。
+2. 核對候選 PR 的 Echo Village CI 與 Echo Village Web。合併後核對 master 的回歸、Web 匯出和 [Pages 部署工作流程](https://github.com/Lily09-project/EchoVillage/actions/workflows/web.yml)。
+3. 比對本機 master、GitHub master 和成功部署的提交，並比對正式站 `version.json` 的 Tide 入口、v16 格式及遊戲 HTML 的 SHA-256。以桌面與觸控模擬打開遊戲，檢查手帳、拜訪、存讀檔和舊 `/tide/` 入口轉址。
+
+### 本機測試紀錄
+
+在程式提交 `17c6d32` 驗證 318 項 Tide 測試、33 個開場與港區流程及 137 項 Godot 測試。32 道系統關卡中，31 道在整輪執行通過。Windows 封裝關卡首次未指定視窗執行檔，補上 `GODOT_RUNTIME` 後以同一提交在隔離副本完成封裝並通過啟動測試。隔離多人服務 P95 為 8.33 ms，共 100 房與 3,600 次操作。三輪各 10,000 次存讀檔與 20 次重載、三輪航行量測及 10 次釣魚都通過。存讀檔 P95 的三輪中位數為 1.90 ms。
+
+### 外部驗收
+
+- [ ] 待驗 · Android 與 iPhone 實機操作及輔具。
+- [ ] 待驗 · 公開多人主機、跨主機負載及異地復原。
+- [ ] 待驗 · 真人試玩及外部審查。
+
 ## 9.2 · 回聲港日常
 
 本輪以 [PR #51](https://github.com/Lily09-project/EchoVillage/pull/51) 的最新提交為準。合併後核對 [正式站](https://lily09-project.github.io/EchoVillage/) 實際回傳的遊戲頁與本機單檔，發布結果以該次 [Pages 工作流程](https://github.com/Lily09-project/EchoVillage/actions/workflows/web.yml) 和部署紀錄為準。
