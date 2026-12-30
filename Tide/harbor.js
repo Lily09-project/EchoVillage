@@ -683,6 +683,7 @@ const Harbor=(()=>{
   $('hudPower').replaceChildren(...Array.from({length:6},(_,i)=>{const pip=document.createElement('i');pip.className=i<s.energy?'on':'';return pip}))
   $('hudPower').setAttribute('aria-label','體力 '+s.energy+' / 6')
   $('hudCoins').textContent='◈ '+arch.home.coins+' 貝幣'
+  root.querySelector('.card').title='剩餘體力 '+s.energy+' / 6 · 點選展開或收合任務'
   const main=objective(),side=Courier.goal(arch.courier,s.day)
   quest.hidden=!Controls.data.quest
   root.querySelector('.card').setAttribute('aria-expanded',!quest.hidden)
@@ -691,6 +692,7 @@ const Harbor=(()=>{
   const line=(tag,text,go)=>{
    const b=document.createElement('button')
    b.innerHTML='<b></b><span></span>';b.firstChild.textContent=tag;b.lastChild.textContent=text
+   b.title=tag+' · '+text+' · 點選追蹤'
    b.onclick=go;quest.append(b)
   }
   line(main.tag,main.text+(main.supplies?' · '+main.supplies:''),()=>{
@@ -802,6 +804,12 @@ const Harbor=(()=>{
    const view=sh.canvas(sh.body,256,256,()=>{
     c.drawImage(map,left/2,top/2,side/2,side/2,0,0,256,256)
     for(const r of stops)if(r.person){const at=spotOf(r);box(px(at.x)-1,py(at.y)-1,3,3,'#814b61')}
+    if(course.length)for(const [u,v] of course)box(px(u),py(v),2,2,'#ffdf69')
+    const target=siteStop(objective().site)
+    if(target>=0){
+     const u=px(stops[target].x),v=py(stops[target].y)
+     box(u-3,v-3,7,7,ink);box(u-2,v-2,5,5,'#ffdf69')
+    }
     oval(px(x),py(y),4,4,cream);oval(px(x),py(y),2,2,'#dc472e')
     if(pin){const a=px(pin[0]),b=py(pin[1]);box(a,b-10,1,11,ink);box(a+1,b-10,7,5,'#ffd146')}
    },'紅點是你，紫點是居民。點陸地插旗。')
@@ -817,7 +825,10 @@ const Harbor=(()=>{
    sh.button(bar,bike?'停放單車':'騎腳踏車',()=>{sh.close();bicycle();root.querySelector('.menu').focus({preventScroll:true})})
    if(pin)sh.button(bar,'走到旗子 '+pin.join('、'),()=>{sh.close();navigate(...pin)})
    sh.el(sh.body,'p','紅點是你，紫點是居民。點陸地插旗，再放大或出發。')
-   const supplies=objective().supplies
+   const main=objective()
+   sh.el(sh.body,'p','黃方塊 · '+main.tag+'　'+main.text+(course.length?'　路線剩 '+course.length+' 格':''),'atlas-goal')
+   if(pin)sh.el(sh.body,'p','旗子距離 · 直線約 '+Math.ceil(Math.hypot(x-pin[0],y-pin[1]))+' 格')
+   const supplies=main.supplies
    if(supplies)sh.el(sh.body,'p','目前材料 · '+supplies)
    const row=sh.row(),query=sh.el(row,'input'),group=sh.el(row,'select')
    query.placeholder='找地點或居民';query.value=search;query.setAttribute('aria-label',query.placeholder)
@@ -1003,7 +1014,8 @@ const Harbor=(()=>{
     b.className=icon
     b.append(emblem(icon),name)
     b.onclick=()=>s.end>=0?festival():fn()
-    b.title=name+' · 拖曳或按 Alt + 左右鍵交換位置'
+    const help={hoe:'前往田地',can:'前往澆水',rod:'前往釣台',axe:'前往柴堆',food:'查看可食用物品',bag:'整理與出售物品',coat:'試穿與儲存套裝',pony:'騎乘或查看馬廄',journal:'查看每日目標',camera:'拍下港口風景'}
+    b.title=name+' · '+help[icon]+' · 拖曳或按 Alt + 左右鍵交換位置'
     b.draggable=true
     b.ondragstart=e=>{dragged=i;e.dataTransfer.setData('text/plain',name)}
     b.ondragover=e=>{if(dragged>=0)e.preventDefault()}
@@ -1092,12 +1104,13 @@ const Harbor=(()=>{
   const overlay=radar.getContext('2d')
   if(!map)return
   overlay.drawImage(map,0,0)
-  if(dest!==null){
+  if(course.length){
    overlay.fillStyle='#ffce50'
    for(const [a,b] of course)overlay.fillRect(a/2,b/2,1.5,1.5)
   }
   const target=siteStop(objective().site)
   if(target>=0){overlay.fillStyle='#ee3e34';overlay.fillRect(stops[target].x/2-3,stops[target].y/2-3,6,6);overlay.fillStyle='#ffe57d';overlay.fillRect(stops[target].x/2-2,stops[target].y/2-2,4,4)}
+  overlay.fillStyle='#102938';overlay.fillRect(x/2-4,y/2-4,9,9)
   overlay.fillStyle='#fff9e4';overlay.fillRect(x/2-3,y/2-3,7,7)
   overlay.fillStyle='#ee3e34';overlay.fillRect(x/2-2,y/2-2,5,5)
  }

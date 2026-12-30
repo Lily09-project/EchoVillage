@@ -768,6 +768,29 @@ body:not(.contrast) .sheet :is(h2,h3,strong){text-wrap:balance}
 body:not(.contrast) .sheet :is(p,.say,.card span){line-break:strict;overflow-wrap:anywhere}
 body:not(.contrast) #harbor>span{border-color:#ffe7b66e;background:#102f3aea;box-shadow:0 2px #13233544}
 body:not(.contrast) #harbor .tools canvas{image-rendering:pixelated;filter:drop-shadow(0 2px #071e2a)}
+/* Harbour wayfinding: colour is secondary to the labels. */
+body:not(.contrast) #harbor .hud .card{border-bottom:3px solid #8edcce}
+body:not(.contrast) #harbor .quest button:not(:hover,:focus-visible) b{color:#94371e}
+body:not(.contrast) #harbor .tools button:is(:focus-visible,:hover){box-shadow:inset 0 -3px #d08a41}
+body:not(.contrast) #harbor .tools button:active{transform:translateY(1px)}
+body:not(.contrast) .sheet[data-theme=post]{--accent:#994334;--tint:#fff3dc}
+body:not(.contrast) .sheet[data-theme=trade]{--accent:#854523;--tint:#ffedcb}
+body:not(.contrast) .sheet[data-theme=garden]{--accent:#356348;--tint:#e1f3db}
+body:not(.contrast) .sheet[data-theme=sea]{--accent:#165975;--tint:#d8f0fa}
+body:not(.contrast) .sheet[data-theme=town]{--accent:#753e60;--tint:#f6e2ea}
+body:not(.contrast) .sheet[data-theme] nav button[aria-pressed=true]{background:var(--accent,#175759)}
+body:not(.contrast) .sheet[data-theme] h3{border-left-color:var(--accent,#185360)}
+body:not(.contrast) .sheet[data-theme] .say{background:var(--tint,#fff3df);border-color:var(--accent,#c1512f)}
+body:not(.contrast) .sheet[data-theme=trade] .card:not(.gold){border-top:3px solid #da9a51}
+body:not(.contrast) .sheet[data-theme=garden] .hero .side{background:#eaf5e1}
+body:not(.contrast) .sheet[data-theme=town] .memories{padding:8px 12px;background:#fae6ef;border-radius:10px;color:#5c304c}
+body:not(.contrast) .sheet .atlas-goal{background:#ffefc2;border-left:4px solid #c67727;color:#593a1a;padding:6px 10px}
+body:not(.contrast) #shade .satchel .bag-summary{display:block;background:#174d59;color:#fff4d0;padding:7px 10px;border-radius:9px;margin-top:8px;font-size:14px}
+body:not(.contrast) #shade .satchel li.picked{background:#ffedbd;box-shadow:inset 3px 0 #c46130}
+body:not(.contrast) #shade article:has(.satchel){width:min(94%,780px)}
+body:not(.contrast) #shade [data-mode=slots] #choices>button[data-slot]{border-radius:4px 14px 14px 4px}
+body:not(.contrast) #shade article:not([data-mode=hub]) h1{border-left:4px solid #b85431;padding-left:.5em}
+body:not(.contrast) .sheet output:not(:empty){border-radius:8px;background:#fff0d4;padding-inline:6px}
 </style>
 <div id="splash" aria-hidden="true"><i></i><b>回聲村</b><span>群島來信</span></div>
 <main>

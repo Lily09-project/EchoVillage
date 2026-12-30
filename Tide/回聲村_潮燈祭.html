@@ -768,6 +768,29 @@ body:not(.contrast) .sheet :is(h2,h3,strong){text-wrap:balance}
 body:not(.contrast) .sheet :is(p,.say,.card span){line-break:strict;overflow-wrap:anywhere}
 body:not(.contrast) #harbor>span{border-color:#ffe7b66e;background:#102f3aea;box-shadow:0 2px #13233544}
 body:not(.contrast) #harbor .tools canvas{image-rendering:pixelated;filter:drop-shadow(0 2px #071e2a)}
+/* Harbour wayfinding: colour is secondary to the labels. */
+body:not(.contrast) #harbor .hud .card{border-bottom:3px solid #8edcce}
+body:not(.contrast) #harbor .quest button:not(:hover,:focus-visible) b{color:#94371e}
+body:not(.contrast) #harbor .tools button:is(:focus-visible,:hover){box-shadow:inset 0 -3px #d08a41}
+body:not(.contrast) #harbor .tools button:active{transform:translateY(1px)}
+body:not(.contrast) .sheet[data-theme=post]{--accent:#994334;--tint:#fff3dc}
+body:not(.contrast) .sheet[data-theme=trade]{--accent:#854523;--tint:#ffedcb}
+body:not(.contrast) .sheet[data-theme=garden]{--accent:#356348;--tint:#e1f3db}
+body:not(.contrast) .sheet[data-theme=sea]{--accent:#165975;--tint:#d8f0fa}
+body:not(.contrast) .sheet[data-theme=town]{--accent:#753e60;--tint:#f6e2ea}
+body:not(.contrast) .sheet[data-theme] nav button[aria-pressed=true]{background:var(--accent,#175759)}
+body:not(.contrast) .sheet[data-theme] h3{border-left-color:var(--accent,#185360)}
+body:not(.contrast) .sheet[data-theme] .say{background:var(--tint,#fff3df);border-color:var(--accent,#c1512f)}
+body:not(.contrast) .sheet[data-theme=trade] .card:not(.gold){border-top:3px solid #da9a51}
+body:not(.contrast) .sheet[data-theme=garden] .hero .side{background:#eaf5e1}
+body:not(.contrast) .sheet[data-theme=town] .memories{padding:8px 12px;background:#fae6ef;border-radius:10px;color:#5c304c}
+body:not(.contrast) .sheet .atlas-goal{background:#ffefc2;border-left:4px solid #c67727;color:#593a1a;padding:6px 10px}
+body:not(.contrast) #shade .satchel .bag-summary{display:block;background:#174d59;color:#fff4d0;padding:7px 10px;border-radius:9px;margin-top:8px;font-size:14px}
+body:not(.contrast) #shade .satchel li.picked{background:#ffedbd;box-shadow:inset 3px 0 #c46130}
+body:not(.contrast) #shade article:has(.satchel){width:min(94%,780px)}
+body:not(.contrast) #shade [data-mode=slots] #choices>button[data-slot]{border-radius:4px 14px 14px 4px}
+body:not(.contrast) #shade article:not([data-mode=hub]) h1{border-left:4px solid #b85431;padding-left:.5em}
+body:not(.contrast) .sheet output:not(:empty){border-radius:8px;background:#fff0d4;padding-inline:6px}
 </style>
 <div id="splash" aria-hidden="true"><i></i><b>回聲村</b><span>群島來信</span></div>
 <main>
@@ -15121,6 +15144,8 @@ const Sheet=(()=>{
   document.querySelector('dialog.sheet[data-id="'+id+'"]')?.close()
   const d=document.createElement('dialog')
   d.className='sheet';d.dataset.id=id;d.setAttribute('aria-label',title)
+  const categories={post:['diary','saga','trail','chronicle','errand'],trade:['market','shop','parlor','enterprise','counter','reserve'],garden:['homestead','sanctuary','manor','stable'],sea:['atlas','cabin','expedition','seafaring','derby'],town:['neighbour','town','album','annals','heir','traveller']}
+  d.dataset.theme=Object.keys(categories).find(k=>categories[k].includes(id))||'port'
   const head=document.createElement('header'),nav=document.createElement('nav'),out=document.createElement('output'),body=document.createElement('section')
   out.setAttribute('role','status')
   d.append(head,nav,out,body)
@@ -15280,10 +15305,13 @@ const Satchel=(()=>{
   favorite.setAttribute('aria-pressed',favorites)
   favorite.onclick=()=>{favorites=!favorites;again()}
   tabs.append(favorite)
+  const summary=document.createElement('output')
+  summary.className='bag-summary'
   const grid=document.createElement('ul')
   function fill(){
    grid.replaceChildren()
    const visible=view(rows,{kind,text,sort,stars,favorites})
+   summary.textContent=visible.length+' / '+rows.length+' 種　已勾 '+picked.size+' 種 · '+total(rows)+' 貝幣'
    for(const r of visible){
     const row=document.createElement('li'),name=document.createElement('span'),star=document.createElement('button')
     const less=document.createElement('button'),more=document.createElement('button'),n=picked.get(r.id)||0
@@ -15298,12 +15326,14 @@ const Satchel=(()=>{
     more.textContent='＋';more.setAttribute('aria-label','多賣一份 '+r.name);more.disabled=stars.includes(r.id)||n>=Math.min(99,r.count)
     less.onclick=()=>{n>1?picked.set(r.id,n-1):picked.delete(r.id);again()}
     more.onclick=()=>{picked.set(r.id,n+1);again()}
+    row.classList.toggle('picked',n>0)
+    name.title=r.source+' · 每份 '+r.price+' 貝幣 · 全部價值 '+r.price*r.count+' 貝幣'
     name.prepend(badge(r));row.append(star,name,less,more);grid.append(row)
    }
    if(!visible.length)grid.textContent=rows.length?(favorites?'沒有符合的最愛。再按「只看最愛」顯示全部。':'沒有符合的物品。'):'背包還是空的。去田地、釣台或柴堆看看吧。'
   }
   fill()
-  list.append(search,tabs,grid)
+  list.append(search,tabs,summary,grid)
   $('body').append(list)
   return shown
  }
@@ -16280,6 +16310,7 @@ const Harbor=(()=>{
   $('hudPower').replaceChildren(...Array.from({length:6},(_,i)=>{const pip=document.createElement('i');pip.className=i<s.energy?'on':'';return pip}))
   $('hudPower').setAttribute('aria-label','體力 '+s.energy+' / 6')
   $('hudCoins').textContent='◈ '+arch.home.coins+' 貝幣'
+  root.querySelector('.card').title='剩餘體力 '+s.energy+' / 6 · 點選展開或收合任務'
   const main=objective(),side=Courier.goal(arch.courier,s.day)
   quest.hidden=!Controls.data.quest
   root.querySelector('.card').setAttribute('aria-expanded',!quest.hidden)
@@ -16288,6 +16319,7 @@ const Harbor=(()=>{
   const line=(tag,text,go)=>{
    const b=document.createElement('button')
    b.innerHTML='<b></b><span></span>';b.firstChild.textContent=tag;b.lastChild.textContent=text
+   b.title=tag+' · '+text+' · 點選追蹤'
    b.onclick=go;quest.append(b)
   }
   line(main.tag,main.text+(main.supplies?' · '+main.supplies:''),()=>{
@@ -16399,6 +16431,12 @@ const Harbor=(()=>{
    const view=sh.canvas(sh.body,256,256,()=>{
     c.drawImage(map,left/2,top/2,side/2,side/2,0,0,256,256)
     for(const r of stops)if(r.person){const at=spotOf(r);box(px(at.x)-1,py(at.y)-1,3,3,'#814b61')}
+    if(course.length)for(const [u,v] of course)box(px(u),py(v),2,2,'#ffdf69')
+    const target=siteStop(objective().site)
+    if(target>=0){
+     const u=px(stops[target].x),v=py(stops[target].y)
+     box(u-3,v-3,7,7,ink);box(u-2,v-2,5,5,'#ffdf69')
+    }
     oval(px(x),py(y),4,4,cream);oval(px(x),py(y),2,2,'#dc472e')
     if(pin){const a=px(pin[0]),b=py(pin[1]);box(a,b-10,1,11,ink);box(a+1,b-10,7,5,'#ffd146')}
    },'紅點是你，紫點是居民。點陸地插旗。')
@@ -16414,7 +16452,10 @@ const Harbor=(()=>{
    sh.button(bar,bike?'停放單車':'騎腳踏車',()=>{sh.close();bicycle();root.querySelector('.menu').focus({preventScroll:true})})
    if(pin)sh.button(bar,'走到旗子 '+pin.join('、'),()=>{sh.close();navigate(...pin)})
    sh.el(sh.body,'p','紅點是你，紫點是居民。點陸地插旗，再放大或出發。')
-   const supplies=objective().supplies
+   const main=objective()
+   sh.el(sh.body,'p','黃方塊 · '+main.tag+'　'+main.text+(course.length?'　路線剩 '+course.length+' 格':''),'atlas-goal')
+   if(pin)sh.el(sh.body,'p','旗子距離 · 直線約 '+Math.ceil(Math.hypot(x-pin[0],y-pin[1]))+' 格')
+   const supplies=main.supplies
    if(supplies)sh.el(sh.body,'p','目前材料 · '+supplies)
    const row=sh.row(),query=sh.el(row,'input'),group=sh.el(row,'select')
    query.placeholder='找地點或居民';query.value=search;query.setAttribute('aria-label',query.placeholder)
@@ -16600,7 +16641,8 @@ const Harbor=(()=>{
     b.className=icon
     b.append(emblem(icon),name)
     b.onclick=()=>s.end>=0?festival():fn()
-    b.title=name+' · 拖曳或按 Alt + 左右鍵交換位置'
+    const help={hoe:'前往田地',can:'前往澆水',rod:'前往釣台',axe:'前往柴堆',food:'查看可食用物品',bag:'整理與出售物品',coat:'試穿與儲存套裝',pony:'騎乘或查看馬廄',journal:'查看每日目標',camera:'拍下港口風景'}
+    b.title=name+' · '+help[icon]+' · 拖曳或按 Alt + 左右鍵交換位置'
     b.draggable=true
     b.ondragstart=e=>{dragged=i;e.dataTransfer.setData('text/plain',name)}
     b.ondragover=e=>{if(dragged>=0)e.preventDefault()}
@@ -16689,12 +16731,13 @@ const Harbor=(()=>{
   const overlay=radar.getContext('2d')
   if(!map)return
   overlay.drawImage(map,0,0)
-  if(dest!==null){
+  if(course.length){
    overlay.fillStyle='#ffce50'
    for(const [a,b] of course)overlay.fillRect(a/2,b/2,1.5,1.5)
   }
   const target=siteStop(objective().site)
   if(target>=0){overlay.fillStyle='#ee3e34';overlay.fillRect(stops[target].x/2-3,stops[target].y/2-3,6,6);overlay.fillStyle='#ffe57d';overlay.fillRect(stops[target].x/2-2,stops[target].y/2-2,4,4)}
+  overlay.fillStyle='#102938';overlay.fillRect(x/2-4,y/2-4,9,9)
   overlay.fillStyle='#fff9e4';overlay.fillRect(x/2-3,y/2-3,7,7)
   overlay.fillStyle='#ee3e34';overlay.fillRect(x/2-2,y/2-2,5,5)
  }

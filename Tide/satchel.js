@@ -103,10 +103,13 @@ const Satchel=(()=>{
   favorite.setAttribute('aria-pressed',favorites)
   favorite.onclick=()=>{favorites=!favorites;again()}
   tabs.append(favorite)
+  const summary=document.createElement('output')
+  summary.className='bag-summary'
   const grid=document.createElement('ul')
   function fill(){
    grid.replaceChildren()
    const visible=view(rows,{kind,text,sort,stars,favorites})
+   summary.textContent=visible.length+' / '+rows.length+' 種　已勾 '+picked.size+' 種 · '+total(rows)+' 貝幣'
    for(const r of visible){
     const row=document.createElement('li'),name=document.createElement('span'),star=document.createElement('button')
     const less=document.createElement('button'),more=document.createElement('button'),n=picked.get(r.id)||0
@@ -121,12 +124,14 @@ const Satchel=(()=>{
     more.textContent='＋';more.setAttribute('aria-label','多賣一份 '+r.name);more.disabled=stars.includes(r.id)||n>=Math.min(99,r.count)
     less.onclick=()=>{n>1?picked.set(r.id,n-1):picked.delete(r.id);again()}
     more.onclick=()=>{picked.set(r.id,n+1);again()}
+    row.classList.toggle('picked',n>0)
+    name.title=r.source+' · 每份 '+r.price+' 貝幣 · 全部價值 '+r.price*r.count+' 貝幣'
     name.prepend(badge(r));row.append(star,name,less,more);grid.append(row)
    }
    if(!visible.length)grid.textContent=rows.length?(favorites?'沒有符合的最愛。再按「只看最愛」顯示全部。':'沒有符合的物品。'):'背包還是空的。去田地、釣台或柴堆看看吧。'
   }
   fill()
-  list.append(search,tabs,grid)
+  list.append(search,tabs,summary,grid)
   $('body').append(list)
   return shown
  }
