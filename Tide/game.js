@@ -212,6 +212,7 @@ function refresh(){
 }
 function commit(action,i,v){
  if(!Tide.act(s,action,i,v))return false
+ DailyLife.track(arch,s,action)
  if(action==='land')Arch.rescue(arch,s.day,i)
  const skill=['farm','fish','wood','bake','land'].indexOf(action)
  if(skill>=0)arch.home.xp[skill]=Math.min(1e9,arch.home.xp[skill]+5)

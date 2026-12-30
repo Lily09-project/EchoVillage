@@ -101,6 +101,7 @@ const Diary=(()=>{
   const list=today(),n=list.flat().length
   if(guiding(arch,s))guideCard(sh,arch.diary.page,true)
   sh.el(sh.body,'p',n?'點一項就帶你過去。全部不做也沒關係，明天都還在，除了標「只有今天」的。':'今天沒有什麼非做不可的事。去散散步，或早點睡。')
+  DailyLife.diary(sh)
   const paper=bulletin(arch,s.day)
   const details=sh.el(sh.body,'details','','gazette')
   sh.el(details,'summary','回聲港早報 · '+paper.headline)

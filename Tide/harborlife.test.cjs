@@ -7,13 +7,13 @@ const Home=require('./home.js')
 const Rules=require('./rules.js')
 const Reserve=require('./reserve.js')
 
-test('v14 progresses into v15 and preserves new records after reload',()=>{
+test('v14 progresses into the current format and preserves new records after reload',()=>{
  const base={...Rules.start(),day:3,friends:[2,0,0]}
  const arch=Arch.start(Home)
  delete arch.harborlife
  const load=(version,a)=>Arch.read(JSON.stringify({version,rev:8,base,arch:a}),Rules,Home)
  const migrated=load(14,arch)
- assert.equal(migrated.version,15)
+ assert.equal(migrated.version,Arch.format)
  assert.deepEqual(migrated.arch.harborlife,Life.start())
  assert.equal(load(15,arch),null)
  assert.ok(Life.rule(migrated.arch,'b',3))

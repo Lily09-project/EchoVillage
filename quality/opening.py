@@ -519,7 +519,7 @@ def town(page):
     page.wait_for_function('arch.album.days.some(Boolean)')
     shut()
     kept = page.evaluate(SAVED)
-    assert kept['version'] == 15
+    assert kept['version'] == 16
     page.reload()
     g.check()
     after = page.evaluate('JSON.parse(exportVoyage())')
@@ -1439,7 +1439,7 @@ def audit_version_update(page):
         assert page.evaluate('commitVoyage()')
         assert page.evaluate("localStorage.getItem(saveKey+'.legacy')") == legacy
         current = page.evaluate('localStorage.getItem(saveKey)')
-        assert json.loads(current)['version'] == 15
+        assert json.loads(current)['version'] == 16
         assert not stale.evaluate('commitVoyage()')
         assert stale.evaluate('localStorage.getItem(saveKey)') == current
 
@@ -1787,6 +1787,7 @@ def harbor_life(page):
         old.base.day = 2;
         old.base.friends[0] = 1;
         delete old.arch.harborlife;
+        delete old.arch.dailyLife;
         const raw = JSON.stringify(old);
         localStorage.setItem(saveKey,raw);
         return raw;
@@ -1837,9 +1838,83 @@ def harbor_life(page):
     g.check()
 
 
+
+def daily_life(page):
+    g = Player(page)
+    page.goto(GAME)
+    # A 9.2 file from day 2, near the pier, with one of each gift to exercise the normal UI.
+    old = page.evaluate("""() => {
+        const prior=JSON.parse(exportVoyage());
+        prior.version=15;
+        delete prior.arch.dailyLife;
+        prior.base.day=2;
+        prior.base.bag=[1,1,1];
+        prior.base.bread=1;
+        localStorage.setItem('echo.place.'+slot,JSON.stringify([128,213]));
+        localStorage.setItem(saveKey,JSON.stringify(prior));
+        return JSON.stringify(prior);
+    }""")
+    page.reload()
+    g.tool('手帳')
+    diary=page.get_by_role('dialog',name='今日手帳')
+    assert diary.locator('.daily-goal').count()==3
+    diary.get_by_role('button',name='前往海灘拾物').click()
+    find=page.locator('#harbor .use').filter(has_text='撿起')
+    page.wait_for_function("!document.querySelector('#harbor output').textContent.startsWith('前往')",timeout=25000)
+    find.click(timeout=25000)
+    assert '貝幣 +' in page.locator('#body').inner_text()
+    assert page.evaluate(SAVED)['version']==16
+    assert page.evaluate("localStorage.getItem(saveKey+'.legacy')")==old
+    g.back()
+    page.reload()
+    g.tool('手帳')
+    assert '今日拾物 1 / 3' in diary.inner_text()
+    # The route gets a separate beach check above. Open the invited resident on a narrow screen.
+    page.set_viewport_size({'width':390,'height':844})
+    page.keyboard.press('Escape')
+    page.evaluate('Townsfolk.visit(DailyLife.who(s.day,Townsfolk.people.length))')
+    visits=page.locator('dialog[data-id=neighbour]')
+    greeting=visits.get_by_role('button',name='回應招呼')
+    before=page.evaluate('arch.home.coins')
+    # Simulate a storage failure and observe transaction rollback from the player UI.
+    page.evaluate("""() => {
+        window.writeSlot=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(key,value){
+            if(key===saveKey)throw new DOMException('test quota','QuotaExceededError');
+            return window.writeSlot.call(this,key,value);
+        }
+    }""")
+    greeting.click()
+    assert '儲存失敗' in visits.locator('output').inner_text()
+    assert page.evaluate('arch.home.coins')==before
+    assert greeting.is_enabled()
+    page.evaluate('() => { Storage.prototype.setItem=window.writeSlot }')
+    greeting.click()
+    assert '居民送了 4 貝幣' in visits.locator('output').inner_text()
+    assert greeting.count()==0
+    visits.get_by_role('button',name='最愛',exact=False).click()
+    assert '送中了最喜歡的禮物' in visits.locator('output').inner_text()
+    assert visits.locator('.gift-actions button:disabled').count()==4
+    assert visits.locator('.gift-actions button').evaluate_all(
+        'buttons => buttons.every(b => b.getBoundingClientRect().right <= innerWidth && b.getBoundingClientRect().height >= 44)')
+    page.screenshot(path=OUT/'tide93-resident-390.png')
+    page.keyboard.press('Escape')
+    g.tool('手帳')
+    talk=diary.locator('.daily-goal').filter(has_text='和鎮上居民聊天')
+    talk.get_by_role('button',name='領取 5 貝幣').click()
+    assert '已領取' in talk.inner_text()
+    assert page.evaluate('arch.home.coins')==before+9
+    page.reload()
+    g.tool('手帳')
+    assert '已領取' in talk.inner_text()
+    page.screenshot(path=OUT/'tide93-diary-390.png')
+    page.keyboard.press('Escape')
+    g.check()
+
+
 if __name__ == '__main__':
     part = sys.argv[2] if len(sys.argv) > 2 else 'all'
-    jobs = {'harbor-life': harbor_life, 'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
+    jobs = {'daily-life': daily_life, 'harbor-life': harbor_life, 'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
             'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days, 'tide9': tide9, 'light': harbor_light, 'audit-followup': audit_followup,
             'audit-bulletin': audit_bulletin, 'audit-museum': audit_museum,
             'audit-lamp': audit_lamp, 'audit-guest': audit_guest,

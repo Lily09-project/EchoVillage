@@ -14,6 +14,7 @@ const Townsfolk=(()=>{
  // Where people like to be after lunch.
  const social=[[123,133],[146,154],[139,148],[128,216],[87,189],[167,65],[146,154],[128,189]]
  const ties=words('老友 拌嘴搭檔 師徒 鄰居 合夥人 棋友 歌友 信友')
+ const daily=()=>node?require('./dailylife.js'):DailyLife
  const likes=['金麥','銀魚','松木','麵包']
 
  // Shops: name, keeper, colours, then three trays with a clue for every choice.
@@ -183,6 +184,7 @@ const Townsfolk=(()=>{
   }
   if(!num(coins,1e12)||bag.some(n=>!num(n,1e10))||!num(bread,1e10)||!valid(d,day))return false
   home.coins=coins;Object.assign(a,spare);a.townsfolk=d;a.home=home;s.bag=bag;s.bread=bread
+  if(op==='talk')daily().track(a,s,'talk')
   return true
  }
 
@@ -372,16 +374,42 @@ const Townsfolk=(()=>{
   return Sheet.open({id:'neighbour',title:p.name+'　'+p.job,tabs:[],paint(sh){
    const d=arch.townsfolk,first=d.seen[i]!==s.day,view=sh.canvas(sh.row('hero'),200,74,()=>{},p.name)
    const mates=[prev(i),i,next(i)]
-   const paintView=()=>Sheet.ink(view,()=>{const t=Motion.calm()?0:performance.now()/1000;box(0,0,200,74,['#cfeef4','#dfe8ec','#cfe8f8','#b8cfd8'][['晴朗','海霧','東風','陣雨'].indexOf(Letters.weather())]??'#ffe2b8');box(0,54,200,20,['#a8d88a','#8fd07a','#e8c078','#eef6fa'][Letters.season()]);for(let j=0;j<9;j++)oval(12+j*23,54,14,7,['#8cc474','#6fb862','#d99a4a','#dfeaf0'][Letters.season()]);c.save();c.translate(100,68);c.scale(1.7,1.7);draw(i,0,0,0,t,0,1,sh.state.pose??null);c.restore();if(bond(d,i,s.day)>6)draw(mates[2],156,64,0,t+1,-1,0);if(bond(d,mates[0],s.day)>6)draw(mates[0],44,64,0,t+2,1,0)})
+   const paintView=()=>Sheet.ink(view,()=>{const t=Motion.calm()?0:performance.now()/1000;box(0,0,200,74,['#cfeef4','#dfe8ec','#cfe8f8','#b8cfd8'][['晴朗','海霧','東風','陣雨'].indexOf(Letters.weather())]??'#ffe2b8');box(0,54,200,20,['#a8d88a','#8fd07a','#e8c078','#eef6fa'][Letters.season()]);for(let j=0;j<9;j++)oval(12+j*23,54,14,7,['#8cc474','#6fb862','#d99a4a','#dfeaf0'][Letters.season()]);c.save();c.translate(100,68);c.scale(1.7,1.7);draw(i,0,0,0,t,0,1,sh.state.pose??null);c.restore();const reaction=sh.state.reaction;if(reaction&&performance.now()<reaction.until)Motion.bubble(102,27-(Motion.calm()?0:Math.round(sin(t*6)*3)),reaction.icon);if(bond(d,i,s.day)>6)draw(mates[2],156,64,0,t+1,-1,0);if(bond(d,mates[0],s.day)>6)draw(mates[0],44,64,0,t+2,1,0)})
    paintView();sh.every(110,paintView)
    sh.el(sh.body,'p','「'+(sh.state.say??(first?p.hello:words2(i,line)))+'」','say')
-   sh.el(sh.body,'p',hearts(d.heart[i])+'　住在'+districts[p.home]+'　喜歡'+likes[hash(i,3)%4])
+   sh.el(sh.body,'p',hearts(d.heart[i])+'　住在'+districts[p.home]+'　最喜歡'+likes[favourite(i)])
    const memory=recall(d,i,s.day),news=rumour(d,i,s.day)
    if(memory)sh.el(sh.body,'p',memory,'memories')
    if(news)sh.el(sh.body,'p',news.text+'　今天聊天額外增加 1 點好感。','rumour')
    const row=sh.row()
-   sh.button(row,first?'聊聊 ♥':'再聊一句',()=>{line++;const text=news?.text??words2(i,line);sh.state.say=text;if(first)go(sh,'今天聊過了，感情好了一點。','talk',i);else sh.draw()},{cls:'main'})
-   likes.forEach((n,j)=>sh.button(row,'送'+n,()=>{sh.state.say=j===favourite(i)?'是'+n+'！我一定要告訴'+people[next(i)].name+'。':'謝謝你，我會好好用。';go(sh,'收下了禮物。','gift',i,j)},{off:d.gift[i]===s.day||(j<3?s.bag[j]:s.bread)<1}))
+   const react=(icon,text)=>{sh.state.say=text;sh.state.reaction={icon,until:performance.now()+3200}}
+   sh.button(row,first?'聊聊 ♥':'再聊一句',()=>{
+    const wrong=first?Sheet.save(()=>act(arch,s,'talk',i)):''
+    if(!wrong){line++;react(news?'bang':first?'smile':'dots',news?.text??words2(i,line))}
+    sh.draw()
+    if(wrong||first)sh.note(wrong||'今天聊過了，感情好了一點。')
+   },{cls:'main'})
+   if(DailyLife.available(arch,s,i,count)){
+    sh.el(sh.body,'p','「早啊！有空聽我說說港口的事嗎？」','daily-summary')
+    sh.button(row,'回應招呼',()=>{
+     const tip=DailyLife.giftDay(s.day)
+     const wrong=Sheet.save(()=>DailyLife.greet(arch,s,i,count))
+     if(!wrong)react(tip?'heart':'smile','「'+HarborLife.story(s.day)+'」')
+     sh.draw();sh.note(wrong||(tip?'居民送了 '+DailyLife.giftCoins+' 貝幣。':'和鄰居聊了一會兒。'))
+    },{cls:'main'})
+   }
+   const gifts=sh.row('row gift-actions')
+   likes.forEach((n,j)=>{
+    const match=j===favourite(i)
+    sh.button(gifts,'送'+n+(match?'（最愛）':''),()=>{
+     const wrong=Sheet.save(()=>act(arch,s,'gift',i,j))
+     if(!wrong){
+      react(match?'heart':'smile',match?'是'+n+'！我一定要告訴'+people[next(i)].name+'。':'謝謝你，我會好好用。')
+      Harbor.emote('folk'+i,match?'heart':'smile')
+     }
+     sh.draw();sh.note(wrong||(match?'送中了最喜歡的禮物。':'收下了禮物。'))
+    },{cls:match?'gift-favourite':'',off:d.gift[i]===s.day||(j<3?s.bag[j]:s.bread)<1})
+   })
    sh.el(sh.body,'h3','委託 '+d.done[i]+' / 3')
    const t=task(d,i)
    if(!t)sh.el(sh.body,'p','三件事都辦好了。「'+p.tasks[2].thanks+'」')

@@ -542,6 +542,42 @@ const Harbor=(()=>{
   if(path.length)course=path
  }
  // Everything the traveller can use right now, rebuilt after each committed action.
+ const lamps=[[126.5,129],[130,129],[126.5,132],[130,132],[126.5,210],[131,210]]
+ const wrack=[
+  [[64,203],[67,205],[70,207],[73,209],[76,210],[79,211],[82,213],[85,214]],
+  [[102,219],[105,220],[108,220],[111,221],[114,221],[117,221],[120,222]],
+  [[144,221],[147,220],[150,220],[153,219],[156,219],[159,218],[162,217],[165,216],[168,215]]
+ ]
+ function beachStops(a,base){
+  if(base.end!==-1)return []
+  const life=typeof module==='undefined'?DailyLife:require('./dailylife.js')
+  const {finds}=life.today(a,base.day)
+  return wrack.flatMap((band,k)=>{
+   const id=life.treasure(base.day,k)
+   if(finds&1<<id)return []
+   const offset=life.site(base.day,k,band.length)
+   const point=band.slice(offset).concat(band.slice(0,offset)).find(([u,v])=>walk(u,v))
+   return point?[{id,x:point[0],y:point[1]}]:[]
+  })
+ }
+ function findTreasure(){
+  const nearest=stops.filter(r=>r.treasure!==undefined).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]
+  if(!nearest)return toast('今天的漂流物都已拾起。')
+  goTo(nearest.id,false)
+ }
+ function pickTreasure(id){
+  const item=DailyLife.treasures[id]
+  const wrong=Sheet.save(()=>DailyLife.collect(arch,s,id))
+  panel(item.name,wrong||item.message+'　貝幣 +'+item.coins)
+ }
+ function drawTreasure(a,b,id,time){
+  oval(a,b+1,7,2,'#593d3d42')
+  if(id===0){box(a-5,b-5,11,5,'#aa646a');box(a-3,b-8,7,7,'#ffd0b6');box(a-1,b-7,1,5,'#faf0cd');box(a+2,b-6,1,4,'#e89987')}
+  if(id===1){box(a-5,b-4,10,5,'#246460');box(a-4,b-5,7,5,'#a2e5c1');box(a+4,b-3,3,3,'#a67640');box(a-3,b-4,3,2,'#fff3be')}
+  if(id===2){box(a-6,b-8,13,9,'#493046');box(a-5,b-7,11,6,'#ad7048');box(a-5,b-4,11,1,'#f4c66b');box(a-1,b-5,3,3,'#ffe6a3')}
+  const j=Math.round(sin(time*2))
+  box(a+7,b-8+j,3,1,'#fff9db');box(a+8,b-9+j,1,3,'#fff9db')
+ }
  function populate(){
   residents=roster(s.day,shift());residents.forEach(escort)
   stops=places.map(([name,a,b,fn],i)=>({name,x:a,y:b,fn,verb:'進入',id:i}))
@@ -550,6 +586,9 @@ const Harbor=(()=>{
   residents.forEach(({name,x:a,y:b,id,kin,job,at})=>stops.push({name:name+' · '+job,verb:'拜訪',x:a,y:b,at,id:kin?'kin'+id:'site'+(5+id),
    fn:()=>kin?Kin.resident(id):id<3?interact(5+id):Tales.resident(id),person:true}))
   stops.push({name:'別院庭門',verb:'走進',x:118,y:129,id:'yardgate',fn:()=>Estate.open(true)})
+  for(const {id,x,y} of beachStops(arch,s)){
+   stops.push({name:DailyLife.treasures[id].name,verb:'撿起',x,y,id:'beach'+id,treasure:id,near:true,up:15,fn:()=>pickTreasure(id)})
+  }
   grounds.forEach(g=>stops.push({name:g.name,verb:g.verb,x:g.at[0],y:g.at[1],up:g.up,id:g.id,fn:g.open}))
   if(arch.home.cat&&!arch.errand.out&&arch.homestead.dug!==s.day){const [a,b]=safe(...Homestead.burrow(s.day));stops.push({name:'貓咪發現的東西',verb:'挖開',x:a,y:b,up:20,id:'dig',fn:dig})}
   if(event>=0){const [name,[a,b]]=Happenings.list[event];stops.push({name,verb:'處理',x:a,y:b,fn:Happenings.meet,id:'event',up:52})}
@@ -1208,7 +1247,12 @@ const Harbor=(()=>{
    const m=r.at,away=Math.hypot(m.x-x,m.y-y),near=away<3.2,met=greeted.get(r.name)
    if(away>30&&!met){moods.delete(r.name);continue}
    if(r.close&&!moods.has(r.name)&&Math.random()<.004)moods.set(r.name,[['heart','note','sun'][floor(Math.random()*3)],ms+2200])
-   if(near&&!met){greeted.set(r.name,true);moods.set(r.name,[mood(r),ms+2600])}
+   if(near&&!met){
+    greeted.set(r.name,true)
+    const inviting=r.i!==undefined&&DailyLife.available(arch,s,r.i,Townsfolk.people.length)
+    moods.set(r.name,[inviting?'wave':mood(r),ms+2600])
+    if(inviting)toast(r.name+'正在向你招手。')
+   }
    else if(!near&&met&&Math.hypot(m.x-x,m.y-y)>6)greeted.delete(r.name)
    // Now and then someone hums or daydreams on their own.
    if(!near&&!moods.has(r.name)&&Math.random()<.0006)moods.set(r.name,[s.energy<=1?'zzz':['note','sun','dots','fish'][floor(Math.random()*4)],ms+2400])
@@ -1363,9 +1407,10 @@ const Harbor=(()=>{
    if(event>=0){const [a,b]=Happenings.list[event][1];at(a,b-.3,(u,v)=>Happenings.draw(event,u,v,time),70)}
    for(const [a,b,fn] of Manor.things(time))at(a,b,fn,120)
    for(const r of stops){
+    if(r.treasure!==undefined)at(r.x,r.y,(a,b)=>drawTreasure(a,b,r.treasure,still||low?0:time))
     if(r.id==='cat')at(r.x,r.y,(a,b)=>Homestead.cat(a,b,arch.homestead.cat[3],Errand.back(arch.errand,s.day)?0:Math.round(sin(time*7)),sin(time*.7)>0?1:-1,Errand.back(arch.errand,s.day),time),40)
     if(r.id==='kid')at(r.x,r.y,(a,b)=>Heir.child(a,b,arch.heir,s.day,0,time,...(Math.hypot(r.x-x,r.y-y)<3?[Math.sign(Math.round(x-r.x)),1]:[sin(time*.5)>0?1:-1,1]),Math.hypot(r.x-x,r.y-y)<3?null:{name:'cheer',t:(time%1.6)/1.6}),40)
-    if(typeof r.id==='string'&&(r.id.startsWith('trail')||r.near))at(r.x,r.y+.2,(a,b)=>Trail.mark(a,b,time,r.near),50)
+    if(typeof r.id==='string'&&(r.id.startsWith('trail')||r.near&&r.treasure===undefined))at(r.x,r.y+.2,(a,b)=>Trail.mark(a,b,time,r.near),50)
    }
    if(built[2])at(132,127.4,longTable,60)
    if(built[1])at(126.5,134,(a,b)=>boat(a,b+Math.round(sin(time*1.5))))
@@ -1382,7 +1427,12 @@ const Harbor=(()=>{
    const mound=stops[stopOf('dig')]
    if(mound)at(mound.x,mound.y-.2,(a,b)=>{oval(a,b-1,7,3,'#8a5a3a');oval(a,b-3,5,2,'#a5714a');if(sin(time*4)>0){box(a-1,b-9,3,1,'#fff7cf');box(a,b-10,1,3,'#fff7cf')}})
    const dark=s.end>=0||s.energy<=1
-   Wildlife.draw(sprites,{ox,oy,w,h},kind,(a,b)=>walk(a,b)&&!['road','bridge','stairs'].includes(kind(a,b)),season,dark,time)
+   Wildlife.draw(sprites,{ox,oy,w,h},kind,(a,b)=>walk(a,b)&&!['road','bridge','stairs'].includes(kind(a,b)),season,dark,low?0:time)
+   for(const [u,v] of lamps)at(u,v,(a,b)=>{
+    box(a-1,b-23,3,25,'#293849');box(a-4,b-28,9,7,'#293849')
+    box(a-3,b-27,7,5,s.energy<=2||s.end>=0?'#ffd88b':'#d8b98b')
+    box(a-5,b-29,11,2,'#374553')
+   })
    const stride2=moving?Math.round(sin(ms/1000*(fast?25:19))):0
    if(horse&&arch.hearth.pony)at(horse[0],horse[1],(a,b)=>{for(const k of [0,1])Hearth.pony(a,b,arch.hearth.pony,0,time,horse[2],0,k)})
    sprites.push([y+.01,()=>{
@@ -1436,11 +1486,11 @@ const Harbor=(()=>{
    if(!low&&(s.end>=0||s.energy<=2))seaLight(ox,oy,w,h,still?0:time,s.end>=0||s.energy<2)
    if(!low&&(s.end>=0||s.energy<=1)){skyglass(ox,oy,w,h,time,true);glints(ox,oy,w,h,time)}
    if(s.end>=0||s.energy<=2){
-    const lamps=[]
-    for(const side of [-1,1])for(const v of [-18,35])lamps.push([128*tile-ox+side*40,130*tile-oy+v-22,54])
-    for(const [i,[,a,b]] of places.entries())for(const u of i===16?[0]:[-14,14])lamps.push([a*tile-ox+u,b*tile-oy-14,34])
-    lamps.push([186*tile-ox+30,184*tile-oy-60,90,'255,226,150'])
-    Wildlife.glow(ctx,lamps.filter(([a,b,r])=>a>-r&&a<w+r&&b>-r&&b<h+r),time,s.end>=0||!s.energy?1:s.energy===1?.75:.4)
+    const lights=lamps.map(([u,v])=>[u*tile-ox,v*tile-oy-24,44,'255,205,126'])
+    for(const [i,[,a,b]] of places.entries())for(const u of i===16?[0]:[-14,14])lights.push([a*tile-ox+u,b*tile-oy-14,31,'255,186,109'])
+    lights.push([186*tile-ox+30,184*tile-oy-60,88,'255,228,158'])
+    const visible=lights.filter(([a,b,r])=>a>-r&&a<w+r&&b>-r&&b<h+r)
+    Wildlife.glow(ctx,visible,low?0:time,s.end>=0||!s.energy?1:s.energy===1?.78:.42)
    }
    Breeze.air(box,{w,h,sky,season,time,still,low,storm:season===1||s.day%2===0,rainbow:sun>0&&Happenings.list[event]?.[0]==='雨後的彩虹'})
    if(hidden){Motion.tint(ctx,w,h,studio.look);if(!bare)Motion.border(ctx,w,h,studio.frame,1,studio.title())}
@@ -1675,7 +1725,7 @@ const Harbor=(()=>{
  function update(){tally();if(active){root.classList.toggle('left',arch.journey.flip);refreshHud()}}
  // Step ashore at the end of the south pier.
  function dock(){halt();[x,y]=safe(128,213);remember();if(active)refreshHud()}
- return {ahead,atlas,get bike(){return bike},profile,get gesture(){return gesture},numberTools,goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
+ return {ahead,atlas,beachStops,findTreasure,get bike(){return bike},profile,get gesture(){return gesture},numberTools,goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
   get active(){return active},get spot(){return [x,y]}}
 })()
 if(typeof module!=='undefined')module.exports=Harbor
