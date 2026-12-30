@@ -22,6 +22,8 @@ const Sheet=(()=>{
   document.querySelector('dialog.sheet[data-id="'+id+'"]')?.close()
   const d=document.createElement('dialog')
   d.className='sheet';d.dataset.id=id;d.setAttribute('aria-label',title)
+  const categories={post:['diary','saga','trail','chronicle','errand'],trade:['market','shop','parlor','enterprise','counter','reserve'],garden:['homestead','sanctuary','manor','stable'],sea:['atlas','cabin','expedition','seafaring','derby'],town:['neighbour','town','album','annals','heir','traveller']}
+  d.dataset.theme=Object.keys(categories).find(k=>categories[k].includes(id))||'port'
   const head=document.createElement('header'),nav=document.createElement('nav'),out=document.createElement('output'),body=document.createElement('section')
   out.setAttribute('role','status')
   d.append(head,nav,out,body)
