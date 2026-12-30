@@ -374,7 +374,10 @@ const Townsfolk=(()=>{
   return Sheet.open({id:'neighbour',title:p.name+'　'+p.job,tabs:[],paint(sh){
    const d=arch.townsfolk,first=d.seen[i]!==s.day,view=sh.canvas(sh.row('hero'),200,74,()=>{},p.name)
    const mates=[prev(i),i,next(i)]
-   const paintView=()=>Sheet.ink(view,()=>{const t=Motion.calm()?0:performance.now()/1000;box(0,0,200,74,['#cfeef4','#dfe8ec','#cfe8f8','#b8cfd8'][['晴朗','海霧','東風','陣雨'].indexOf(Letters.weather())]??'#ffe2b8');box(0,54,200,20,['#a8d88a','#8fd07a','#e8c078','#eef6fa'][Letters.season()]);for(let j=0;j<9;j++)oval(12+j*23,54,14,7,['#8cc474','#6fb862','#d99a4a','#dfeaf0'][Letters.season()]);c.save();c.translate(100,68);c.scale(1.7,1.7);draw(i,0,0,0,t,0,1,sh.state.pose??null);c.restore();const reaction=sh.state.reaction;if(reaction&&performance.now()<reaction.until)Motion.bubble(102,27-(Motion.calm()?0:Math.round(sin(t*6)*3)),reaction.icon);if(bond(d,i,s.day)>6)draw(mates[2],156,64,0,t+1,-1,0);if(bond(d,mates[0],s.day)>6)draw(mates[0],44,64,0,t+2,1,0)})
+   const paintView=()=>Sheet.ink(view,()=>{const t=Motion.calm()?0:performance.now()/1000;box(0,0,200,74,['#cfeef4','#dfe8ec','#cfe8f8','#b8cfd8'][['晴朗','海霧','東風','陣雨'].indexOf(Letters.weather())]??'#ffe2b8');box(0,54,200,20,['#a8d88a','#8fd07a','#e8c078','#eef6fa'][Letters.season()]);for(let j=0;j<9;j++)oval(12+j*23,54,14,7,['#8cc474','#6fb862','#d99a4a','#dfeaf0'][Letters.season()]);for(let j=0;j<10;j++)box(j*21,51,2,8,'#709e67')
+   const reacting=sh.state.reaction&&performance.now()<sh.state.reaction.until
+   const greet=reacting&&sh.state.reaction.icon!=='dots'?'joy':first&&t%9<1.8?'wave':''
+   c.save();c.translate(100,68);c.scale(1.9,1.9);draw(i,0,0,0,t,0,1,sh.state.pose??(greet?{name:greet,t:t%1}:null));c.restore();const reaction=sh.state.reaction;if(reaction&&performance.now()<reaction.until)Motion.bubble(102,27-(Motion.calm()?0:Math.round(sin(t*6)*3)),reaction.icon);if(bond(d,i,s.day)>6)draw(mates[2],156,64,0,t+1,-1,0);if(bond(d,mates[0],s.day)>6)draw(mates[0],44,64,0,t+2,1,0)})
    paintView();sh.every(110,paintView)
    sh.el(sh.body,'p','「'+(sh.state.say??(first?p.hello:words2(i,line)))+'」','say')
    sh.el(sh.body,'p',hearts(d.heart[i])+'　住在'+districts[p.home]+'　最喜歡'+likes[favourite(i)])

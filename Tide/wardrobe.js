@@ -212,6 +212,8 @@ const Wardrobe=(()=>{
   }
   y-=(now?0:abs(step)*(run?2:1)+Number(!step&&sin(time*2+3)>.75))-(now?.bob??0)
   if(run&&step)x+=dx*2
+  if(!now&&!step&&time>0&&sin(time*2+3)<-.92)y+=1
+  if(!now&&step&&!run)x+=dx*abs(step)
   // Standing on real legs lifts everything above them.
   if(legs!==undefined)y-=2
   if(legs===2&&!now?.sit){const sway=Math.round(sin(time*2)*.6+step);for(let j=0;j<5;j++)box(x-5-(j>>1)+(j>1?sway:0),y-4+j,11+(j>>1)*2,1,j===4?trim:dyes[legDye]);for(const k of [-3,0,3])box(x+k,y-2,1,2,shade(dyes[legDye],.75))}
@@ -282,6 +284,7 @@ const Wardrobe=(()=>{
     else{box(x+k,y-(blink||now?.eyes==='down'?12:14),2,blink||now?.eyes==='down'?1:3,ink);if(!blink&&!now?.eyes)box(x+k,y-14,1,1,'#ffffff')}
    }
    for(const k of side?[dx>0?2:-3]:[-5+dx,4+dx])box(x+k,y-11,2,1,'#f08d7a90')
+   if(!side&&!away)for(const cheek of [-4,4])box(x+cheek-1,y-11,2,1,'#d65b504d')
    if(now?.eyes==='happy')box(x+(side?dx*4:dx)-1,y-11,3,1,'#a8433a')
   }
   // Hair on top of the head.
