@@ -234,6 +234,10 @@ const Harbor=(()=>{
    if(n%7===2)box(x+3,y+7,8,2,'#5fd9cd70')
   }else{
    for(let j=0;j<4;j++)box(x+(n+j*7)%13,y+(n+j*9)%15,3,1,j%2?'#ffffd339':'#365c5324')
+   if(n%23===4){
+    box(x+3,y+10,8,2,['#749e49','#359554','#ac6935','#8ab5c2'][season])
+    for(let k=0;k<3;k++)box(x+3+k*3,y+7+k%2,2,3,['#ffbbce','#fff5a6','#ec7640','#ffffff'][season])
+   }
    if(n%13===3){
     box(x+5,y+9,7,2,'#496f5259');box(x+6,y+7,5,3,'#899483')
     box(x+7,y+7,3,1,'#d9d5b3');box(x+3,y+10,2,1,'#658853')
@@ -1437,6 +1441,7 @@ const Harbor=(()=>{
      house(px,py,i,time)
      if(season===3||kind(a,b)==='snow')snowcap(px,py,i)
      Breeze.facade(box,px,py,{distance:Math.hypot(x-a,y-b),still,time:time+i*.37,low,wind})
+     if(!low)Breeze.eaves(box,px,py,sky,time,season,s.end>=0||s.festival>=0||s.day%28===0,s.end>=0||s.energy<=1)
      if(behind)c.restore()
     }])
    }
@@ -1459,7 +1464,8 @@ const Harbor=(()=>{
    if(now==='find')at(105,128,(a,b)=>{box(a-6,b-9+sin(time*4)*2,13,9,ink);box(a-5,b-8+sin(time*4)*2,11,7,cream);box(a-1,b-5+sin(time*4)*2,3,3,'#d65336')})
    if(!hidden||studio.people)for(const r of crowd){const m=r.at,go=m.path.length>0,by=!go&&greeted.has(r.name);at(m.x,m.y,(a,b)=>{
     const step=go?Math.round(sin(ms/1000*13+r.i)):0,[dx,dy]=by?[Math.sign(Math.round((x-m.x)/1.2)),y<m.y-1?-1:Math.abs(x-m.x)>1.5&&Math.abs(y-m.y)<1?0:1]:[m.dx,m.dy]
-    const act=go||by||r.i>99||still?null:Townsfolk.busy(r.i,time,shift())
+    const wave=by&&moods.get(r.name)?.[0]==='wave'
+    const act=go||r.i>99||still?null:wave?{name:'wave',t:time%1}:by?null:Townsfolk.busy(r.i,time,shift())
     portrait(r.i,[step,dx,dy,act?.name,floor((time+r.i)*12),r.job,s.day].join(),a,b,(u,v)=>(r.i<100?Townsfolk:Annals).draw(r.i%100,u,v,step,time+r.i,dx,dy,act))
    })}
    if(!hidden||studio.people)for(const r of residents){const m=r.at,go=m.path.length>0;at(m.x,m.y,(a,b)=>person(a,b,r.kin?4+r.id:r.id<3?r.id:6+r.id%6,go?Math.round(sin(ms/1000*15)):0,time,...(go||!greeted.has(r.name)?[m.dx,m.dy]:[Math.sign(Math.round((x-m.x)/1.2)),y<m.y-1?-1:Math.abs(x-m.x)>1.5&&Math.abs(y-m.y)<1?0:1])))}
@@ -1516,6 +1522,18 @@ const Harbor=(()=>{
    waterway(ox,oy,w,h,time)
    square(ox,oy,w,h)
    Chronicle.draw(ox,oy,w,h,time)
+   if(!low&&!still&&!hidden&&!riding&&!bike){
+    const a=w/2,b=h*.58
+    if(moving&&fast&&stride2)for(let j=1;j<=3;j++)box(a-dx*(6+j*3)-j,b-dy*j*3-j,4-j,1,'#fff1ccbb')
+    if(busy?.name==='fish'&&busy.line){
+     const f=Math.floor(time*8)%7
+     box(busy.line[0]-f,busy.line[1],f*2+1,1,'#e5ffffaa')
+    }
+    if(['sow','reap','chop','water'].includes(busy?.name)){
+     const n=Math.floor(busy.t*16)%8
+     for(const dir of [-1,1])box(a+(dx||1)*12+dir*n,b-3-Math.round(sin(n*.4)*5),2,2,busy.name==='water'?'#aceaff':'#ffe7a6')
+    }
+   }
    if(!low&&!still&&season!==3)Breeze.flutter(box,w,h,time,season)
    if(!still)Motion.paint(ox,oy)
    if(!hidden||studio.people)for(const r of everyone()){
@@ -1525,6 +1543,7 @@ const Harbor=(()=>{
    if(expression&&ms<expression[1])Motion.bubble(x*tile-ox,y*tile-oy-38,expression[0])
    if(s.end>=0||s.festival>=0)lanterns(ox,oy,w,h,time)
    box(0,0,w,h,Almanac.light(s)[1])
+   if(!low)Breeze.veil(box,w,h,s.end>=0?0:s.energy,sky,time)
    if(s.end>=0||s.energy<=1)box(0,0,w,h,s.energy&&s.end<0?'#2a1c4a33':'#0d1a4a5c')
    if(!low&&(s.end>=0||s.energy<=2))seaLight(ox,oy,w,h,still?0:time,s.end>=0||s.energy<2)
    if(!low&&(s.end>=0||s.energy<=1)){skyglass(ox,oy,w,h,time,true);glints(ox,oy,w,h,time)}

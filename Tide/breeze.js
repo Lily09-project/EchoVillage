@@ -152,6 +152,38 @@ const Breeze=(()=>{
    }
   }
  }
- return {behind,flutter,air,coast,surf,cast,governor,facade,wrack}
+ // Atmospheric layers follow the same clock as the existing sky and water.
+ function veil(rect,w,h,energy,sky,t){
+  const hue=energy<=0?'#1d245c':energy===1?'#ff8157':energy>=5?'#ffd483':'#85d4ea'
+  const alpha=energy===1||energy===6?['24','20','1c','18','14','10','0c','08']:['12','10','0e','0c','0a','08','06','04']
+  for(let i=0;i<8;i++)rect(0,Math.floor(h*i/8),w,Math.ceil(h/8),hue+alpha[i])
+  if(energy>1&&sky!=='海霧'){
+   for(let i=0;i<4;i++){
+    const x=wrap(t*6+i*173,w+190)-180,y=wrap(i*87+40,h)
+    rect(x,y,144,19,'#253b6109');rect(x+26,y-8,93,35,'#253b6108')
+   }
+  }
+  if(sky==='海霧')for(let i=0;i<5;i++)rect(wrap(i*93-t*9,w+90)-90,wrap(72*i+18,h),90,9,'#eefaff20')
+ }
+ function eaves(rect,x,y,sky,t,season,festival,night){
+  if(sky==='陣雨'&&season!==3){
+   for(const k of [-29,29]){
+    const j=Math.floor((t*38+(k>0?13:0))%28)
+    if(j<23)rect(x+k,y-23+j,1,3,'#ccf4ff')
+    else rect(x+k-3,y,7,1,'#e2fcff')
+    rect(x+k-6,y+1,12,2,'#77a9ba99')
+   }
+  }
+  if(festival)for(let i=-2;i<=2;i++){
+   const a=x+i*10,b=y-26-Math.abs(i)
+   rect(a-2,b,5,5,['#fa8291','#62c6da','#e48339','#cc94da'][season])
+   rect(a-1,b,3,1,'#ffe990');rect(a,b+5,1,2,'#ac3b29')
+  }
+  if(night)for(const k of [-15,14]){
+   rect(x+k-4,y-19,4,6,'#ffe28b');rect(x+k+1,y-19,4,6,'#ffcf60')
+   rect(x+k-3,y-17,1,3,'#fffbc2')
+  }
+ }
+ return {veil,eaves,behind,flutter,air,coast,surf,cast,governor,facade,wrack}
 })()
 if(typeof module!=='undefined')module.exports=Breeze

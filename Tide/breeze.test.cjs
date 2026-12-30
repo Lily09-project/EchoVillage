@@ -98,3 +98,11 @@ test('butterflies and leaves use a bounded number of pixels even on wide display
   assert.ok(pixels.every(p=>p.slice(0,4).every(Number.isFinite)))
  }
 })
+
+test('sky bands distinguish morning and dusk; rain stops at frozen eaves',()=>{
+ const sample=(method,...args)=>{const pixels=[];B[method]((...p)=>pixels.push(p),...args);return pixels}
+ assert.notDeepEqual(sample('veil',320,200,6,'晴朗',0),sample('veil',320,200,1,'晴朗',0))
+ assert.equal(sample('eaves',50,60,'陣雨',0,3,false,false).length,0)
+ assert.equal(sample('eaves',50,60,'陣雨',0,0,false,false).length,4)
+ assert.equal(sample('eaves',50,60,'晴朗',0,1,true,true).length,21)
+})
