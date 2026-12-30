@@ -659,6 +659,87 @@ dialog.sheet::backdrop{background:#0b2632a8;backdrop-filter:blur(3px)}
 .sheet :is(.daily-life,.gift-actions) button:focus-visible{outline:2px solid #156771;outline-offset:2px}
 @media (max-width:480px){.daily-actions button,.gift-actions button{flex:1 1 124px}}
 .contrast .daily-life{border:2px solid #634e3a}
+.daily-life h3.daily-summary{margin:14px 0 4px}
+.drift-list{list-style:none;margin:0;padding:0}
+.drift-list li{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:6px 0;border-top:1px solid #a37c4538}
+.drift-list li span{margin-inline-end:auto}
+.drift-list small{color:#634e3a}
+.sheet .drift-stamps button{display:flex;align-items:center;justify-content:center;gap:6px;flex:1}
+.sheet .drift-stamps canvas,.sheet .drift-solved canvas{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
+.sheet .drift-solved canvas{width:32px;height:32px}
+/* 海港郵局 · shared by the harbor, festival, activity sheets and travel panels */
+body:not(.contrast){
+ --ink:#173d46;--paper:#fffaf0;--paper-2:#f5efda;--rule:#c4d6c9;--brass:#cf9250;--brass-lt:#ffdf93;
+ --sea:#123947;--teal:#12655f;--coral:#a34026;--foam:#fffdf2;
+ --deep:linear-gradient(#19726e,#10545a);--glass:linear-gradient(#164957fa,#0b3043fa);
+ --gold:linear-gradient(#ffea9e,#ffbf64);--lift:0 3px 0 #07253588,0 6px 14px #09283435;
+ --stationery:radial-gradient(#427d7010 1px,transparent 1px) 0 0/8px 8px,linear-gradient(150deg,#fffcf3 45%,#e8f4eb);
+ --coast:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20180%2036%22%20shape-rendering%3D%22crispEdges%22%3E%0A%3Cpath%20fill%3D%22%23478fab%22%20d%3D%22M0%200H180V36H0z%22/%3E%3Cpath%20fill%3D%22%2387cecc%22%20d%3D%22M0%2010H180V25H0z%22/%3E%0A%3Cpath%20fill%3D%22%23ffd49a%22%20d%3D%22M0%2017H180V25H0z%22/%3E%0A%3Cpath%20fill%3D%22%23fff1b0%22%20d%3D%22M92%2011h7v2h2v2h2v8H88v-8h2v-2h2z%22/%3E%0A%3Cpath%20fill%3D%22%23fff5d1%22%20d%3D%22M53%207h5V5h9v2h5v2H53zM129%209h4V7h7v2h8v2h-19zM73%2013h8v1h-8z%22/%3E%0A%3Cpath%20fill%3D%22%23479497%22%20d%3D%22M0%2021h53v-4h7v-2h7v3h5v2h8v2h5v3H0zM129%2020h10v-4h8v-2h7v3h26v8h-51z%22/%3E%0A%3Cpath%20fill%3D%22%23287c91%22%20d%3D%22M0%2023H180V36H0z%22/%3E%3Cpath%20fill%3D%22%237fd7cb%22%20d%3D%22M58%2025h21v1H58zM71%2029h11v1H71zM105%2031h9v1h-9zM78%2034h8v1h-8zM132%2029h9v1h-9z%22/%3E%0A%3Cpath%20fill%3D%22%23ffd174%22%20d%3D%22M87%2023h17v1H87zM90%2025h11v1H90zM93%2027h6v1h-6zM89%2029h9v1h-9zM93%2032h4v1h-4z%22/%3E%0A%3Cpath%20fill%3D%22%23153e50%22%20d%3D%22M102%2027h5v-2h6v-2h5v-3h12v2h5v2h5v3h4v1h-42zM113%2010h14v2h-14zM115%205h10v6h-10zM119%201h2v3h-2zM77%206h2v1h2V6h2v1h-2v1h-2V7h-2zM84%204h2v1h2V4h2v1h-2v1h-2V5h-2z%22/%3E%0A%3Cpath%20fill%3D%22%23fff4cb%22%20d%3D%22M116%2012h8v5h1v6h-10v-6h1zM117%207h6v3h-6zM72%2021h-6l6-7z%22/%3E%0A%3Cpath%20fill%3D%22%23e7643f%22%20d%3D%22M113%206l7-4%207%204zM116%2015h8v4h-8zM65%2022h11l-2%202h-7z%22/%3E%0A%3Cpath%20fill%3D%22%231b4757%22%20d%3D%22M119%2020h2v3h-2zM119%207h1v3h-1z%22/%3E%0A%3Cdefs%3E%3ClinearGradient%20id%3D%22fog%22%3E%3Cstop%20stop-color%3D%22%23103e50%22/%3E%3Cstop%20offset%3D%22.35%22%20stop-color%3D%22%23103e50%22%20stop-opacity%3D%220%22/%3E%3Cstop%20offset%3D%22.72%22%20stop-color%3D%22%23103e50%22%20stop-opacity%3D%220%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23103e50%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20fill%3D%22url%28%23fog%29%22%20d%3D%22M0%200H180V36H0z%22/%3E%3C/svg%3E");
+}
+body:not(.contrast) #harbor .card{
+ background:linear-gradient(110deg,#103949 38%,#10465ce3 70%,transparent),var(--coast) 68% bottom/auto 100% no-repeat,#164153;
+ border:2px solid #ffe6ae;box-shadow:inset 0 0 0 2px #143945,var(--lift);text-shadow:0 1px 3px #062432
+}
+body:not(.contrast) #harbor .card:is(:hover,:focus-visible){background:var(--gold);text-shadow:none}
+body:not(.contrast) #hudPower i{border-radius:50% 50% 50% 2px;transform:rotate(-35deg);height:.86em}
+body:not(.contrast) #harbor .quest button:not(:hover,:focus-visible){
+ background:linear-gradient(45deg,transparent 9px,#eabe7e 0) right top/13px 13px no-repeat,#fff8e2;
+ border:1px solid #b97a47;border-left:5px solid #dd6840;border-radius:4px 11px 11px 4px;box-shadow:0 3px #16425360
+}
+body:not(.contrast) #harbor .tools{background:#0b3043f5;border:2px solid #fed497;box-shadow:inset 0 0 0 2px #246167,var(--lift)}
+body:not(.contrast) #harbor .tools button:not(:hover,:focus-visible,[aria-pressed=true]){background:linear-gradient(#275968,#143d4d);border-color:#51818a}
+body:not(.contrast) #harbor .tools button[data-digit]::before{background:#072e3d;color:#ffde9d;border-radius:4px;padding:1px 3px;z-index:1}
+body:not(.contrast) #harbor .use{border:2px solid #fff2c0;box-shadow:0 3px #994828,var(--lift)}
+body:not(.contrast) :is(dialog.sheet,#shade article,.estate,.tide-home,#orchard,#fair,.tideGallery,#wardrobe,.expedition,main .panel){
+ background:var(--stationery);color:var(--ink);border-color:#f6ce88;box-shadow:inset 0 0 0 3px #fffdf4,var(--sheet)
+}
+body:not(.contrast) dialog.sheet::backdrop,body:not(.contrast) #shade{background:#082d40b8;backdrop-filter:blur(4px)}
+body:not(.contrast) .sheet header,body:not(.contrast) #shade article[data-mode=hub] h1{
+ background:linear-gradient(90deg,#113e50 20%,#0e4352f2 38%,transparent 67%,#103d4c9c 88%),var(--coast) 70% bottom/auto 100% no-repeat,#103e50;
+ border-bottom:3px solid #f4bd71;margin-bottom:12px;color:#fff9df;text-shadow:0 2px 2px #163345
+}
+body:not(.contrast) #shade article[data-mode=hub] h1{padding:10px 16px;border-radius:12px}
+body:not(.contrast) .sheet header h2{color:#fff9df}
+body:not(.contrast) .sheet header span{background:#092e40e8;color:#ffe7ac;border-radius:6px;padding:0 5px}
+body:not(.contrast) .sheet .shut{color:#153e49;background:var(--gold);border-color:#fff3bb;box-shadow:0 2px #8f4a30}
+body:not(.contrast) :is(.sheet h3,.hub h2,#shade article h1,.sheet strong,.daily-goal b){color:#124e53}
+body:not(.contrast) :is(.sheet h3,.hub h2){border-bottom:1px solid #adcac0;padding-left:10px;border-left:4px solid #df7445}
+body:not(.contrast) .sheet :is(.card:not(.gold),.hero .side,.line,.task,.lesson.past),body:not(.contrast) #shade #choices .hub button.tile:nth-child(n):not(:hover,:focus-visible){
+ background:#fffef8;color:#173f4c;border-color:#bed3c9;box-shadow:0 2px 0 #a7c7bb,0 5px 10px #1648550e;border-radius:12px
+}
+body:not(.contrast) .hub canvas{border-radius:8px 8px 3px 3px}
+body:not(.contrast) .sheet nav button:not([aria-pressed=true],.main){color:#194f55;background:#e3f2ea;border-color:#9dc7bd}
+body:not(.contrast) .sheet :is(nav button[aria-pressed=true],button.main,.daily-claim){background:var(--deep);color:#fffef2;border-color:#0e484c;box-shadow:0 2px #103d44}
+body:not(.contrast) .sheet button:not(:disabled,.dot):is(:hover,:focus-visible){outline:2px solid #c05128;outline-offset:1px}
+body:not(.contrast) .sheet .say{background:#fff4d8;border-color:#d56639;color:#493729}
+body:not(.contrast) .daily-life{background:#e3f3e9;border-color:#9fc7b9;color:#173e49}
+body:not(.contrast) .daily-goal{border-color:#aacdc2}
+body:not(.contrast) .sheet .bar i{background:linear-gradient(90deg,#197474,#59b79a)}
+body:not(.contrast) .sheet :is(.drift-stamps button,.drift-solved){border:2px dashed #78a9a2;background:#edf8ef;color:#17464c}
+body:not(.contrast) .sheet .drift-stamps button{padding-block:14px;flex-direction:column}
+body:not(.contrast) .sheet .drift-stamps canvas{width:40px;height:40px}
+@media(min-width:701px){
+ body:not(.contrast) dialog.sheet[data-id=drift-letter]{width:min(92vw,720px)}
+ body:not(.contrast) .sheet header{min-height:80px}
+}
+@media(max-width:700px){
+ body:not(.contrast) .sheet header{gap:6px;background-position:center,right bottom;background-image:linear-gradient(90deg,#103e50 12%,#0f40519e),var(--coast)}
+ body:not(.contrast) .sheet header span:empty{display:none}
+}
+body:not(.contrast) #shade #choices :is(.destinations,.chips){display:flex;flex-wrap:wrap;gap:7px;margin-block:12px}
+body:not(.contrast) #shade #choices .destinations button:nth-child(n){flex:1 0 auto;color:#fffdf2;background:var(--deep);border:1px solid #10545a;box-shadow:0 2px #093945}
+body:not(.contrast) #shade #choices .destinations button:is(:hover,:focus-visible){background:var(--gold);color:#173e49}
+body:not(.contrast) .satchel li:nth-child(odd){background:#e4f2ea}
+body:not(.contrast) .satchel input{border:1px solid #86ada7;border-radius:10px;background:#fffef8;color:#143e47}
+body:not(.contrast) .gazette{background:#fff3d4;border-color:#b0693d}
+body:not(.contrast) :is(#ocean,#roam,#isle,#stroll) :is(nav button,output){background:var(--glass);color:var(--foam);border-color:#ffe0a0;box-shadow:var(--lift)}
+body:not(.contrast) :is(#ocean,#roam,#isle,#stroll) button:is(:hover,:focus-visible){background:var(--gold);color:#173e49}
+body:not(.contrast) .sheet header span{justify-self:start}
+body:not(.contrast) .sheet output:empty{min-height:6px}
+@media(max-width:700px){
+ body:not(.contrast) .sheet header{margin-right:-12px;width:calc(100% + 24px)}
+ body:not(.contrast) #shade article[data-mode=hub] h1{background-position:center,60% bottom;background-image:linear-gradient(90deg,#103e50 12%,#0f4051df 52%,transparent 72%),var(--coast)}
+}
 </style>
 <div id="splash" aria-hidden="true"><i></i><b>回聲村</b><span>群島來信</span></div>
 <main>

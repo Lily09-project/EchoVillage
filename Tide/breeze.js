@@ -121,6 +121,21 @@ const Breeze=(()=>{
    }
   }
  }
- return {air,coast,surf,cast,governor,facade}
+ // Painted into the terrain cache so the wet edge and driftwood stay visible in compact modes.
+ function wrack(rect,x,y,mask,seed){
+  if(!mask)return
+  const wet='#c3845666',edge='#f8ddad9c'
+  if(mask&1){rect(x,y,16,2,wet);rect(x+seed%5,y+2,8,1,edge)}
+  if(mask&2){rect(x+14,y,2,16,wet);rect(x+13,y+seed%5,1,8,edge)}
+  if(mask&4){rect(x,y+14,16,2,wet);rect(x+seed%5,y+13,8,1,edge)}
+  if(mask&8){rect(x,y,2,16,wet);rect(x+2,y+seed%5,1,8,edge)}
+  const a=x+4+seed%6,b=y+4+seed%7
+  if(seed%5===0){
+   rect(a,b,5,2,'#956b55');rect(a+1,b-1,4,1,'#b18566');rect(a+4,b-2,2,1,'#b18566')
+  }else if(seed%3===0){
+   rect(a,b,4,1,'#a47766');rect(a+1,b-1,2,1,'#fff1ce');rect(a+2,b-2,1,1,'#ffdbc4')
+  }
+ }
+ return {air,coast,surf,cast,governor,facade,wrack}
 })()
 if(typeof module!=='undefined')module.exports=Breeze

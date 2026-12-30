@@ -5,9 +5,24 @@ const DailyLife=(()=>{
  const codes=['farm','fish','wood','talk','beach']
  const treasures=[
   {name:'彩紋貝殼',message:'日光下看得見三道淡粉色的紋。',coins:3},
-  {name:'漂流瓶',message:'瓶裡寫著：「看到雙帆船時，記得替我向港口招手。」',coins:1},
+  {name:'漂流瓶',coins:1},
   {name:'沖上岸的小寶箱',message:'木盒的銅扣鬆了，裡面還有幾枚貝幣。',coins:8}
  ]
+ const bottleId=1
+ const stamps=[
+  ['燈塔','#ac4a39','..###../.#####./..#.#../..###../..###../.#####./.#####.'],
+  ['船帆','#25636e','...#.../...##../...###./...####/...#.../#######/.#####.'],
+  ['貝殼','#894568','.#.#.#./######./#######/.#####./..###../...#.../..###..']
+ ]
+ const letters=[
+  ['岸邊的塔頂會亮起來，替夜裡還沒回家的人照路。',0,'看守塔的人把窗臺讓給一隻燕子。最近夜裡有兩盞燈，一盞給船，另一盞給牠。'],
+  ['風一來，它就在船桅上張開。',1,'裁縫在新帆背面縫了一個小口袋。裡頭有一張回港的航線圖，給第一次掌舵的人。'],
+  ['退潮後可以撿到它。把它貼在耳邊，聽起來像海。',2,'妹妹說她在貝殼裡聽到兩個人聊天。我湊近一聽，原來是她自己在小聲學海浪。'],
+  ['它的光從高處轉過海面，船家抬頭就知道港口在哪裡。',0,'我把每天第一束燈光留給外海。等到它照回自己的窗子，才想起水壺還沒關。'],
+  ['水手會在沒風時把它收起，遇到順風時再升上桅杆。',1,'今天風很輕，連補帆用的線都收得比船快。大家索性停下來，在甲板上分了一塊麵包。'],
+  ['住過的小生物離開後，浪把空殼送上岸。',2,'今年撿到第一枚有缺角的貝殼。我把它留在桌上，剛好能托住寫給你的筆。']
+ ]
+ const letter=day=>letters[(day-1)%letters.length]
  const starts=[0,1,2,3,4]
  const start=()=>({day:0,progress:0,paid:0,finds:0,greeted:false})
  const int=(v,max)=>Number.isSafeInteger(v)&&v>=0&&v<=max
@@ -57,9 +72,9 @@ const DailyLife=(()=>{
   track(a,s,'talk')
   return true
  }
- function collect(a,s,id){
+ function collect(a,s,id,stamp){
   const d=today(a,s.day)
-  if(s.end!==-1||!int(id,treasures.length-1)||d.finds&1<<id||!credit(a,treasures[id].coins))return false
+  if(s.end!==-1||!int(id,treasures.length-1)||d.finds&1<<id||(id===bottleId&&stamp!==letter(s.day)[1])||!credit(a,treasures[id].coins))return false
   a.dailyLife={...d,finds:d.finds|1<<id}
   track(a,s,'beach')
   return true
@@ -67,6 +82,38 @@ const DailyLife=(()=>{
  // One different type at each of three reachable stretches of sand.
  const site=(day,band,length)=>hash(day,139+band*13)%length
  const treasure=(day,band)=>(band+hash(day,517)%3)%3
+ function icon(sh,parent,id){
+  const [,color,pixels]=stamps[id]
+  sh.canvas(parent,16,16,()=>{
+   pixels.split('/').forEach((row,y)=>[...row].forEach((pixel,x)=>{
+    if(pixel==='#')box(x*2+1,y*2+1,2,2,color)
+   }))
+  })
+ }
+ function openLetter(){
+  if(s.end!==-1)return
+  const day=s.day,[clue,answer,text]=letter(day)
+  return Sheet.open({id:'drift-letter',title:'潮線來信',paint(sh){
+   if(day!==s.day){sh.el(sh.body,'p','潮水帶來了新信。');return}
+   if(today(arch,day).finds&1<<bottleId){
+    icon(sh,sh.row('drift-solved'),answer)
+    sh.el(sh.body,'h3','瓶裡的信')
+    sh.el(sh.body,'p',text,'say')
+    return
+   }
+   sh.el(sh.body,'p','選出和瓶塞上這句話相配的印章。')
+   sh.el(sh.body,'p',clue,'say')
+   const row=sh.row('row drift-stamps')
+   stamps.forEach(([label],id)=>{
+    const button=sh.button(row,label,()=>{
+     if(day!==s.day||s.end!==-1){sh.note('潮水帶來了新信。');return}
+     if(id!==answer){sh.note('印章對不上，再讀讀瓶塞上的話。');return}
+     if(sh.act(()=>collect(arch,s,bottleId,id),'讀到一封信，收到 '+treasures[bottleId].coins+' 貝幣。'))sh.dialog.querySelector('.shut')?.focus()
+    })
+    icon(sh,button,id)
+   })
+  }})
+ }
  function diary(sh){
   const d=today(arch,s.day),group=sh.el(sh.body,'section','','daily-life')
   sh.el(group,'h3','每日小目標')
@@ -81,8 +128,22 @@ const DailyLife=(()=>{
   const resident=who(s.day,Townsfolk.people.length)
   sh.button(row,'前往海灘拾物',()=>{sh.close();Harbor.findTreasure()},{off:d.finds===7})
   if(!d.greeted)sh.button(row,'找'+Townsfolk.people[resident].name+'聊聊',()=>{sh.close();Harbor.goTo('folk'+resident)})
-  sh.el(group,'p','今日拾物 '+treasures.filter((_,i)=>d.finds&1<<i).length+' / 3','daily-summary')
+  const finds=treasures.filter((_,i)=>d.finds&1<<i).length
+  sh.el(group,'h3','今日拾物 '+finds+' / '+treasures.length,'daily-summary')
+  const list=sh.el(group,'ul','','drift-list')
+  const locations=Harbor.beachStops(arch,s)
+  treasures.forEach((item,id)=>{
+   const entry=sh.el(list,'li')
+   sh.el(entry,'span',item.name)
+   const found=Boolean(d.finds&1<<id)
+   const location=locations.find(stop=>stop.id===id)
+   sh.el(entry,'small',found?'已拾起':location?.area??'今日未出現')
+   if(id===bottleId){
+    if(found)sh.button(entry,'重讀今日來信',()=>{sh.close();openLetter()})
+    else if(location)sh.button(entry,'追蹤漂流瓶',()=>{sh.close();Harbor.goTo('beach'+id,false)})
+   }
+  })
  }
- return {start,valid,today,goals,track,claim,who,giftDay,giftCoins,available,greet,collect,site,treasure,treasures,diary}
+ return {start,valid,today,goals,track,claim,who,giftDay,giftCoins,available,greet,collect,site,treasure,treasures,bottleId,openLetter,diary}
 })()
 if(typeof module!=='undefined')module.exports=DailyLife

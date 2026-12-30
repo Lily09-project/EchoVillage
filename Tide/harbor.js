@@ -543,6 +543,7 @@ const Harbor=(()=>{
  }
  // Everything the traveller can use right now, rebuilt after each committed action.
  const lamps=[[126.5,129],[130,129],[126.5,132],[130,132],[126.5,210],[131,210]]
+ const shoreAreas=['西岸沙灘','碼頭西側','東岸沙灘']
  const wrack=[
   [[64,203],[67,205],[70,207],[73,209],[76,210],[79,211],[82,213],[85,214]],
   [[102,219],[105,220],[108,220],[111,221],[114,221],[117,221],[120,222]],
@@ -557,7 +558,7 @@ const Harbor=(()=>{
    if(finds&1<<id)return []
    const offset=life.site(base.day,k,band.length)
    const point=band.slice(offset).concat(band.slice(0,offset)).find(([u,v])=>walk(u,v))
-   return point?[{id,x:point[0],y:point[1]}]:[]
+   return point?[{id,x:point[0],y:point[1],area:shoreAreas[k]}]:[]
   })
  }
  function findTreasure(){
@@ -566,6 +567,7 @@ const Harbor=(()=>{
   goTo(nearest.id,false)
  }
  function pickTreasure(id){
+  if(id===DailyLife.bottleId)return DailyLife.openLetter()
   const item=DailyLife.treasures[id]
   const wrong=Sheet.save(()=>DailyLife.collect(arch,s,id))
   panel(item.name,wrong||item.message+'　貝幣 +'+item.coins)
@@ -587,7 +589,7 @@ const Harbor=(()=>{
    fn:()=>kin?Kin.resident(id):id<3?interact(5+id):Tales.resident(id),person:true}))
   stops.push({name:'別院庭門',verb:'走進',x:118,y:129,id:'yardgate',fn:()=>Estate.open(true)})
   for(const {id,x,y} of beachStops(arch,s)){
-   stops.push({name:DailyLife.treasures[id].name,verb:'撿起',x,y,id:'beach'+id,treasure:id,near:true,up:15,fn:()=>pickTreasure(id)})
+   stops.push({name:DailyLife.treasures[id].name,verb:'撿起',x,y,id:'beach'+id,treasure:id,near:true,up:25,fn:()=>pickTreasure(id)})
   }
   grounds.forEach(g=>stops.push({name:g.name,verb:g.verb,x:g.at[0],y:g.at[1],up:g.up,id:g.id,fn:g.open}))
   if(arch.home.cat&&!arch.errand.out&&arch.homestead.dug!==s.day){const [a,b]=safe(...Homestead.burrow(s.day));stops.push({name:'貓咪發現的東西',verb:'挖開',x:a,y:b,up:20,id:'dig',fn:dig})}
@@ -1107,7 +1109,13 @@ const Harbor=(()=>{
    for(let a=0;a<16;a++)for(let b=0;b<16;b++){
     const u=cx*16+a,v=cy*16+b
     const type=extra.has(u+size*v)&&kind(u,v)==='sea'?'sand':built[0]&&footbridge(u,v)||built[1]&&pier(u,v)?'bridge':kind(u,v)
-    ground(a*tile,b*tile,type,(u*71+v*119+u*v)%397,season,kind(u,v+1),kind(u,v-1))
+    const detail=(u*71+v*119+u*v)%397
+    ground(a*tile,b*tile,type,detail,season,kind(u,v+1),kind(u,v-1))
+    if(type==='sand'){
+     const coast=Number(kind(u,v-1)==='sea')|Number(kind(u+1,v)==='sea')<<1|
+      Number(kind(u,v+1)==='sea')<<2|Number(kind(u-1,v)==='sea')<<3
+     Breeze.wrack(box,a*tile,b*tile,coast,detail)
+    }
     if(type==='sea'||type==='river'){
      const mask=Breeze.coast(u,v,wet)
      if(mask){
