@@ -79,11 +79,32 @@ test('all shoreline variants appear in reachable, distinct sand cells and pay on
  assert.equal(cells.size,24)
  s.day=3
  assert.equal(Daily.collect(a,s,3),false)
- assert.ok(Daily.collect(a,s,1))
+ assert.ok(Daily.collect(a,s,1,2))
  const next=read(a,s).arch
- assert.equal(Daily.collect(next,s,1),false)
+ assert.equal(Daily.collect(next,s,1,2),false)
  assert.equal(Harbor.beachStops(next,s).some(r=>r.id===1),false)
  s.end=1
  assert.deepEqual(Harbor.beachStops(next,s),[])
  assert.equal(Daily.collect(next,s,0),false)
+})
+
+test('the bottle accepts only the matching stamp and saves a single reward',()=>{
+ const clues=[0,1,2,0,1,2]
+ for(const [offset,answer] of clues.entries()){
+  const {a,s}=world()
+  s.day=offset+1
+  const before=a.home.coins
+  for(const bad of [undefined,'0',-1,3,(answer+1)%3,(answer+2)%3]){
+   assert.equal(Daily.collect(a,s,1,bad),false)
+   assert.deepEqual(a.dailyLife,Daily.start())
+   assert.equal(a.home.coins,before)
+  }
+  assert.ok(Daily.collect(a,s,1,answer))
+  assert.equal(a.home.coins,before+1)
+  const next=read(a,s).arch
+  assert.equal(Daily.collect(next,s,1,answer),false)
+  s.day+=6
+  assert.ok(Daily.collect(next,s,1,answer))
+  assert.equal(next.home.coins,before+2)
+ }
 })

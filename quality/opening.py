@@ -1912,9 +1912,69 @@ def daily_life(page):
     g.check()
 
 
+
+def drift_letter(page):
+    g = Player(page)
+    page.goto(GAME)
+    # Set the day and start near the eastern sandbar, without collecting any items.
+    page.evaluate("""() => {
+        s.day=2;
+        if(!commitVoyage())throw Error('failed to prepare the day');
+        localStorage.setItem('echo.place.'+slot,JSON.stringify([156,215]));
+    }""")
+    page.reload()
+    saved_before = page.evaluate(SAVED)
+    g.tool('手帳')
+    diary = page.get_by_role('dialog', name='今日手帳')
+    bottle = diary.locator('.drift-list li').filter(has_text='漂流瓶')
+    assert '東岸沙灘' in bottle.inner_text()
+    bottle.get_by_role('button',name='追蹤漂流瓶').tap()
+    page.wait_for_function("document.querySelector('#harbor output').textContent.startsWith('回聲港')")
+    page.locator('#harbor .use').filter(has_text='撿起漂流瓶').tap()
+    letter = page.get_by_role('dialog',name='潮線來信')
+    assert '船桅' in letter.inner_text()
+    assert letter.locator('.drift-stamps canvas').count()==3
+    assert letter.locator('.drift-stamps button').evaluate_all(
+        'all => all.every(b => b.getBoundingClientRect().height>=44 && b.getBoundingClientRect().right<=innerWidth)')
+    letter.get_by_role('button',name='燈塔',exact=True).tap()
+    assert '印章對不上' in letter.locator('output').inner_text()
+    assert page.evaluate(SAVED)==saved_before
+    page.screenshot(path=OUT/'tide94-stamps-390.png')
+    # Force the primary write to fail. Keep the correct stamp available for retry.
+    page.evaluate("""() => {
+        window.writeDriftSlot=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(key,value){
+            if(key===saveKey)throw new DOMException('test quota','QuotaExceededError');
+            return window.writeDriftSlot.call(this,key,value);
+        }
+    }""")
+    letter.get_by_role('button',name='船帆',exact=True).tap()
+    assert '儲存失敗' in letter.locator('output').inner_text()
+    assert page.evaluate(SAVED)==saved_before
+    assert page.evaluate('DailyLife.today(arch,s.day).finds===0')
+    page.evaluate('() => { Storage.prototype.setItem=window.writeDriftSlot }')
+    letter.get_by_role('button',name='船帆',exact=True).tap()
+    assert '裁縫' in letter.inner_text()
+    kept = page.evaluate(SAVED)
+    assert kept['version']==16
+    assert kept['arch']['dailyLife']['finds']==2
+    assert kept['arch']['home']['coins']==saved_before['arch']['home']['coins']+1
+    page.reload()
+    g.tool('手帳')
+    assert '今日拾物 1 / 3' in diary.inner_text()
+    assert '已拾起' in bottle.inner_text()
+    bottle.get_by_role('button',name='重讀今日來信').tap()
+    assert '裁縫' in letter.inner_text()
+    assert letter.locator('.drift-stamps button').count()==0
+    assert page.evaluate(SAVED)==kept
+    page.screenshot(path=OUT/'tide94-letter-390.png')
+    letter.get_by_role('button',name='關閉').tap()
+    g.check()
+
+
 if __name__ == '__main__':
     part = sys.argv[2] if len(sys.argv) > 2 else 'all'
-    jobs = {'daily-life': daily_life, 'harbor-life': harbor_life, 'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
+    jobs = {'drift-letter': drift_letter, 'daily-life': daily_life, 'harbor-life': harbor_life, 'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
             'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days, 'tide9': tide9, 'light': harbor_light, 'audit-followup': audit_followup,
             'audit-bulletin': audit_bulletin, 'audit-museum': audit_museum,
             'audit-lamp': audit_lamp, 'audit-guest': audit_guest,
@@ -1929,7 +1989,9 @@ if __name__ == '__main__':
         browser = pw.chromium.launch(channel='msedge')
         for name, job in jobs.items():
             if part in ('all', name):
-                context = browser.new_context(offline=True, reduced_motion='reduce', viewport={'width': 1280, 'height': 720})
+                touch = name == 'drift-letter'
+                viewport = {'width': 390, 'height': 844} if touch else {'width': 1280, 'height': 720}
+                context = browser.new_context(offline=True, reduced_motion='reduce', viewport=viewport, has_touch=touch)
                 try:
                     job(context.new_page())
                 finally:

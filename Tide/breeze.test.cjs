@@ -69,3 +69,17 @@ test('rainbow is still under reduced motion and storm does not flash the whole f
  assert.deepEqual(scene({storm:true,still:true}),scene({still:true}))
  assert.deepEqual(scene({storm:true,low:true}),scene({low:true}))
 })
+
+test('the cached wet-sand edge paints only the sea-facing sides and stays in its tile',()=>{
+ const draw=(mask,seed)=>{
+  const pixels=[]
+  B.wrack((...p)=>pixels.push(p),64,80,mask,seed)
+  return pixels
+ }
+ assert.deepEqual(draw(0,15),[])
+ assert.deepEqual(draw(4,1).map(p=>p.slice(0,4)),[[64,94,16,2],[65,93,8,1]])
+ assert.equal(draw(2,15).length,5)
+ for(let seed=0;seed<397;seed++)for(const [x,y,w,h] of draw(15,seed)){
+  assert.ok(x>=64&&y>=80&&x+w<=80&&y+h<=96)
+ }
+})

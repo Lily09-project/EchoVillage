@@ -1,5 +1,28 @@
 # Echo Village 發布檢查表
 
+## 9.4 · 潮線來信與海港郵局介面
+
+| 範圍 | 驗收依據 | 本機結果 |
+| --- | --- | --- |
+| 漂流瓶 | 從手帳追蹤、拾取、印章答錯再試、讀信及重讀，檢查當天狀態 | 通過 |
+| 共用介面 | 1100×690 與 390×844 檢視港區、主選單、手帳。確認燈塔標題、捷徑間距、手機關閉鍵與工具列 | Edge 模擬視窗通過 |
+| 既有功能 | 每日目標、HUD 對比、版面、兩條祭典路線 | 通過 |
+| 跨引擎 | 港口移動、導覽、拜訪與關閉 | Chromium、Firefox、WebKit 通過 |
+
+重跑時先用 `node Tide/pack.cjs` 打包，再執行以下 PowerShell 指令。此次 Node 測試 320 項通過。
+
+```powershell
+node --test Tide/*.test.cjs
+foreach ($part in 'drift-letter','daily-life','audit-hud-contrast','layout','village','sea') {
+    python -X utf8 quality/opening.py reports/acceptance/ui94 $part
+    if ($LASTEXITCODE) { throw $part }
+}
+python -X utf8 quality/harbor_engines.py reports/acceptance/ui94
+```
+
+發布前需確認 PR 工作流程成功。合併後核對 master、Pages 部署 SHA、version.json 與入口 HTML 的 SHA-256，並確認 v16 存檔可重載。
+外部驗收仍待驗，包含實體手機、真人試玩、輔具與公開多人環境。未執行八小時耐久測試。
+
 ## 9.3 · 會呼吸的回聲港
 
 ### 功能與驗收
