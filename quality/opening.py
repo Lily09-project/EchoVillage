@@ -519,7 +519,7 @@ def town(page):
     page.wait_for_function('arch.album.days.some(Boolean)')
     shut()
     kept = page.evaluate(SAVED)
-    assert kept['version'] == 17
+    assert kept['version'] == 18
     page.reload()
     g.check()
     after = page.evaluate('JSON.parse(exportVoyage())')
@@ -719,6 +719,29 @@ def tide9(page):
     page.reload()
     g.check()
     assert page.evaluate(state) == expected
+
+
+def cove(page):
+    g = Player(page)
+    page.goto(GAME)
+    page.locator('#harbor .menu').click()
+    page.locator('#choices').get_by_role('button', name='今日手帳').click()
+    page.get_by_role('button', name='暗礁郵路').click()
+    panel = page.locator('dialog[data-id="cove"]')
+    clue = panel.locator('canvas').get_attribute('aria-label').split('為')[1].split('、')
+    assert set(clue) == {'浪花', '海鳥', '燈火'}
+    panel.get_by_role('button', name=clue[1], exact=True).click()
+    assert '重來' in panel.locator('output').inner_text()
+    for name in clue:
+        panel.get_by_role('button', name=name, exact=True).click()
+    assert '潮燈芯' in panel.inner_text()
+    panel.get_by_role('button', name='居民回信').click()
+    panel.get_by_role('button', name='分給鄰居').click()
+    assert '分享花圃' in panel.inner_text()
+    page.screenshot(path=OUT / 'cove.png')
+    page.reload()
+    assert page.evaluate('arch.cove.branch[0]===2 && arch.home.coins===68')
+    assert not g.errors, g.errors
 
 
 def allotment(page):
@@ -1519,7 +1542,7 @@ def audit_version_update(page):
         assert page.evaluate('commitVoyage()')
         assert page.evaluate("localStorage.getItem(saveKey+'.legacy')") == legacy
         current = page.evaluate('localStorage.getItem(saveKey)')
-        assert json.loads(current)['version'] == 17
+        assert json.loads(current)['version'] == 18
         assert not stale.evaluate('commitVoyage()')
         assert stale.evaluate('localStorage.getItem(saveKey)') == current
 
@@ -1943,7 +1966,7 @@ def daily_life(page):
     page.wait_for_function("!document.querySelector('#harbor output').textContent.startsWith('前往')",timeout=25000)
     find.click(timeout=25000)
     assert '貝幣 +' in page.locator('#body').inner_text()
-    assert page.evaluate(SAVED)['version']==17
+    assert page.evaluate(SAVED)['version']==18
     assert page.evaluate("localStorage.getItem(saveKey+'.legacy')")==old
     g.back()
     page.reload()
@@ -2036,7 +2059,7 @@ def drift_letter(page):
     letter.get_by_role('button',name='船帆',exact=True).tap()
     assert '裁縫' in letter.inner_text()
     kept = page.evaluate(SAVED)
-    assert kept['version']==17
+    assert kept['version']==18
     assert kept['arch']['dailyLife']['finds']==2
     assert kept['arch']['home']['coins']==saved_before['arch']['home']['coins']+1
     page.reload()
@@ -2054,7 +2077,7 @@ def drift_letter(page):
 
 if __name__ == '__main__':
     part = sys.argv[2] if len(sys.argv) > 2 else 'all'
-    jobs = {'allotment': allotment, 'menu-review': menu_review, 'drift-letter': drift_letter, 'daily-life': daily_life, 'harbor-life': harbor_life, 'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
+    jobs = {'cove': cove, 'allotment': allotment, 'menu-review': menu_review, 'drift-letter': drift_letter, 'daily-life': daily_life, 'harbor-life': harbor_life, 'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
             'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days, 'tide9': tide9, 'light': harbor_light, 'audit-followup': audit_followup,
             'audit-bulletin': audit_bulletin, 'audit-museum': audit_museum,
             'audit-lamp': audit_lamp, 'audit-guest': audit_guest,
@@ -2069,7 +2092,7 @@ if __name__ == '__main__':
         browser = pw.chromium.launch(channel='msedge')
         for name, job in jobs.items():
             if part in ('all', name):
-                touch = name in ('drift-letter','allotment')
+                touch = name in ('drift-letter','allotment','cove')
                 viewport = {'width': 390, 'height': 844} if touch else {'width': 1280, 'height': 720}
                 context = browser.new_context(offline=True, reduced_motion='reduce', viewport=viewport, has_touch=touch)
                 try:

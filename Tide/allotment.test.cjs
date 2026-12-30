@@ -11,6 +11,7 @@ test('v16 upgrades without changing other records and v17 rejects partial or fut
  const {a,read}=setup()
  delete a.allotment
  assert.deepEqual(read(16).arch,{...a,allotment:Y.start()})
+ assert.equal(read(17),null)
  assert.equal(read(),null)
  a.allotment=Y.start()
  assert.equal(read(A.format+1),null)
