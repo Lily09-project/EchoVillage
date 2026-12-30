@@ -721,12 +721,38 @@ def tide9(page):
     assert page.evaluate(state) == expected
 
 
+def fair_week(page):
+    g = Player(page)
+    page.goto(GAME)
+    # Isolate a season-end day to verify both the cap and the retry after failure.
+    page.evaluate('''() => {
+        s.day=28
+        arch.dailyLife={...DailyLife.start(),day:28,progress:8}
+        arch.allotment.pick=28
+        arch.allotment.cast=28
+        Diary.open(2)
+    }''')
+    panel = page.locator('dialog[data-id="diary"]')
+    claim = panel.get_by_role('button', name='週獎勵 · 24 貝幣')
+    assert claim.is_enabled()
+    page.evaluate('() => {window.realSave=commitVoyage;commitVoyage=()=>false}')
+    claim.click()
+    assert page.evaluate('arch.home.coins===60&&arch.cove.week===0')
+    assert '還原' in panel.locator('output').inner_text()
+    page.evaluate('() => {commitVoyage=window.realSave}')
+    claim.click()
+    assert '第 4 週已領取' in panel.inner_text()
+    page.reload()
+    assert page.evaluate('arch.home.coins===84&&arch.cove.week===4')
+    assert not g.errors, g.errors
+
+
 def cove(page):
     g = Player(page)
     page.goto(GAME)
     page.locator('#harbor .menu').click()
     page.locator('#choices').get_by_role('button', name='今日手帳').click()
-    page.get_by_role('button', name='暗礁郵路').click()
+    page.get_by_role('button', name='暗礁郵路', exact=True).click()
     panel = page.locator('dialog[data-id="cove"]')
     clue = panel.locator('canvas').get_attribute('aria-label').split('為')[1].split('、')
     assert set(clue) == {'浪花', '海鳥', '燈火'}
@@ -735,6 +761,9 @@ def cove(page):
     for name in clue:
         panel.get_by_role('button', name=name, exact=True).click()
     assert '潮燈芯' in panel.inner_text()
+    panel.get_by_role('button', name='走進潮洞').click()
+    assert '三短一長' in panel.inner_text()
+    panel.get_by_role('button', name='沿原路回去').click()
     panel.get_by_role('button', name='居民回信').click()
     panel.get_by_role('button', name='分給鄰居').click()
     assert '分享花圃' in panel.inner_text()
@@ -1691,6 +1720,7 @@ def audit_map_navigation(page):
     atlas.get_by_text('這一格不能走，請點道路或草地。', exact=True).wait_for()
     assert not atlas.get_by_role('button', name='走到旗子', exact=False).count()
     point(132, 130)
+    assert '路線 4 格' in atlas.locator('.atlas-goal').inner_text()
     atlas.get_by_role('button', name='4 倍', exact=True).click()
     assert atlas.get_by_role('button', name='4 倍', exact=True).get_attribute('aria-pressed') == 'true'
     atlas.get_by_label('地圖分類').select_option(label='居民')
@@ -2077,7 +2107,7 @@ def drift_letter(page):
 
 if __name__ == '__main__':
     part = sys.argv[2] if len(sys.argv) > 2 else 'all'
-    jobs = {'cove': cove, 'allotment': allotment, 'menu-review': menu_review, 'drift-letter': drift_letter, 'daily-life': daily_life, 'harbor-life': harbor_life, 'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
+    jobs = {'fair-week': fair_week, 'cove': cove, 'allotment': allotment, 'menu-review': menu_review, 'drift-letter': drift_letter, 'daily-life': daily_life, 'harbor-life': harbor_life, 'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
             'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days, 'tide9': tide9, 'light': harbor_light, 'audit-followup': audit_followup,
             'audit-bulletin': audit_bulletin, 'audit-museum': audit_museum,
             'audit-lamp': audit_lamp, 'audit-guest': audit_guest,

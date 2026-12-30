@@ -24,7 +24,7 @@ test('each passage requires its own stamp, correct puzzle and one reward',()=>{
   assert.ok(go('solve',i,solution));assert.ok(!go('solve',i,solution))
   assert.ok(read())
  }
- assert.equal(a.home.coins,156);assert.equal(a.cove.found,4095)
+ assert.equal(a.home.coins,192);assert.equal(a.cove.found,4095)
 })
 test('branches survive a reload and delayed gifts are paid once',()=>{
  for(const k of [1,2]){
@@ -36,4 +36,19 @@ test('branches survive a reload and delayed gifts are paid once',()=>{
   assert.equal(a.home.coins,84)
   assert.equal(read().arch.cove.branch[0],k)
  }
+})
+
+test('daily goals must coincide, week changes restore eligibility, festival bonus cannot repeat',()=>{
+ const {a,s,go}=setup()
+ const ready=()=>{a.dailyLife.day=a.allotment.cast=a.allotment.pick=s.day;a.dailyLife.progress=1}
+ assert.ok(!go('weekly'))
+ s.day=7;ready();assert.ok(go('weekly'));assert.ok(!go('weekly'))
+ s.day=8;assert.ok(!go('weekly'));ready();assert.ok(go('weekly'))
+ for(const day of [22,50,78,106]){
+  s.day=day;ready();assert.ok(go('weekly'));assert.ok(!go('weekly'))
+  assert.equal(C.payout(day-1),15);assert.equal(C.payout(day),24)
+ }
+ assert.equal(a.home.coins,60+30+96)
+ s.day=113;ready();a.home.coins=1e12
+ assert.ok(!go('weekly'));assert.equal(a.cove.week,16)
 })

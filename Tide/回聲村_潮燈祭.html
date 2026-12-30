@@ -791,6 +791,12 @@ body:not(.contrast) #shade article:has(.satchel){width:min(94%,780px)}
 body:not(.contrast) #shade [data-mode=slots] #choices>button[data-slot]{border-radius:4px 14px 14px 4px}
 body:not(.contrast) #shade article:not([data-mode=hub]) h1{border-left:4px solid #b85431;padding-left:.5em}
 body:not(.contrast) .sheet output:not(:empty){border-radius:8px;background:#fff0d4;padding-inline:6px}
+body:not(.contrast) .week-challenge{background:#f9efd2;border:1px solid #d99d55;padding:10px 14px;border-radius:12px}
+.sheet .week-challenge h3{margin-top:0}
+.sheet[data-id=cove] .hero canvas,.sheet[data-id=allotment] .hero canvas{max-width:560px}
+body:not(.contrast) .sheet .journeys button{flex:1;border-radius:8px;border:2px solid #8fcabc;background:linear-gradient(#367a69,#17534f);color:#fff9df}
+body:not(.contrast) .sheet .journeys button:first-child{background:linear-gradient(#286689,#174363);border-color:#86bcd2}
+body:not(.contrast) .sheet .journeys button::before{content:'';background:#ffda87;display:inline-block;width:.45em;height:.45em;transform:rotate(45deg);margin-right:.6em}
 </style>
 <div id="splash" aria-hidden="true"><i></i><b>回聲村</b><span>群島來信</span></div>
 <main>
@@ -10450,7 +10456,10 @@ const Diary=(()=>{
   if(guiding(arch,s))guideCard(sh,arch.diary.page,true)
   sh.el(sh.body,'p',n?'點一項就帶你過去。全部不做也沒關係，明天都還在，除了標「只有今天」的。':'今天沒有什麼非做不可的事。去散散步，或早點睡。')
   DailyLife.diary(sh)
-  const sideTrips=sh.row()
+  if(!arch.cove.found&&!arch.allotment.plot&&!arch.allotment.pick){
+   sh.el(sh.body,'p','第一次來？先到四季小院播種，三天後回來收成。想解謎就去暗礁郵路，第一張藏寶圖不需要船。','say')
+  }
+  const sideTrips=sh.row('row journeys')
   sh.button(sideTrips,'暗礁郵路',()=>{sh.close();Cove.show()})
   sh.button(sideTrips,'四季小院',()=>{sh.close();Allotment.show()},{cls:'main'})
   const paper=bulletin(arch,s.day)
@@ -10484,6 +10493,7 @@ const Diary=(()=>{
   if(d.page<10)sh.button(sh.row(),d.quiet?'重新在畫面上提醒':'先不用在畫面上提醒',()=>sh.act(()=>act(arch,s,'quiet'),'好的。'))
  }
  function weekPage(sh){
+  Cove.challenge(sh)
   sh.el(sh.body,'p','未來七天的天氣、海流和活動。先看好，再決定哪天出海。')
   const grid=sh.row('week')
   for(let n=0;n<7;n++){
@@ -10493,7 +10503,7 @@ const Diary=(()=>{
     if(sky==='晴朗'){oval(35,10,7,7,'#ffe27a');oval(35,10,5,5,'#fff2b0')}else if(sky==='陣雨'){oval(24,10,13,5,'#f4f8fa');for(let j=0;j<9;j++)line(9+j*4,17+j%3*3,8+j*4,21+j%3*3,'#d3f4ff')}else if(sky==='海霧'){for(let j=0;j<4;j++)oval(10+j*10,12+j%2*7,12,3,'#ffffffb0')}else for(let j=0;j<4;j++)line(4+j*3,8+j*5,34+j*3,6+j*5,'#ffffffc0')
     if(day%7===0){for(let j=0;j<7;j++)box(3+j*6,24-j%2,4,3,['#e2495f','#ffd35d','#5ec0a8'][j%3])}
    })
-   sh.el(e,'strong',n?n===1?'明天':'第 '+day+' 天':'今天');notes.push('春夏秋冬'[season]+'季 '+((day-1)%28+1)+' 日　'+sky,'海流　'+['平流','順流','逆流','渦流'][Seafaring.current(day)]);if(day%7===0)notes.push('釣魚大賽、牧場品評會');if(Hearth.jubilee(arch,day))notes.push('結婚紀念日');if((day-1)%28===0)notes.push('換季');sh.el(e,'span',notes.join('\n'));if(!n)e.classList.add('gold')
+   sh.el(e,'strong',n?n===1?'明天':'第 '+day+' 天':'今天');notes.push('春夏秋冬'[season]+'季 '+((day-1)%28+1)+' 日　'+sky,'海流　'+['平流','順流','逆流','渦流'][Seafaring.current(day)]);if(Cove.fair(day))notes.push('季末週獎勵 24 貝幣');if(day%7===0)notes.push('釣魚大賽、牧場品評會');if(Hearth.jubilee(arch,day))notes.push('結婚紀念日');if((day-1)%28===0)notes.push('換季');sh.el(e,'span',notes.join('\n'));if(!n)e.classList.add('gold')
   }
  }
  const open=(tab=0)=>s.end!==-1?panel('燈火仍明','看完祭典後再翻開手帳吧。'):Sheet.open({id:'diary',title:'今日手帳',tabs:['今天','十天引導 '+arch.diary.page+'/10','這一週'],tab,paint:sh=>[dayPage,guidePage,weekPage][sh.tab](sh)})
@@ -13162,12 +13172,14 @@ const Allotment=(()=>{
    const entry=preview?.[1]===pos?preview:d.decor.find(([id,p])=>p===pos&&id!==preview?.[0])
    if(!entry)continue
    const [id,,turn]=entry
+   c.save();c.translate(x,y-5);c.rotate(turn*Math.PI/2);c.translate(-x,5-y)
    box(x-7,y-7,15,6,wood);box(x-6,y-1,2,3,ink);box(x+4,y-1,2,3,ink)
    if(id===0){box(x-9,y-14,19,4,'#278a99');for(const u of [-6,6])box(x+u,y-10,1,6,wood)}
    if(id===1)for(const u of [-4,0,4])oval(x+u,y-9,2,4,'#357053')
    if(id===2){box(x-7,y-14,15,8,'#3b5079');box(x-1,y-12,3,3,cream)}
    if(id===3){oval(x,y-9,4,3,'#bb5934');box(x+4,y-11,3,2,cream)}
-   box(x+[-1,6,-1,-7][turn],y+[-7,-5,-3,-5][turn],2,2,'#fff1af')
+   box(x-1,y-7,2,2,'#fff1af')
+   c.restore()
    if(preview===entry&&d.decor.some(([item,at])=>item!==id&&at===pos)){
     box(x-10,y+3,21,2,'#bc3024')
    }else if(preview===entry)box(x-10,y+3,21,1,'#fff6c0')
@@ -13179,6 +13191,7 @@ const Allotment=(()=>{
    const d=arch.allotment,day=s.day,q=season(day),edit=sh.tab===2
    const hero=sh.row('hero'),view=sh.canvas(hero,160,96,()=>picture(d,day,arch.home.cat,edit?[id,pos,turn]:null),'四季小院全景')
    const side=sh.el(hero,'div','','side')
+   if(!edit)sh.el(side,'span','春夏秋冬'[q]+'季 · '+(28-(day-1)%28)+' 天後換季')
    const action=(text,op,i=0,off=false,msg='已儲存。')=>sh.button(side,text,()=>sh.act(()=>act(arch,s,op,i,pos,turn),msg),{off})
    if(!sh.tab){
     sh.el(side,'strong',d.plot?crops[d.plot[0]]+' · '+['播種','冒芽','結實','成熟'][stage(d.plot,day)]:'本季種子 · '+crops[q])
@@ -13246,7 +13259,11 @@ const Cove=(()=>{
     (t?d.branch[i]!==0&&count(d.found)>i&&(!(d.mail>>i&1)||t<day):!d.branch[i]&&!(d.mail>>i&1)))
  }
  const available=(a,i)=>num(i,11)&&(i===0||!!(a.visited>>i&1))
- const encounter=(day,i)=>(Math.imul(day,31)+i*7>>>0)%3
+ const encounter=(day,i)=>{
+  let seed=Math.imul(day+71,0x9e3779b1)^Math.imul(i+13,0x85ebca6b)
+  seed=Math.imul(seed^(seed>>>16),0x7feb352d)
+  return ((seed^(seed>>>15))>>>0)%3
+ }
  const key=(day,i)=>Array.from({length:3},(_,k)=>(i+encounter(day,i)+k*(1+i%2))%3)
  const week=day=>Math.ceil(day/7)
  function act(a,s,op,i=0,choice=0){
@@ -13255,7 +13272,10 @@ const Cove=(()=>{
   switch(op){
    case 'solve':
     if(!available(a,i)||d.found>>i&1||!Array.isArray(choice)||choice.length!==3||!key(day,i).every((v,k)=>choice[k]===v))return false
-    d.found|=1<<i;h.coins+=8;break
+    d.found|=1<<i
+    // Collections pay at the transition only; reopening the chart pays nothing.
+    h.coins+=8+(count(d.found)%4===0?12:0)
+    break
    case 'reply':
     if(i>=3||d.branch[i]||count(d.found)<=i||![1,2].includes(choice))return false
     d.days[i]=day;d.branch[i]=choice;break
@@ -13264,11 +13284,28 @@ const Cove=(()=>{
     d.mail|=1<<i;h.coins+=10+s.friends[i]*2;break
    case 'weekly':
     if(d.week===week(day)||!eligible(a,day))return false
-    d.week=week(day);h.coins+=15;break
+    d.week=week(day);h.coins+=payout(day);break
    default:return false
   }
   if(!valid(d,day)||!num(h.coins,1e12))return false
   a.cove=d;a.home=h;return true
+ }
+ const fair=day=>(day-1)%28>=21
+ const payout=day=>fair(day)?24:15
+ const fairs=['春種交換會','夏夜潮市','秋收長桌','冬日燈船']
+ function challenge(sh){
+  const day=s.day,d=arch.allotment,claimed=arch.cove.week===week(day)
+  const group=sh.el(sh.body,'section','','week-challenge')
+  sh.el(group,'h3',fair(day)?fairs[Letters.season()]+' · 季末加碼':'本週挑戰 · 港邊的一天')
+  const goals=[['手帳任一小目標',arch.dailyLife.day===day&&arch.dailyLife.progress!==0],['小院找香草',d.pick===day],['小院垂釣',d.cast===day]]
+  if(claimed){sh.el(group,'p','第 '+week(day)+' 週已領取，下一週從第 '+(week(day)*7+1)+' 天開始。');return}
+  sh.el(group,'p','同一天完成三項，每週限領一次。未完成可隔天重試。')
+  sh.el(group,'p',goals.map(([name,ok])=>(ok?'✓ ':'○ ')+name).join('　'))
+  const row=sh.el(group,'div','','row')
+  sh.button(row,'前往四季小院',()=>{sh.close();Allotment.show()})
+  sh.button(row,'週獎勵 · '+payout(day)+' 貝幣',()=>{
+   if(sh.act(()=>act(arch,s,'weekly'),'本週挑戰完成！'))Sound.work('stamp')
+  },{cls:'main',off:!eligible(arch,day)})
  }
  const eligible=(a,day)=>a.allotment.pick===day&&a.allotment.cast===day&&a.dailyLife.day===day&&a.dailyLife.progress!==0
  function inlet(i,sh){
@@ -13291,7 +13328,11 @@ const Cove=(()=>{
   },'從左至右的地標為'+order.map(n=>signs[n]).join('、'))
   const side=sh.el(row,'div','','side')
   sh.el(side,'strong',Arch.islands[i]+' · '+['漂木指向潮洞','海霧裡傳來鳥鳴','漁人送來半張海圖'][wind])
-  if(done){sh.el(side,'p','暗礁後方的航道已開通。收藏了'+relics[i]+'。');return}
+  if(done){
+   sh.el(side,'p','暗礁後方的航道已開通。收藏了'+relics[i]+'。')
+   sh.button(side,'走進潮洞',()=>{sh.state.inside=true;sh.draw()})
+   return
+  }
   sh.el(side,'p','從左至右，依地標開啟石門。三條藍線是浪花，白翼是海鳥，金色的是燈火。')
   sh.el(side,'strong',sh.state.code.map(n=>signs[n]).join(' → ')||'等待第一個記號')
   signs.forEach((name,k)=>sh.button(side,name,()=>{
@@ -13304,12 +13345,34 @@ const Cove=(()=>{
    }else sh.draw()
   }))
  }
+ function grotto(i,sh){
+  const lines=['石壁上刻著最早的燈號，三短一長。','岩縫送來汽笛的回聲。','松脂把遠航的樹葉封在石頭裡。','小魚沿著潮池的月光游動。','風箏線一直通到洞頂。','鐘聲從腳下的水面傳來。','退潮後，腳印裡長出雪白的晶體。','帆布織著一行遇難船員的名字。','石心裡有顆種子，仍留著一點綠。','鯨歌在岩穴裡繞了一整夜。','海水把星光投上石壁。','最後一封信的收件人，是下一位旅人。']
+  const hero=sh.row('hero')
+  sh.canvas(hero,144,72,()=>{
+   box(0,0,144,72,'#192443');box(0,51,144,21,'#19465f')
+   for(let n=0;n<24;n++){
+    const h=5+(n*17+i*13)%19
+    box(n*6,0,6,h,'#364162');box(n*6,h,4,2,'#506687')
+    box(n*6,52+n%6*3,4,1,'#4888aa')
+   }
+   for(const x of [14,30,104,120]){
+    const h=12+(x+i*7)%20
+    box(x,54-h,8,h,['#779dfa','#64d7bc','#db99c3'][i%3]);box(x,54-h,2,h,cream)
+   }
+   box(46,49,49,6,wood);box(46,48,49,1,cream);person(70,48,3,0,0)
+  },Arch.islands[i]+'的潮洞')
+  const side=sh.el(hero,'div','','side')
+  sh.el(side,'strong',Arch.islands[i]+' · '+relics[i])
+  sh.el(side,'p',lines[i],'say')
+  sh.button(side,'沿原路回去',()=>{sh.state.inside=false;sh.draw()})
+ }
  function show(tab=0){
   return Sheet.open({id:'cove',title:'暗礁郵路',tabs:['藏寶圖','居民回信','海藏圖鑑'],tab,paint(sh){
    const d=arch.cove
    sh.state.code??=[];sh.state.isle??=0
    sh.el(sh.body,'strong','航道 '+count(d.found)+' / 12　回信 '+count(d.mail)+' / 3')
    if(!sh.tab){
+    if(sh.state.inside)return grotto(sh.state.isle,sh)
     const bar=sh.row()
     Arch.islands.forEach((n,i)=>{if(available(arch,i))sh.button(bar,n,()=>{sh.state.isle=i;sh.state.code=[];sh.draw()},{on:i===sh.state.isle})})
     inlet(sh.state.isle,sh)
@@ -13325,18 +13388,20 @@ const Cove=(()=>{
      }else{
       sh.el(sh.body,'p','第 '+d.days[i]+' 天，你選了「'+(d.branch[i]===1?a:b)+'」。'+(d.branch[i]===1?left:right))
       sh.el(sh.body,'p',friend+'：「'+remark+'」\n'+who+'：「'+thanks+'」','say')
+      if(s.friends[i]>=2)sh.el(sh.body,'p',who+'悄悄留了一句話：「'+['明年一起來種第一排吧。','下次出航，船首的位置留給你。','來聽我哼完最後一段吧。'][i]+'」','memories')
       if(d.mail>>i&1)sh.el(sh.body,'strong','已收到謝禮')
       else if(s.day>d.days[i])sh.button(sh.row(),'收下回禮 · '+(10+s.friends[i]*2)+' 貝幣',()=>sh.act(()=>act(arch,s,'letter',i)))
       else sh.el(sh.body,'p','明天有回信。')
      }
     })
    }else{
+    sh.el(sh.body,'p','每開通四條航道，另獲 12 貝幣。'+(d.found===4095?'海藏全數收齊':'下一階段還需 '+(4-count(d.found)%4)+' 件'))
     const list=sh.row('list')
     relics.forEach((name,i)=>sh.el(list,'div',Arch.islands[i]+' · '+(d.found>>i&1?name:available(arch,i)?'可探索':'請先登岸調查'),'line'))
    }
   }})
  }
- return {start,valid,act,available,encounter,key,show,eligible,week,count}
+ return {challenge,payout,fair,start,valid,act,available,encounter,key,show,eligible,week,count}
 })()
 if(typeof module!=='undefined')module.exports=Cove
 
@@ -15201,7 +15266,7 @@ const Sound=(()=>{
   if(!on('ambient')||!ready())return
   noise('ambient',420,context.currentTime,3.4,.05,1.4,.4)
  }
- const works={wood:[[520,.09,.16],[180,.14,.12]],soil:[[430,.16,.1]],swish:[[2600,.16,.06]],water:[[1500,.24,.07],[2600,.16,.03]],shutter:[[3200,.03,.12],[1800,.05,.1]],splash:[[900,.3,.12]]}
+ const works={stamp:[[270,.12,.085],[1100,.06,.035]],wood:[[520,.09,.16],[180,.14,.12]],soil:[[430,.16,.1]],swish:[[2600,.16,.06]],water:[[1500,.24,.07],[2600,.16,.03]],shutter:[[3200,.03,.12],[1800,.05,.1]],splash:[[900,.3,.12]]}
  function work(kind){
   if(!works[kind]||!on('sfx')||!ready())return
   works[kind].forEach(([hz,length,level],i)=>noise('sfx',hz*(.92+Math.random()*.16),context.currentTime+(kind==='shutter'?i*.09:0),length,level))
@@ -15223,10 +15288,11 @@ const Sound=(()=>{
    if(name!==tune){tune=name;step=0;next=0}
    if(next<now)next=now+.1
    while(next<now+.7){
+    const indoors=!!document.querySelector('dialog[open]')
     const beat=songs[name].beat*(night?1.25:1)
     for(const [n,length,voice] of notes(name,step)){
      if(night&&voice==='pluck')continue
-     tone('music',261.63*2**((n-(night&&voice==='lead'?12:0))/12),next,beat*length+.15,{lead:.034,bass:.036,pluck:.013}[voice],voice==='lead'?(name==='winter'||night?'sine':'triangle'):voice==='bass'?'sine':'triangle')
+     tone('music',261.63*2**((n-(night&&voice==='lead'?12:0))/12),next,beat*length+.15,(indoors ? .62 : 1)*{lead:.034,bass:.036,pluck:.013}[voice],voice==='lead'?(name==='winter'||night?'sine':'triangle'):voice==='bass'?'sine':'triangle')
     }
     // A rest of two bars between rounds keeps the tune from wearing out.
     step++;next+=beat
@@ -15235,6 +15301,7 @@ const Sound=(()=>{
   }else next=0
   if(document.hidden||!Harbor.active||!on('ambient'))return
   ready()
+  if(now>waves&&(Letters.weather()==='東風'||Letters.weather()==='西風'))noise('ambient',620,now,3,.012,1,.55)
   if(now>waves){waves=now+5+Math.random()*4;if(arch.almanac.surf&&Harbor.shore())surf();if(Letters.weather()==='陣雨')noise('ambient',1900,now,8,.022,1,.3)}
   if(now>birds){
    birds=now+4+Math.random()*7
@@ -16047,23 +16114,29 @@ const Harbor=(()=>{
   return [128,130]
  }
  const gates=new Map([[0,1],[1,0]].map(([i,j])=>[portal[i][0]+size*portal[i][1],portal[j][0]+size*portal[j][1]]))
+ // BFS is synchronous. Clear only visited cells before returning the independent path.
+ const parents=new Int32Array(size*size).fill(-1),frontier=new Uint16Array(size*size)
  function route(x,y,u,v){
   if(!walk(x,y)||!walk(u,v))return []
-  const start=x+y*size,end=u+v*size
-  const from=new Int32Array(size*size).fill(-1),queue=[start]
-  from[start]=start
-  for(let i=0;i<queue.length&&from[end]<0;i++){
-   const at=queue[i],next=[at-1,at+1,at-size,at+size]
-   if(gates.has(at))next.push(gates.get(at))
-   for(const n of next){
-    if(from[n]===-1&&walk(n%size,Math.floor(n/size))){
-     from[n]=at
-     queue.push(n)
-    }
+  const start=x+y*size,end=u+v*size,from=parents,queue=frontier
+  let length=1
+  queue[0]=start;from[start]=start
+  function visit(n,at){
+   if(from[n]===-1&&walk(n%size,Math.floor(n/size))){
+    from[n]=at
+    queue[length++]=n
    }
+  }
+  for(let i=0;i<length&&from[end]<0;i++){
+   const at=queue[i]
+   if(at%size)visit(at-1,at)
+   if(at%size<size-1)visit(at+1,at)
+   visit(at-size,at);visit(at+size,at)
+   if(gates.has(at))visit(gates.get(at),at)
   }
   const path=[]
   if(from[end]>=0)for(let n=end;n!==start;n=from[n])path.push([n%size,Math.floor(n/size)])
+  for(let i=0;i<length;i++)from[queue[i]]=-1
   return path.reverse()
  }
  const roofs=[['#9f4244','#d96242','#ffb15c'],['#235865','#277b83','#79d8ba'],['#66406a','#a95879','#f8a075']]
@@ -16684,15 +16757,17 @@ const Harbor=(()=>{
   show();if(hidden)photo()
   menu.hidden=true
   if(!map)chart()
+  const trail=course.slice()
   let zoom=1,focus=[x,y],pin=null,search='',filter=0
   Sheet.open({id:'atlas',title:'回聲港地圖',paint(sh){
    const side=256/zoom,clamp=n=>Math.max(0,Math.min(size-side,Math.round(n-side/2)))
    const left=clamp(focus[0]),top=clamp(focus[1])
    const px=u=>(u-left)*zoom,py=v=>(v-top)*zoom
+   const path=pin?route(...safe(x,y),...pin):trail
    const view=sh.canvas(sh.body,256,256,()=>{
     c.drawImage(map,left/2,top/2,side/2,side/2,0,0,256,256)
     for(const r of stops)if(r.person){const at=spotOf(r);box(px(at.x)-1,py(at.y)-1,3,3,'#814b61')}
-    if(course.length)for(const [u,v] of course)box(px(u),py(v),2,2,'#ffdf69')
+    for(const [u,v] of path)box(px(u),py(v),2,2,'#ffdf69')
     const target=siteStop(objective().site)
     if(target>=0){
      const u=px(stops[target].x),v=py(stops[target].y)
@@ -16714,7 +16789,7 @@ const Harbor=(()=>{
    if(pin)sh.button(bar,'走到旗子 '+pin.join('、'),()=>{sh.close();navigate(...pin)})
    sh.el(sh.body,'p','紅點是你，紫點是居民。點陸地插旗，再放大或出發。')
    const main=objective()
-   sh.el(sh.body,'p','黃方塊 · '+main.tag+'　'+main.text+(course.length?'　路線剩 '+course.length+' 格':''),'atlas-goal')
+   sh.el(sh.body,'p','黃方塊 · '+main.tag+'　'+main.text+(path.length?'　路線 '+path.length+' 格':''),'atlas-goal')
    if(pin)sh.el(sh.body,'p','旗子距離 · 直線約 '+Math.ceil(Math.hypot(x-pin[0],y-pin[1]))+' 格')
    const supplies=main.supplies
    if(supplies)sh.el(sh.body,'p','目前材料 · '+supplies)

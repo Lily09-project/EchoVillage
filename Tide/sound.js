@@ -84,7 +84,7 @@ const Sound=(()=>{
   if(!on('ambient')||!ready())return
   noise('ambient',420,context.currentTime,3.4,.05,1.4,.4)
  }
- const works={wood:[[520,.09,.16],[180,.14,.12]],soil:[[430,.16,.1]],swish:[[2600,.16,.06]],water:[[1500,.24,.07],[2600,.16,.03]],shutter:[[3200,.03,.12],[1800,.05,.1]],splash:[[900,.3,.12]]}
+ const works={stamp:[[270,.12,.085],[1100,.06,.035]],wood:[[520,.09,.16],[180,.14,.12]],soil:[[430,.16,.1]],swish:[[2600,.16,.06]],water:[[1500,.24,.07],[2600,.16,.03]],shutter:[[3200,.03,.12],[1800,.05,.1]],splash:[[900,.3,.12]]}
  function work(kind){
   if(!works[kind]||!on('sfx')||!ready())return
   works[kind].forEach(([hz,length,level],i)=>noise('sfx',hz*(.92+Math.random()*.16),context.currentTime+(kind==='shutter'?i*.09:0),length,level))
@@ -106,10 +106,11 @@ const Sound=(()=>{
    if(name!==tune){tune=name;step=0;next=0}
    if(next<now)next=now+.1
    while(next<now+.7){
+    const indoors=!!document.querySelector('dialog[open]')
     const beat=songs[name].beat*(night?1.25:1)
     for(const [n,length,voice] of notes(name,step)){
      if(night&&voice==='pluck')continue
-     tone('music',261.63*2**((n-(night&&voice==='lead'?12:0))/12),next,beat*length+.15,{lead:.034,bass:.036,pluck:.013}[voice],voice==='lead'?(name==='winter'||night?'sine':'triangle'):voice==='bass'?'sine':'triangle')
+     tone('music',261.63*2**((n-(night&&voice==='lead'?12:0))/12),next,beat*length+.15,(indoors ? .62 : 1)*{lead:.034,bass:.036,pluck:.013}[voice],voice==='lead'?(name==='winter'||night?'sine':'triangle'):voice==='bass'?'sine':'triangle')
     }
     // A rest of two bars between rounds keeps the tune from wearing out.
     step++;next+=beat
@@ -118,6 +119,7 @@ const Sound=(()=>{
   }else next=0
   if(document.hidden||!Harbor.active||!on('ambient'))return
   ready()
+  if(now>waves&&(Letters.weather()==='東風'||Letters.weather()==='西風'))noise('ambient',620,now,3,.012,1,.55)
   if(now>waves){waves=now+5+Math.random()*4;if(arch.almanac.surf&&Harbor.shore())surf();if(Letters.weather()==='陣雨')noise('ambient',1900,now,8,.022,1,.3)}
   if(now>birds){
    birds=now+4+Math.random()*7

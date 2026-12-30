@@ -159,23 +159,29 @@ const Harbor=(()=>{
   return [128,130]
  }
  const gates=new Map([[0,1],[1,0]].map(([i,j])=>[portal[i][0]+size*portal[i][1],portal[j][0]+size*portal[j][1]]))
+ // BFS is synchronous. Clear only visited cells before returning the independent path.
+ const parents=new Int32Array(size*size).fill(-1),frontier=new Uint16Array(size*size)
  function route(x,y,u,v){
   if(!walk(x,y)||!walk(u,v))return []
-  const start=x+y*size,end=u+v*size
-  const from=new Int32Array(size*size).fill(-1),queue=[start]
-  from[start]=start
-  for(let i=0;i<queue.length&&from[end]<0;i++){
-   const at=queue[i],next=[at-1,at+1,at-size,at+size]
-   if(gates.has(at))next.push(gates.get(at))
-   for(const n of next){
-    if(from[n]===-1&&walk(n%size,Math.floor(n/size))){
-     from[n]=at
-     queue.push(n)
-    }
+  const start=x+y*size,end=u+v*size,from=parents,queue=frontier
+  let length=1
+  queue[0]=start;from[start]=start
+  function visit(n,at){
+   if(from[n]===-1&&walk(n%size,Math.floor(n/size))){
+    from[n]=at
+    queue[length++]=n
    }
+  }
+  for(let i=0;i<length&&from[end]<0;i++){
+   const at=queue[i]
+   if(at%size)visit(at-1,at)
+   if(at%size<size-1)visit(at+1,at)
+   visit(at-size,at);visit(at+size,at)
+   if(gates.has(at))visit(gates.get(at),at)
   }
   const path=[]
   if(from[end]>=0)for(let n=end;n!==start;n=from[n])path.push([n%size,Math.floor(n/size)])
+  for(let i=0;i<length;i++)from[queue[i]]=-1
   return path.reverse()
  }
  const roofs=[['#9f4244','#d96242','#ffb15c'],['#235865','#277b83','#79d8ba'],['#66406a','#a95879','#f8a075']]
@@ -796,15 +802,17 @@ const Harbor=(()=>{
   show();if(hidden)photo()
   menu.hidden=true
   if(!map)chart()
+  const trail=course.slice()
   let zoom=1,focus=[x,y],pin=null,search='',filter=0
   Sheet.open({id:'atlas',title:'回聲港地圖',paint(sh){
    const side=256/zoom,clamp=n=>Math.max(0,Math.min(size-side,Math.round(n-side/2)))
    const left=clamp(focus[0]),top=clamp(focus[1])
    const px=u=>(u-left)*zoom,py=v=>(v-top)*zoom
+   const path=pin?route(...safe(x,y),...pin):trail
    const view=sh.canvas(sh.body,256,256,()=>{
     c.drawImage(map,left/2,top/2,side/2,side/2,0,0,256,256)
     for(const r of stops)if(r.person){const at=spotOf(r);box(px(at.x)-1,py(at.y)-1,3,3,'#814b61')}
-    if(course.length)for(const [u,v] of course)box(px(u),py(v),2,2,'#ffdf69')
+    for(const [u,v] of path)box(px(u),py(v),2,2,'#ffdf69')
     const target=siteStop(objective().site)
     if(target>=0){
      const u=px(stops[target].x),v=py(stops[target].y)
@@ -826,7 +834,7 @@ const Harbor=(()=>{
    if(pin)sh.button(bar,'走到旗子 '+pin.join('、'),()=>{sh.close();navigate(...pin)})
    sh.el(sh.body,'p','紅點是你，紫點是居民。點陸地插旗，再放大或出發。')
    const main=objective()
-   sh.el(sh.body,'p','黃方塊 · '+main.tag+'　'+main.text+(course.length?'　路線剩 '+course.length+' 格':''),'atlas-goal')
+   sh.el(sh.body,'p','黃方塊 · '+main.tag+'　'+main.text+(path.length?'　路線 '+path.length+' 格':''),'atlas-goal')
    if(pin)sh.el(sh.body,'p','旗子距離 · 直線約 '+Math.ceil(Math.hypot(x-pin[0],y-pin[1]))+' 格')
    const supplies=main.supplies
    if(supplies)sh.el(sh.body,'p','目前材料 · '+supplies)
