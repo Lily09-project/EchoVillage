@@ -75,7 +75,13 @@ const Errand=(()=>{
  const face=()=>arch.homestead.cat[3]
  function desk(sh){
   const d=arch.errand
-  if(!arch.home.cat){sh.el(sh.body,'p','家裡還沒有貓。在「家園與工坊」收養一隻，牠就能開始幫鎮上的忙。');sh.button(sh.row(),'去家園與工坊',()=>{sh.close();Home.open()},{cls:'main'});return}
+  if(!arch.home.cat){
+   const invite=sh.row('invitation')
+   sh.canvas(invite,96,60,()=>sceneOf(0,0))
+   sh.el(invite,'p','家裡還沒有貓。在「家園與工坊」收養一隻，牠就能開始幫鎮上的忙。')
+   sh.button(invite,'去家園與工坊',()=>{sh.close();Home.open()},{cls:'main'})
+   return
+  }
   if(d.out){
    const [k,from]=d.out,e=list[k],home=back(d,s.day),hero=sh.row('hero'),view=sh.canvas(hero,96,60,()=>{},e.name),side=sh.el(hero,'div','','side'),show=()=>Sheet.ink(view,()=>sceneOf(k,Motion.calm()?0:performance.now()/1000,face()))
    show();sh.every(120,show)

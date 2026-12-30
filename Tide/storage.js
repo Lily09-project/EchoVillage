@@ -167,7 +167,8 @@ function slots(data=null){
    while(numbers.has(next)||!available(next))next++
    numbers.add(next)
   }
-  for(const n of [...numbers].sort((a,b)=>a-b)){
+  const ordered=[...numbers].sort((a,b)=>a-b)
+  for(const n of ordered){
    const k=slotKey(n),old=localStorage.getItem(k),backup=localStorage.getItem(k+'.previous')
    const d=decode(old),empty=old===null&&backup===null
    if(data&&(!empty||n===slot))continue
@@ -201,6 +202,12 @@ function slots(data=null){
    if(raw!==null)choices.push(['下載'+name,()=>downloadVoyage(raw)])
   }
   panel('存檔管理 · 槽 '+slot,'匯出可帶到另一台裝置。匯入僅寫入其他空槽。',choices.concat([['匯出目前進度',()=>downloadVoyage(exportVoyage())],['匯入檔案',pickFile]]))
+  $('shade').querySelector('article').dataset.mode='slots'
+  const buttons=$('choices').children
+  ordered.forEach((n,i)=>{
+   buttons[i].dataset.slot=n
+   if(n===slot)buttons[i].setAttribute('aria-current','true')
+  })
   for(const [i,d] of previews)thumbnail(d,i)
  }catch{panel('儲存權限不足','請先下載本頁的進度。',[['匯出目前進度',()=>downloadVoyage(exportVoyage())]])}
 }

@@ -38,7 +38,14 @@ const Snaps=(()=>{
  }
  function sheet(sh){
   const d=all(),n=wall().length
-  sh.el(sh.body,'p',d.length?'用拍照模式或地圖上的「拍照」拍下的照片，最近 '+most+' 張會留在這裡。挑 '+hung+' 張掛起來，走進家裡就看得到。照片只存在這台裝置，不會跟著存檔匯出。':'相簿還是空的。打開拍照模式，或在步行地圖上按「拍照」，照片就會收進來。')
+  if(!d.length){
+   const invite=sh.row('invitation')
+   News.picture('photo',sh.canvas(invite,96,44,()=>{}))
+   sh.el(invite,'p','相簿還是空的。打開拍照模式，或在步行地圖上按「拍照」，照片就會收進來。')
+   sh.button(invite,'打開相機',()=>{sh.close();Harbor.open();Harbor.photo()},{cls:'main'})
+   return
+  }
+  sh.el(sh.body,'p','用拍照模式或地圖上的「拍照」拍下的照片，最近 '+most+' 張會留在這裡。挑 '+hung+' 張掛起來，走進家裡就看得到。照片只存在這台裝置，不會跟著存檔匯出。')
   const grid=sh.row('cards wide')
   d.map((r,k)=>[r,k]).reverse().forEach(([r,k])=>{
    const e=sh.el(grid,'div','','photo'),img=sh.el(e,'img');img.src=r[2];img.alt=r[1];sh.el(e,'b',r[1]);sh.el(e,'small','第 '+r[0]+' 天')
@@ -47,7 +54,6 @@ const Snaps=(()=>{
    sh.button(e,'下載',()=>{const a=document.createElement('a');a.href=r[2];a.download='回聲村-第'+r[0]+'天.jpg';a.click()})
    sh.button(e,'丟掉',()=>{if(sh.state.drop!==r[2]){sh.state.drop=r[2];sh.note('再按一次「丟掉」，這張照片就會刪除。');return}write(d.filter((_,j)=>j!==k));sh.state.drop='';sh.draw()})
   })
-  if(!d.length)sh.button(sh.row(),'打開相機',()=>{sh.close();Harbor.open();Harbor.photo()},{cls:'main'})
  }
  return {all,keep,wall,stamp,frame,sheet}
 })()

@@ -236,6 +236,8 @@ function restart(){
  panel('重新啟程','確定要清除這座島的進度，從第一天開始嗎？',[['確定',()=>{
   s=Tide.start();arch=Arch.start(Home);settle();p.x=235;p.y=147;Harbor.home();save();refresh();toast('新的一天，從田地播種開始吧。')
  }]],'取消')
+ $('shade').querySelector('article').dataset.mode='restart'
+ $('choices').lastElementChild.focus({preventScroll:true})
 }
 function voyage(){
  if(s.end>=0)return festival()
