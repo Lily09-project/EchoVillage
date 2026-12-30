@@ -234,7 +234,7 @@ def main():
     gate('browser',browser)
     # Independent player stories, each in its own browser and profile.
     stories=['village','sea','rescue','deliver']
-    parts=['allotment','menu-review','drift-letter','daily-life','harbor-life','old','scenes','fitting','motion','town','days','layout','tide9','light','audit-followup','audit-bulletin','audit-museum','audit-lamp','audit-guest','audit-harbor-edges','audit-household','audit-expedition-log','audit-pony-coats','audit-hud-contrast','audit-coral-tide','audit-version-update','audit-reserve-bins','audit-beacon-endings','audit-map-navigation','audit-idle-prefetch','audit-annual-reel','audit-yard-stairs']
+    parts=['cove','allotment','menu-review','drift-letter','daily-life','harbor-life','old','scenes','fitting','motion','town','days','layout','tide9','light','audit-followup','audit-bulletin','audit-museum','audit-lamp','audit-guest','audit-harbor-edges','audit-household','audit-expedition-log','audit-pony-coats','audit-hud-contrast','audit-coral-tide','audit-version-update','audit-reserve-bins','audit-beacon-endings','audit-map-navigation','audit-idle-prefetch','audit-annual-reel','audit-yard-stairs']
     def opening():
         def check_opening(name):
             log=run('opening-'+name,[sys.executable,'quality/opening.py',str(OUT),name])

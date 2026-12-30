@@ -1460,6 +1460,18 @@ const Harbor=(()=>{
    }
    const at=(a,b,fn,r)=>{const px=a*tile-ox,py=b*tile-oy;if(shown(px,py,r))sprites.push([b,()=>fn(px,py)])}
    at(147,127.6,logs)
+   const [farm,lamp,treeStory]=arch.cove.branch
+   if(farm)at(farm===1?121:125,131,(a,b)=>{
+    for(let j=0;j<5;j++){box(a+j*3,b-6,1,6,'#44834b');box(a+j*3-1,b-8,3,3,farm===1?'#ffcd55':'#ff8491')}
+   })
+   if(lamp)at(lamp===1?125:130,133,(a,b)=>{
+    box(a,b-14,2,14,wood);box(a-2,b-16,6,7,ink);box(a-1,b-15,4,5,lamp===1?'#ff6840':'#64cfea')
+   })
+   if(treeStory)at(131,129,(a,b)=>{
+    box(a,b-13,2,13,wood)
+    if(treeStory===1)for(let i=0;i<5;i++)box(a+i*3,b-12+i%2,3,5,i%2?'#f57560':'#ffdc66')
+    else{box(a-5,b-13,12,8,ink);box(a-4,b-12,10,6,cream);box(a-2,b-10,6,1,wood)}
+   })
    for(const g of grounds)if(g.stand)at(g.mid[0],g.mid[1],(a,b)=>g.stand(a,b,time),90)
    Annals.lots.forEach(([u,v],k)=>at(u,v,(a,b)=>Annals.house(k,a,b,time),80))
    if(event>=0){const [a,b]=Happenings.list[event][1];at(a,b-.3,(u,v)=>Happenings.draw(event,u,v,time),70)}
