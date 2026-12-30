@@ -144,7 +144,15 @@ const Trail=(()=>{
    sh.el(sh.body,'p','一段心事要走六步，走遍半個鎮。最後怎麼收尾，由你決定。')
    const grid=sh.row('cards wide');tales.forEach((t,i)=>{
     const k=d.at[i],q=step(arch,i),ok=ready(arch,s,i),text=k===6?t.steps[5].ends[d.pick[i]][1]:k>=0?(today(arch,s,i)?'下一步　'+q.todo+(words(q.cost)?'　需要 '+words(q.cost):''):'明天　'+q.todo):ok?t.intro:'？　'+wait(i)
-    const e=sh.card(grid,k<0&&!ok?'還沒聽說的事':t.title,text,()=>{box(0,0,96,48,k===6?'#ffe8b0':'#dff0f4');box(0,38,96,10,'#a8d88a');if(k<0&&!ok)return;Townsfolk.draw(t.who,k===6?30:48,45,0,1);if(k===6)token(i,68,44,1);for(let j=0;j<6;j++){box(9+j*14,3,9,4,ink);box(10+j*14,4,7,2,j<k?'#e2795a':'#fffaf0')}},96,48)
+    const e=sh.card(grid,k<0&&!ok?'還沒聽說的事':t.title,text,()=>{box(0,0,96,48,k===6?'#ffe8b0':'#dff0f4');box(0,38,96,10,'#a8d88a');if(k<0&&!ok){
+     // A sealed envelope keeps the resident and their story a surprise.
+     oval(48,39,21,3,'#78af7c')
+     box(29,12,38,26,ink);box(30,13,36,24,'#fff7dc')
+     for(let x=0;x<18;x++)for(const u of [30+x,65-x])box(u,13+Math.floor(x*.7),1,2,'#ca935a')
+     oval(48,26,5,5,'#a93f30');box(47,23,2,6,'#ffde91');box(45,25,6,2,'#ffde91')
+     return
+    }
+    Townsfolk.draw(t.who,k===6?30:48,45,0,1);if(k===6)token(i,68,44,1);for(let j=0;j<6;j++){box(9+j*14,3,9,4,ink);box(10+j*14,4,7,2,j<k?'#e2795a':'#fffaf0')}},96,48)
     if(k===6)e.classList.add('gold');else if(k<0)sh.button(e,'問問看',()=>{if(sh.act(()=>act(arch,s,'begin',i),'記進心事本了。'))chime()},{cls:'main',off:!ok});else sh.button(e,'帶我去',()=>{sh.close();Harbor.open();Harbor.goTo('trail'+i,false)},{cls:'main',off:!today(arch,s,i)})
    })
   }})

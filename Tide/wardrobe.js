@@ -408,7 +408,7 @@ const Wardrobe=(()=>{
   const say=t=>note.textContent=t
   const worn=()=>String(draft)===String(current())
   const summary=()=>say(cuts[draft[5]]+' · '+hats[draft[0]]+' · '+tops[draft[2]]+' · '+legwear[draft[11]]+' · '+footwear[draft[13]]+(draft[8]?' · '+extras[draft[8]]:'')+(worn()?'':'　尚未穿上'))
-  tabs.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{tab=i;fill()};bar.append(b)})
+  tabs.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{tab=i;fill();b.scrollIntoView({block:'nearest',inline:'nearest'})};bar.append(b)})
   function choose(i,n){draft[i]=n;fill(true);summary()}
   function tile(label,wear,on,fn){
    const b=document.createElement('button'),pic=document.createElement('canvas'),name=document.createElement('span')

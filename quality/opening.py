@@ -721,6 +721,55 @@ def tide9(page):
     assert page.evaluate(state) == expected
 
 
+def menu_review(page):
+    """Check touch targets and the conservative default on the reset prompt."""
+    g = Player(page)
+    page.goto(GAME)
+
+    def choose(name):
+        page.locator('#harbor .menu').click()
+        page.locator('#choices').get_by_role('button', name=name, exact=True).click()
+
+    def targets(selector):
+        sizes = page.locator(selector).evaluate_all(
+            "els => els.map(e => [e.textContent,e.offsetWidth,e.offsetHeight])")
+        assert sizes and all(w >= 44 and h >= 44 for _, w, h in sizes), sizes
+
+    for w, h in [(320, 568), (568, 320), (390, 844), (1280, 720)]:
+        page.set_viewport_size({'width': w, 'height': h})
+        page.locator('#harbor .menu').click()
+        targets('#choices .chips button')
+        page.locator('#choices').get_by_role('button', name='職業與天賦').click()
+        targets('.sheet .pair button')
+        page.locator('.sheet .shut').click()
+        choose('重新遊玩')
+        targets('#choices button')
+        assert page.locator('#choices button:focus').inner_text() == '取消'
+        page.locator('#choices button').first.hover()
+        assert page.locator('#choices button').first.evaluate(
+            "e => getComputedStyle(e).backgroundColor === 'rgb(123, 41, 28)'")
+        assert page.locator('#choices button:focus').inner_text() == '取消'
+        before = page.evaluate('JSON.stringify([s,arch,localStorage])')
+        page.keyboard.press('Enter')
+        assert page.locator('#shade').is_hidden()
+        assert before == page.evaluate('JSON.stringify([s,arch,localStorage])')
+    page.set_viewport_size({'width': 320, 'height': 568})
+    for name in ('貓咪出任務', '相簿'):
+        choose(name)
+        assert page.locator('.invitation canvas').is_visible()
+        targets('.invitation button')
+        page.locator('.sheet .shut').click()
+    choose('存檔管理')
+    assert page.locator('#choices [aria-current=true]').get_attribute('data-slot') == '1'
+    assert page.locator('#choices [data-slot]').count() == 3
+    page.keyboard.press('Escape')
+    choose('原版潮燈祭畫面')
+    assert page.locator('#portName').is_visible()
+    assert page.locator('main>header .panel').evaluate(
+        "e => getComputedStyle(e).backgroundImage.includes('linear-gradient')")
+    assert not g.errors, g.errors
+
+
 def layout(browser):
     """No control overlaps another, leaves the screen or drops below 44 px at any size."""
     boxes = """()=>[...document.querySelectorAll('#harbor .card,#harbor .quest button,#harbor nav button,#harbor output,#harbor .radar,#harbor .pad,#harbor .use,#harbor .run,#harbor .tools,#harbor .hint')]
@@ -1974,7 +2023,7 @@ def drift_letter(page):
 
 if __name__ == '__main__':
     part = sys.argv[2] if len(sys.argv) > 2 else 'all'
-    jobs = {'drift-letter': drift_letter, 'daily-life': daily_life, 'harbor-life': harbor_life, 'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
+    jobs = {'menu-review': menu_review, 'drift-letter': drift_letter, 'daily-life': daily_life, 'harbor-life': harbor_life, 'village': lambda p: festival(p, 0), 'sea': lambda p: festival(p, 1), 'rescue': lambda p: letter(p, True),
             'deliver': lambda p: letter(p, False), 'old': old_save, 'scenes': scenes, 'fitting': fitting, 'motion': motion, 'town': town, 'days': days, 'tide9': tide9, 'light': harbor_light, 'audit-followup': audit_followup,
             'audit-bulletin': audit_bulletin, 'audit-museum': audit_museum,
             'audit-lamp': audit_lamp, 'audit-guest': audit_guest,
