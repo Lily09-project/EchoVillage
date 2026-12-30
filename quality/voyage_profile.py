@@ -71,7 +71,7 @@ with sync_playwright() as pw:
  prior=p.evaluate("localStorage.getItem(saveKey)")
  p.evaluate("first=>localStorage.setItem(saveKey+'.legacy',first)",first)
  visit(source)
- assert p.evaluate("slot===3&&Arch.format===15&&arch.wardrobe.wear[5]===0")
+ assert p.evaluate("slot===3&&Arch.format===16&&arch.wardrobe.wear[5]===0")
  assert p.evaluate("()=>{arch.wardrobe.wear[5]=39;arch.wardrobe.wear[6]='#123456';return commitVoyage()}")
  assert p.evaluate("localStorage.getItem(saveKey+'.before14')")==prior
  assert p.evaluate("localStorage.getItem(saveKey+'.legacy')")==first

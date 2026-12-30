@@ -234,7 +234,7 @@ def main():
     gate('browser',browser)
     # Independent player stories, each in its own browser and profile.
     stories=['village','sea','rescue','deliver']
-    parts=['harbor-life','old','scenes','fitting','motion','town','days','layout','tide9','light','audit-followup','audit-bulletin','audit-museum','audit-lamp','audit-guest','audit-harbor-edges','audit-household','audit-expedition-log','audit-pony-coats','audit-hud-contrast','audit-coral-tide','audit-version-update','audit-reserve-bins','audit-beacon-endings','audit-map-navigation','audit-idle-prefetch','audit-annual-reel','audit-yard-stairs']
+    parts=['daily-life','harbor-life','old','scenes','fitting','motion','town','days','layout','tide9','light','audit-followup','audit-bulletin','audit-museum','audit-lamp','audit-guest','audit-harbor-edges','audit-household','audit-expedition-log','audit-pony-coats','audit-hud-contrast','audit-coral-tide','audit-version-update','audit-reserve-bins','audit-beacon-endings','audit-map-navigation','audit-idle-prefetch','audit-annual-reel','audit-yard-stairs']
     def opening():
         def check_opening(name):
             log=run('opening-'+name,[sys.executable,'quality/opening.py',str(OUT),name])
@@ -256,14 +256,15 @@ def main():
     py=lambda label,script,*args,seconds=180:run(label,[sys.executable,script,*args],seconds=seconds).strip()
     out=str(OUT)
     long=[] if '--web-only' in sys.argv else [('odyssey',lambda:py('odyssey','quality/odyssey.py',out,seconds=420).splitlines()[-1])]
+    # Keep the mine browser startup and ten reloads clear of the other rendering lanes.
+    gate('mine-run',lambda:py('mine-run','quality/mine_run.py',out,seconds=420).splitlines()[-1])
     lanes([('harbor-atlas',lambda:py('harbor-atlas','tools/harbor_atlas.py',out)),
            ('harbor-editor',lambda:py('harbor-editor','quality/harbor_editor.py',out)),
            ('harbor-engines',lambda:py('harbor-engines','quality/harbor_engines.py',out).replace('\n',' / ')),
            ('reserve',lambda:py('reserve','quality/reserve.py',out)),
            ('life',lambda:py('life','quality/life.py',out).splitlines()[-1]),
            ('journey',lambda:py('journey','quality/archipelago.py',out))],
-          [('mine-run',lambda:py('mine-run','quality/mine_run.py',out,seconds=420).splitlines()[-1]),
-           ('transfer',lambda:py('transfer','quality/transfer.py',seconds=300).splitlines()[-1]),
+          [('transfer',lambda:py('transfer','quality/transfer.py',seconds=300).splitlines()[-1]),
            ('rooms',lambda:py('rooms','server/smoke.py').splitlines()[-1])],
           [('year',lambda:py('year','quality/year.py',out,seconds=420).splitlines()[-1]),
            ('decade',lambda:py('decade','quality/decade.py',out,seconds=420)),*long],

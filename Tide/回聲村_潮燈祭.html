@@ -648,6 +648,17 @@ dialog.sheet::backdrop{background:#0b2632a8;backdrop-filter:blur(3px)}
 #splash span{font:500 clamp(16px,3vmin,22px)/1.4 var(--serif);letter-spacing:.5em;text-indent:.5em;color:#cfe6ea}
 @keyframes splash-sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 @keyframes splash-off{to{visibility:hidden}}
+
+.daily-life{background:#fff6df;border:1px solid #bc9a65;border-radius:12px;padding:12px;margin:12px 0;color:#382b27}
+.daily-life h3{margin:0 0 5px;color:inherit}
+.daily-goal{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:7px 0;border-bottom:1px solid #a37c4538}
+.daily-goal small,.daily-summary{color:#634e3a}
+.sheet .daily-life button,.sheet .gift-actions button{min-height:44px;white-space:normal}
+.sheet .daily-claim{background:#215862;color:#fffdf4;border-color:#163f48}
+.sheet .gift-favourite{border-color:#955624;box-shadow:inset 0 -3px #dda759}
+.sheet :is(.daily-life,.gift-actions) button:focus-visible{outline:2px solid #156771;outline-offset:2px}
+@media (max-width:480px){.daily-actions button,.gift-actions button{flex:1 1 124px}}
+.contrast .daily-life{border:2px solid #634e3a}
 </style>
 <div id="splash" aria-hidden="true"><i></i><b>回聲村</b><span>群島來信</span></div>
 <main>
@@ -4850,14 +4861,14 @@ const Wildlife=(()=>{
  }
  const art={
   crab(x,y,t,n){const a=x+Math.round(sin(t*1.3+n)*9),leg=Math.round(sin(t*14+n));box(a-6,y-4,12,5,ink);box(a-5,y-4,10,4,'#ed6a4f');box(a-8,y-7,3,3,'#ed6a4f');box(a+5,y-7,3,3,'#ed6a4f');box(a-6+leg,y+1,2,2,ink);box(a+4-leg,y+1,2,2,ink);box(a-2,y-6,1,2,ink);box(a+2,y-6,1,2,ink)},
-  gull(x,y,t,n){const a=x+Math.round(Math.cos(t*.5+n)*34),b=y-36+Math.round(sin(t*.9+n)*8),f=Math.round(sin(t*8+n)*3);oval(a,y+2,5,2,'#283f5426');box(a-3,b,7,3,'#ffffff');box(a-8,b-f,6,2,'#eef6f7');box(a+3,b-f,6,2,'#eef6f7');box(a-9,b-f,2,2,ink);box(a+9,b-f,2,2,ink);box(a+4,b+1,2,1,'#f58c39')},
+  gull(x,y,t,n){const a=x+Math.round(Math.cos(t*.5+n)*34),b=y-36+Math.round(sin(t*.9+n)*8),f=Math.round(sin(t*8+n)*3);oval(a,y+2,7,2,'#283f5426');box(a-3,b,7,3,'#ffffff');box(a-5,b+2,3,1,'#b8d3e0');box(a-8,b-f,6,2,'#eef6f7');box(a+3,b-f,6,2,'#eef6f7');box(a-9,b-f,2,2,ink);box(a+9,b-f,2,2,ink);box(a+4,b+1,2,1,'#f58c39')},
   duck(x,y,t,n){const a=x+Math.round(sin(t*.35+n)*14),b=y+Math.round(sin(t*2+n)),d=Math.cos(t*.35+n)>0?1:-1;box(a-9,b+2,18,1,'#c9f7fb');oval(a,b-2,6,3,ink);oval(a,b-3,5,3,n%2?cream:'#b98251');box(a+d*5-2,b-9,5,6,n%2?cream:'#2f7d5c');box(a+d*8-1,b-7,3,2,'#f29a3d');box(a+d*5,b-8,1,1,ink)},
   deer(x,y,t,n){const nod=sin(t*.6+n)>.3?4:0;box(x-8,y-15,16,8,ink);box(x-7,y-14,14,6,'#b3703f');for(const u of [-6,-3,3,6])box(x+u,y-8,2,8,ink);box(x+6,y-22+nod,6,8,ink);box(x+7,y-21+nod,5,6,'#c98650');box(x+6,y-27+nod,1,6,wood);box(x+10,y-27+nod,1,6,wood);box(x+4,y-26+nod,2,1,wood);for(let j=0;j<3;j++)box(x-5+j*4,y-13,1,1,cream);box(x-9,y-14,2,3,cream)},
   squirrel(x,y,t,n){const hop=Math.max(0,Math.round(sin(t*3+n)*3)),a=x+Math.round(sin(t*.7+n)*7);oval(a-5,y-9-hop,4,6,'#8a4727');box(a-3,y-7-hop,7,6,'#b8643a');box(a+2,y-11-hop,5,5,'#b8643a');box(a+5,y-9-hop,1,1,ink);box(a+2,y-12-hop,1,2,ink);box(a+4,y-4-hop,2,2,cream)},
   hare(x,y,t,n){const hop=Math.max(0,Math.round(sin(t*4+n)*4)),a=x+Math.round(sin(t*.8+n)*10);oval(a,y-4-hop,6,4,'#8fa4ad');oval(a,y-5-hop,5,4,'#ffffff');box(a+3,y-10-hop,5,5,'#ffffff');box(a+4,y-16-hop,2,6,'#ffffff');box(a+7,y-15-hop,1,5,'#ffd0c9');box(a+6,y-9-hop,1,1,ink);box(a-7,y-6-hop,2,2,'#ffffff')},
   sparrow(x,y,t,n){const p=sin(t*5+n)>.4?1:0;for(let j=0;j<2;j++){const a=x+j*13;box(a-3,y-6+(p^j),7,4,'#9a6a45');box(a+2,y-8+(p^j),4,4,'#7a4a30');box(a+6,y-6+(p^j),2,1,'#f29a3d');box(a-2,y-3+(p^j),4,1,cream);box(a,y-1,1,2,ink)}},
   hedgehog(x,y,t,n){const a=x+Math.round(sin(t*.3+n)*9);oval(a,y-4,7,4,ink);for(let j=0;j<6;j++)box(a-6+j*2,y-9+(j%2),1,3,'#8a6a55');box(a+5,y-5,5,3,'#d9b08a');box(a+9,y-5,1,1,ink)},
-  butterfly(x,y,t,n){for(let j=0;j<2;j++){const a=x+Math.round(sin(t*.8+n+j*2)*16),b=y-13+Math.round(Math.cos(t*1.1+n+j)*8),f=sin(t*13+j)>0?3:1,col=['#ffb1ae','#fff3a1','#a9cdf5','#d3b1f2'][(n+j)%4];box(a-f,b-2,f,3,col);box(a+1,b-2,f,3,col);box(a,b-2,1,4,ink)}},
+  butterfly(x,y,t,n){for(let j=0;j<2;j++){const a=x+Math.round(sin(t*.8+n+j*2)*16),b=y-13+Math.round(Math.cos(t*1.1+n+j)*8),f=sin(t*13+j)>0?3:1,col=['#ffb1ae','#fff3a1','#a9cdf5','#d3b1f2'][(n+j)%4];box(a-f,b-2,f,3,col);box(a+1,b-2,f,3,col);box(a,b-2,1,4,ink);if(f===3){box(a-3,b-2,1,1,'#fffbdf');box(a+3,b-2,1,1,'#fffbdf')}}},
   dragonfly(x,y,t,n){const a=x+Math.round(sin(t*1.7+n)*20),b=y-17+Math.round(sin(t*2.6+n)*5);box(a-5,b,9,1,'#2f8f9b');box(a+3,b-1,3,3,'#2f8f9b');box(a-1,b-3,5,2,'#d9fbffb0');box(a-1,b+2,5,2,'#d9fbffb0')},
   firefly(x,y,t,n){for(let j=0;j<4;j++){const g=sin(t*1.8+n+j*1.7);if(g<-.2)continue;const a=x+Math.round(sin(t*.5+j*2+n)*24),b=y-12+Math.round(Math.cos(t*.6+j*3)*13);oval(a,b,3,3,'#eaff7a30');box(a,b,2,2,g>.4?'#fbffb0':'#cfe86a')}}
  }
@@ -4998,7 +5009,7 @@ const Motion=(()=>{
 
  // What people think, in a small bubble over the head.
  const icons={
-  wave:'b.b.b/bbb../.bb../.bb../.bb..',heart:'.r.r./rrrrr/rrrrr/.rrr./..r..',note:'..kkk/..k.k/..k.k/kkk.k/kk.kk',bang:'..r../..r../..r../...../..r..',dots:'...../...../k.k.k/...../.....',
+  smile:'...../.y.y./...../y...y/.yyy.',wave:'b.b.b/bbb../.bb../.bb../.bb..',heart:'.r.r./rrrrr/rrrrr/.rrr./..r..',note:'..kkk/..k.k/..k.k/kkk.k/kk.kk',bang:'..r../..r../..r../...../..r..',dots:'...../...../k.k.k/...../.....',
   zzz:'bbbb./..b../.b.../bbbb./.....',sun:'y.y.y/.yyy./yyyyy/.yyy./y.y.y',ask:'.kkk./k...k/..kk./...../..k..',fish:'...../bbb.b/kbbbb/bbb.b/.....'
  }
  const inks={r:'#e2495f',k:'#393451',b:'#3f86b5',y:'#eaa12c'}
@@ -6572,6 +6583,7 @@ const Townsfolk=(()=>{
  // Where people like to be after lunch.
  const social=[[123,133],[146,154],[139,148],[128,216],[87,189],[167,65],[146,154],[128,189]]
  const ties=words('老友 拌嘴搭檔 師徒 鄰居 合夥人 棋友 歌友 信友')
+ const daily=()=>node?require('./dailylife.js'):DailyLife
  const likes=['金麥','銀魚','松木','麵包']
 
  // Shops: name, keeper, colours, then three trays with a clue for every choice.
@@ -6741,6 +6753,7 @@ const Townsfolk=(()=>{
   }
   if(!num(coins,1e12)||bag.some(n=>!num(n,1e10))||!num(bread,1e10)||!valid(d,day))return false
   home.coins=coins;Object.assign(a,spare);a.townsfolk=d;a.home=home;s.bag=bag;s.bread=bread
+  if(op==='talk')daily().track(a,s,'talk')
   return true
  }
 
@@ -6930,16 +6943,42 @@ const Townsfolk=(()=>{
   return Sheet.open({id:'neighbour',title:p.name+'　'+p.job,tabs:[],paint(sh){
    const d=arch.townsfolk,first=d.seen[i]!==s.day,view=sh.canvas(sh.row('hero'),200,74,()=>{},p.name)
    const mates=[prev(i),i,next(i)]
-   const paintView=()=>Sheet.ink(view,()=>{const t=Motion.calm()?0:performance.now()/1000;box(0,0,200,74,['#cfeef4','#dfe8ec','#cfe8f8','#b8cfd8'][['晴朗','海霧','東風','陣雨'].indexOf(Letters.weather())]??'#ffe2b8');box(0,54,200,20,['#a8d88a','#8fd07a','#e8c078','#eef6fa'][Letters.season()]);for(let j=0;j<9;j++)oval(12+j*23,54,14,7,['#8cc474','#6fb862','#d99a4a','#dfeaf0'][Letters.season()]);c.save();c.translate(100,68);c.scale(1.7,1.7);draw(i,0,0,0,t,0,1,sh.state.pose??null);c.restore();if(bond(d,i,s.day)>6)draw(mates[2],156,64,0,t+1,-1,0);if(bond(d,mates[0],s.day)>6)draw(mates[0],44,64,0,t+2,1,0)})
+   const paintView=()=>Sheet.ink(view,()=>{const t=Motion.calm()?0:performance.now()/1000;box(0,0,200,74,['#cfeef4','#dfe8ec','#cfe8f8','#b8cfd8'][['晴朗','海霧','東風','陣雨'].indexOf(Letters.weather())]??'#ffe2b8');box(0,54,200,20,['#a8d88a','#8fd07a','#e8c078','#eef6fa'][Letters.season()]);for(let j=0;j<9;j++)oval(12+j*23,54,14,7,['#8cc474','#6fb862','#d99a4a','#dfeaf0'][Letters.season()]);c.save();c.translate(100,68);c.scale(1.7,1.7);draw(i,0,0,0,t,0,1,sh.state.pose??null);c.restore();const reaction=sh.state.reaction;if(reaction&&performance.now()<reaction.until)Motion.bubble(102,27-(Motion.calm()?0:Math.round(sin(t*6)*3)),reaction.icon);if(bond(d,i,s.day)>6)draw(mates[2],156,64,0,t+1,-1,0);if(bond(d,mates[0],s.day)>6)draw(mates[0],44,64,0,t+2,1,0)})
    paintView();sh.every(110,paintView)
    sh.el(sh.body,'p','「'+(sh.state.say??(first?p.hello:words2(i,line)))+'」','say')
-   sh.el(sh.body,'p',hearts(d.heart[i])+'　住在'+districts[p.home]+'　喜歡'+likes[hash(i,3)%4])
+   sh.el(sh.body,'p',hearts(d.heart[i])+'　住在'+districts[p.home]+'　最喜歡'+likes[favourite(i)])
    const memory=recall(d,i,s.day),news=rumour(d,i,s.day)
    if(memory)sh.el(sh.body,'p',memory,'memories')
    if(news)sh.el(sh.body,'p',news.text+'　今天聊天額外增加 1 點好感。','rumour')
    const row=sh.row()
-   sh.button(row,first?'聊聊 ♥':'再聊一句',()=>{line++;const text=news?.text??words2(i,line);sh.state.say=text;if(first)go(sh,'今天聊過了，感情好了一點。','talk',i);else sh.draw()},{cls:'main'})
-   likes.forEach((n,j)=>sh.button(row,'送'+n,()=>{sh.state.say=j===favourite(i)?'是'+n+'！我一定要告訴'+people[next(i)].name+'。':'謝謝你，我會好好用。';go(sh,'收下了禮物。','gift',i,j)},{off:d.gift[i]===s.day||(j<3?s.bag[j]:s.bread)<1}))
+   const react=(icon,text)=>{sh.state.say=text;sh.state.reaction={icon,until:performance.now()+3200}}
+   sh.button(row,first?'聊聊 ♥':'再聊一句',()=>{
+    const wrong=first?Sheet.save(()=>act(arch,s,'talk',i)):''
+    if(!wrong){line++;react(news?'bang':first?'smile':'dots',news?.text??words2(i,line))}
+    sh.draw()
+    if(wrong||first)sh.note(wrong||'今天聊過了，感情好了一點。')
+   },{cls:'main'})
+   if(DailyLife.available(arch,s,i,count)){
+    sh.el(sh.body,'p','「早啊！有空聽我說說港口的事嗎？」','daily-summary')
+    sh.button(row,'回應招呼',()=>{
+     const tip=DailyLife.giftDay(s.day)
+     const wrong=Sheet.save(()=>DailyLife.greet(arch,s,i,count))
+     if(!wrong)react(tip?'heart':'smile','「'+HarborLife.story(s.day)+'」')
+     sh.draw();sh.note(wrong||(tip?'居民送了 '+DailyLife.giftCoins+' 貝幣。':'和鄰居聊了一會兒。'))
+    },{cls:'main'})
+   }
+   const gifts=sh.row('row gift-actions')
+   likes.forEach((n,j)=>{
+    const match=j===favourite(i)
+    sh.button(gifts,'送'+n+(match?'（最愛）':''),()=>{
+     const wrong=Sheet.save(()=>act(arch,s,'gift',i,j))
+     if(!wrong){
+      react(match?'heart':'smile',match?'是'+n+'！我一定要告訴'+people[next(i)].name+'。':'謝謝你，我會好好用。')
+      Harbor.emote('folk'+i,match?'heart':'smile')
+     }
+     sh.draw();sh.note(wrong||(match?'送中了最喜歡的禮物。':'收下了禮物。'))
+    },{cls:match?'gift-favourite':'',off:d.gift[i]===s.day||(j<3?s.bag[j]:s.bread)<1})
+   })
    sh.el(sh.body,'h3','委託 '+d.done[i]+' / 3')
    const t=task(d,i)
    if(!t)sh.el(sh.body,'p','三件事都辦好了。「'+p.tasks[2].thanks+'」')
@@ -10258,6 +10297,7 @@ const Diary=(()=>{
   const list=today(),n=list.flat().length
   if(guiding(arch,s))guideCard(sh,arch.diary.page,true)
   sh.el(sh.body,'p',n?'點一項就帶你過去。全部不做也沒關係，明天都還在，除了標「只有今天」的。':'今天沒有什麼非做不可的事。去散散步，或早點睡。')
+  DailyLife.diary(sh)
   const paper=bulletin(arch,s.day)
   const details=sh.el(sh.body,'details','','gazette')
   sh.el(details,'summary','回聲港早報 · '+paper.headline)
@@ -12732,9 +12772,99 @@ if(typeof module!=='undefined')module.exports=HarborLife
 
 </script><script>
 'use strict'
+// Only the current day's progress is needed. Schedule and finds are reproducible after reloading.
+const DailyLife=(()=>{
+ const labels=['照料潮燈田地','釣起一條銀魚','到柴堆取木','和鎮上居民聊天','到沙灘拾物']
+ const codes=['farm','fish','wood','talk','beach']
+ const treasures=[
+  {name:'彩紋貝殼',message:'日光下看得見三道淡粉色的紋。',coins:3},
+  {name:'漂流瓶',message:'瓶裡寫著：「看到雙帆船時，記得替我向港口招手。」',coins:1},
+  {name:'沖上岸的小寶箱',message:'木盒的銅扣鬆了，裡面還有幾枚貝幣。',coins:8}
+ ]
+ const starts=[0,1,2,3,4]
+ const start=()=>({day:0,progress:0,paid:0,finds:0,greeted:false})
+ const int=(v,max)=>Number.isSafeInteger(v)&&v>=0&&v<=max
+ const hash=(day,salt)=>{
+  let n=Math.imul(day^salt,0x9e3779b1)
+  n=Math.imul(n^(n>>>16),0x85ebca6b)
+  return (n^(n>>>13))>>>0
+ }
+ function goals(day){
+  const first=(day-1)%labels.length
+  return starts.slice(first).concat(starts.slice(0,first)).slice(0,3)
+ }
+ const mask=day=>day?goals(day).reduce((bits,k)=>bits|1<<k,0):0
+ function valid(d,day){
+  return !!d&&Object.keys(d).length===5&&int(d.day,day)&&int(d.progress,31)&&
+   (d.progress&~mask(d.day))===0&&int(d.paid,31)&&(d.paid&~d.progress)===0&&
+   int(d.finds,7)&&typeof d.greeted==='boolean'&&
+   (!!d.day||!d.finds&&!d.greeted)&&
+   (!(mask(d.day)&16)||Boolean(d.progress&16)===Boolean(d.finds))
+ }
+ const today=(a,day)=>a.dailyLife?.day===day?a.dailyLife:{...start(),day}
+ function track(a,s,code){
+  const id=codes.indexOf(code),d=today(a,s.day)
+  if(s.end!==-1||id<0||!(mask(s.day)&1<<id)||d.progress&1<<id)return false
+  a.dailyLife={...d,progress:d.progress|1<<id}
+  return true
+ }
+ const giftCoins=4
+ const goalCoins=5
+ function credit(a,coins){
+  if(a.home.coins+coins>1e12)return false
+  a.home={...a.home,coins:a.home.coins+coins}
+  return true
+ }
+ function claim(a,s,id){
+  const d=today(a,s.day)
+  if(s.end!==-1||!int(id,labels.length-1)||!(d.progress&1<<id)||d.paid&1<<id||!credit(a,goalCoins))return false
+  a.dailyLife={...d,paid:d.paid|1<<id}
+  return true
+ }
+ const who=(day,count)=>hash(day,921)%count
+ const giftDay=day=>day>=2&&day%3===2
+ const available=(a,s,id,count)=>s.end===-1&&id===who(s.day,count)&&!today(a,s.day).greeted
+ function greet(a,s,id,count){
+  if(!available(a,s,id,count)||giftDay(s.day)&&!credit(a,giftCoins))return false
+  a.dailyLife={...today(a,s.day),greeted:true}
+  track(a,s,'talk')
+  return true
+ }
+ function collect(a,s,id){
+  const d=today(a,s.day)
+  if(s.end!==-1||!int(id,treasures.length-1)||d.finds&1<<id||!credit(a,treasures[id].coins))return false
+  a.dailyLife={...d,finds:d.finds|1<<id}
+  track(a,s,'beach')
+  return true
+ }
+ // One different type at each of three reachable stretches of sand.
+ const site=(day,band,length)=>hash(day,139+band*13)%length
+ const treasure=(day,band)=>(band+hash(day,517)%3)%3
+ function diary(sh){
+  const d=today(arch,s.day),group=sh.el(sh.body,'section','','daily-life')
+  sh.el(group,'h3','每日小目標')
+  for(const id of goals(s.day)){
+   const done=Boolean(d.progress&1<<id),claimed=Boolean(d.paid&1<<id)
+   const row=sh.el(group,'div','','daily-goal')
+   sh.el(row,'span',labels[id])
+   if(done&&!claimed)sh.button(row,'領取 '+goalCoins+' 貝幣',()=>sh.act(()=>claim(arch,s,id),'收到 '+goalCoins+' 貝幣。'),{cls:'daily-claim'})
+   else sh.el(row,'small',claimed?'已領取':'待完成')
+  }
+  const row=sh.el(group,'div','','row daily-actions')
+  const resident=who(s.day,Townsfolk.people.length)
+  sh.button(row,'前往海灘拾物',()=>{sh.close();Harbor.findTreasure()},{off:d.finds===7})
+  if(!d.greeted)sh.button(row,'找'+Townsfolk.people[resident].name+'聊聊',()=>{sh.close();Harbor.goTo('folk'+resident)})
+  sh.el(group,'p','今日拾物 '+treasures.filter((_,i)=>d.finds&1<<i).length+' / 3','daily-summary')
+ }
+ return {start,valid,today,goals,track,claim,who,giftDay,giftCoins,available,greet,collect,site,treasure,treasures,diary}
+})()
+if(typeof module!=='undefined')module.exports=DailyLife
+
+</script><script>
+'use strict'
 const Arch=(()=>{
  // Raise this whenever a save gains something the previous release would refuse, so that release stops writing.
- const format=15
+ const format=16
  const reserve=typeof module==='undefined'?Reserve:require('./reserve.js')
  const extensions=typeof module==='undefined'?{fields:Fields,tales:Tales,reef:Reef,almanac:Almanac}:
   {fields:require('./fields.js'),tales:require('./tales.js'),reef:require('./reef.js'),almanac:require('./almanac.js')}
@@ -12742,8 +12872,8 @@ const Arch=(()=>{
   {village:require('./village.js'),journey:require('./journey.js'),estate:require('./estate.js'),kin:require('./kin.js'),orchard:require('./orchard.js'),story:require('./story.js'),fair:require('./fair.js'),galley:require('./galley.js')}
  const letters=typeof module==='undefined'?Courier:require('./courier.js')
  // Records added since format 8: courier, isles and happenings in 9, wardrobe in 10, homestead, seafaring, townsfolk, saga, arcade, album, shores, deep, counter, calling, hearth, annals and derby in 11, manor, errand, cabin, parlor, exhibit, trail, ripple, heir and diary in 12. A file without one has simply not started it.
- const later=typeof module==='undefined'?{harborlife:HarborLife,expedition:Expedition,chronicle:Chronicle,sanctuary:Sanctuary,enterprise:Enterprise,courier:letters,isles:Isles,happenings:Happenings,wardrobe:Wardrobe,homestead:Homestead,seafaring:Seafaring,townsfolk:Townsfolk,saga:Saga,arcade:Arcade,album:Album,shores:Shores,deep:Deep,counter:Counter,calling:Calling,hearth:Hearth,annals:Annals,derby:Derby,manor:Manor,errand:Errand,cabin:Cabin,parlor:Parlor,exhibit:Exhibit,trail:Trail,ripple:Ripple,heir:Heir,diary:Diary}:
-  {harborlife:require('./harborlife.js'),expedition:require('./expedition.js'),chronicle:require('./chronicle.js'),sanctuary:require('./sanctuary.js'),enterprise:require('./enterprise.js'),courier:letters,isles:require('./isles.js'),happenings:require('./happenings.js'),wardrobe:require('./wardrobe.js'),homestead:require('./homestead.js'),seafaring:require('./seafaring.js'),townsfolk:require('./townsfolk.js'),saga:require('./saga.js'),arcade:require('./arcade.js'),album:require('./album.js'),diary:require('./diary.js'),heir:require('./heir.js'),ripple:require('./ripple.js'),trail:require('./trail.js'),exhibit:require('./exhibit.js'),parlor:require('./parlor.js'),cabin:require('./cabin.js'),errand:require('./errand.js'),manor:require('./manor.js'),derby:require('./derby.js'),annals:require('./annals.js'),hearth:require('./hearth.js'),calling:require('./calling.js'),counter:require('./counter.js'),deep:require('./deep.js'),shores:require('./shores.js')}
+ const later=typeof module==='undefined'?{dailyLife:DailyLife,harborlife:HarborLife,expedition:Expedition,chronicle:Chronicle,sanctuary:Sanctuary,enterprise:Enterprise,courier:letters,isles:Isles,happenings:Happenings,wardrobe:Wardrobe,homestead:Homestead,seafaring:Seafaring,townsfolk:Townsfolk,saga:Saga,arcade:Arcade,album:Album,shores:Shores,deep:Deep,counter:Counter,calling:Calling,hearth:Hearth,annals:Annals,derby:Derby,manor:Manor,errand:Errand,cabin:Cabin,parlor:Parlor,exhibit:Exhibit,trail:Trail,ripple:Ripple,heir:Heir,diary:Diary}:
+  {dailyLife:require('./dailylife.js'),harborlife:require('./harborlife.js'),expedition:require('./expedition.js'),chronicle:require('./chronicle.js'),sanctuary:require('./sanctuary.js'),enterprise:require('./enterprise.js'),courier:letters,isles:require('./isles.js'),happenings:require('./happenings.js'),wardrobe:require('./wardrobe.js'),homestead:require('./homestead.js'),seafaring:require('./seafaring.js'),townsfolk:require('./townsfolk.js'),saga:require('./saga.js'),arcade:require('./arcade.js'),album:require('./album.js'),diary:require('./diary.js'),heir:require('./heir.js'),ripple:require('./ripple.js'),trail:require('./trail.js'),exhibit:require('./exhibit.js'),parlor:require('./parlor.js'),cabin:require('./cabin.js'),errand:require('./errand.js'),manor:require('./manor.js'),derby:require('./derby.js'),annals:require('./annals.js'),hearth:require('./hearth.js'),calling:require('./calling.js'),counter:require('./counter.js'),deep:require('./deep.js'),shores:require('./shores.js')}
  const islands='回聲港 霧笛礁 松脂島 珊瑚灣 風箏丘 沉鐘城 白鹽港 紅帆埠 琥珀林 月鯨海 極光臺 無名驛'.split(' ')
  // Name, discovery, promise A/B, permanent outcome A/B
  const people=[
@@ -12898,7 +13028,7 @@ const Arch=(()=>{
   try{
    if(typeof raw!=='string'||raw.length>262144||new TextEncoder().encode(raw).length>262144)return null
    const data=JSON.parse(raw)
-   if(![5,6,7,8,9,10,11,12,13,14,format].includes(data.version)){
+   if(![5,6,7,8,9,10,11,12,13,14,15,format].includes(data.version)){
     const base=tide.read(raw)
     if(!base)return null
     const arch=start(home)
@@ -12924,7 +13054,7 @@ const Arch=(()=>{
     }
     for(const [name,rules] of Object.entries(later)){
      if(!Object.hasOwn(d,name)){
-      if(name==='harborlife'&&data.version>=15)return null
+      if(name==='harborlife'&&data.version>=15||name==='dailyLife'&&data.version>=16)return null
       d[name]=rules.start()
      }
      else if(!rules.valid(d[name],base.day,...(name==='sanctuary'?[d.fields.owned]:[])))return null
@@ -14003,7 +14133,7 @@ function slots(data=null){
    .map(raw=>({raw,data:decode(raw)})).filter(x=>x.data).sort((a,b)=>b.data.base.day-a.data.base.day)
   if(daily.length)choices.push(['每日備份',()=>panel('每日備份','選擇一天預覽，還原到其他空槽。',daily.map(({raw,data})=>['第 '+data.base.day+' 天',()=>previewImport(raw)]))])
   if(VoyageVault.enabled)choices.push(['查看網站備份',rescueBrowser])
-  for(const [suffix,name] of [['.previous','上一代'],['.legacy','首次升級前'],['.before8','v8 升級前'],['.before9','v9 升級前'],['.before10','v10 升級前'],['.before11','v11 升級前'],['.before12','v12 升級前'],['.before13','v13 升級前'],['.before14','v14 升級前'],['.before15','v15 升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
+  for(const [suffix,name] of [['.previous','上一代'],['.legacy','首次升級前'],['.before8','v8 升級前'],['.before9','v9 升級前'],['.before10','v10 升級前'],['.before11','v11 升級前'],['.before12','v12 升級前'],['.before13','v13 升級前'],['.before14','v14 升級前'],['.before15','v15 升級前'],['.before16','v16 升級前'],['.damaged','損壞原文'],['','磁碟原文']]){
    const raw=localStorage.getItem(saveKey+suffix)
    if(raw!==null)choices.push(['下載'+name,()=>downloadVoyage(raw)])
   }
@@ -15168,6 +15298,7 @@ const Breeze=(()=>{
     const flip=Math.sin(t*3+j)>0
     rect(x,y,flip?2:1,1,['#ffb1c9','#98d759','#e57835'][season])
     rect(x+Number(flip),y+1,1,1,['#ffe8ed','#cde978','#ffd376'][season])
+    if(season===2&&!low)rect(x-1,y+1,2,1,'#f2a858b0')
    }
   }
  }
@@ -15186,6 +15317,10 @@ const Breeze=(()=>{
     const color=base?'#58e2cb99':'#eaffefa8'
     if(d%2)rect(x+k,y+j,thick,len,color)
     else rect(x+j,y+k,len,thick,color)
+    if(!base&&d===2&&j%8===0){
+     rect(x+j+1,y+k-2,2,1,'#f4fff398')
+     rect(x+j+3,y+k-3,1,1,'#d5f8ee90')
+    }
    }
   }
  }
@@ -15738,6 +15873,42 @@ const Harbor=(()=>{
   if(path.length)course=path
  }
  // Everything the traveller can use right now, rebuilt after each committed action.
+ const lamps=[[126.5,129],[130,129],[126.5,132],[130,132],[126.5,210],[131,210]]
+ const wrack=[
+  [[64,203],[67,205],[70,207],[73,209],[76,210],[79,211],[82,213],[85,214]],
+  [[102,219],[105,220],[108,220],[111,221],[114,221],[117,221],[120,222]],
+  [[144,221],[147,220],[150,220],[153,219],[156,219],[159,218],[162,217],[165,216],[168,215]]
+ ]
+ function beachStops(a,base){
+  if(base.end!==-1)return []
+  const life=typeof module==='undefined'?DailyLife:require('./dailylife.js')
+  const {finds}=life.today(a,base.day)
+  return wrack.flatMap((band,k)=>{
+   const id=life.treasure(base.day,k)
+   if(finds&1<<id)return []
+   const offset=life.site(base.day,k,band.length)
+   const point=band.slice(offset).concat(band.slice(0,offset)).find(([u,v])=>walk(u,v))
+   return point?[{id,x:point[0],y:point[1]}]:[]
+  })
+ }
+ function findTreasure(){
+  const nearest=stops.filter(r=>r.treasure!==undefined).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]
+  if(!nearest)return toast('今天的漂流物都已拾起。')
+  goTo(nearest.id,false)
+ }
+ function pickTreasure(id){
+  const item=DailyLife.treasures[id]
+  const wrong=Sheet.save(()=>DailyLife.collect(arch,s,id))
+  panel(item.name,wrong||item.message+'　貝幣 +'+item.coins)
+ }
+ function drawTreasure(a,b,id,time){
+  oval(a,b+1,7,2,'#593d3d42')
+  if(id===0){box(a-5,b-5,11,5,'#aa646a');box(a-3,b-8,7,7,'#ffd0b6');box(a-1,b-7,1,5,'#faf0cd');box(a+2,b-6,1,4,'#e89987')}
+  if(id===1){box(a-5,b-4,10,5,'#246460');box(a-4,b-5,7,5,'#a2e5c1');box(a+4,b-3,3,3,'#a67640');box(a-3,b-4,3,2,'#fff3be')}
+  if(id===2){box(a-6,b-8,13,9,'#493046');box(a-5,b-7,11,6,'#ad7048');box(a-5,b-4,11,1,'#f4c66b');box(a-1,b-5,3,3,'#ffe6a3')}
+  const j=Math.round(sin(time*2))
+  box(a+7,b-8+j,3,1,'#fff9db');box(a+8,b-9+j,1,3,'#fff9db')
+ }
  function populate(){
   residents=roster(s.day,shift());residents.forEach(escort)
   stops=places.map(([name,a,b,fn],i)=>({name,x:a,y:b,fn,verb:'進入',id:i}))
@@ -15746,6 +15917,9 @@ const Harbor=(()=>{
   residents.forEach(({name,x:a,y:b,id,kin,job,at})=>stops.push({name:name+' · '+job,verb:'拜訪',x:a,y:b,at,id:kin?'kin'+id:'site'+(5+id),
    fn:()=>kin?Kin.resident(id):id<3?interact(5+id):Tales.resident(id),person:true}))
   stops.push({name:'別院庭門',verb:'走進',x:118,y:129,id:'yardgate',fn:()=>Estate.open(true)})
+  for(const {id,x,y} of beachStops(arch,s)){
+   stops.push({name:DailyLife.treasures[id].name,verb:'撿起',x,y,id:'beach'+id,treasure:id,near:true,up:15,fn:()=>pickTreasure(id)})
+  }
   grounds.forEach(g=>stops.push({name:g.name,verb:g.verb,x:g.at[0],y:g.at[1],up:g.up,id:g.id,fn:g.open}))
   if(arch.home.cat&&!arch.errand.out&&arch.homestead.dug!==s.day){const [a,b]=safe(...Homestead.burrow(s.day));stops.push({name:'貓咪發現的東西',verb:'挖開',x:a,y:b,up:20,id:'dig',fn:dig})}
   if(event>=0){const [name,[a,b]]=Happenings.list[event];stops.push({name,verb:'處理',x:a,y:b,fn:Happenings.meet,id:'event',up:52})}
@@ -16404,7 +16578,12 @@ const Harbor=(()=>{
    const m=r.at,away=Math.hypot(m.x-x,m.y-y),near=away<3.2,met=greeted.get(r.name)
    if(away>30&&!met){moods.delete(r.name);continue}
    if(r.close&&!moods.has(r.name)&&Math.random()<.004)moods.set(r.name,[['heart','note','sun'][floor(Math.random()*3)],ms+2200])
-   if(near&&!met){greeted.set(r.name,true);moods.set(r.name,[mood(r),ms+2600])}
+   if(near&&!met){
+    greeted.set(r.name,true)
+    const inviting=r.i!==undefined&&DailyLife.available(arch,s,r.i,Townsfolk.people.length)
+    moods.set(r.name,[inviting?'wave':mood(r),ms+2600])
+    if(inviting)toast(r.name+'正在向你招手。')
+   }
    else if(!near&&met&&Math.hypot(m.x-x,m.y-y)>6)greeted.delete(r.name)
    // Now and then someone hums or daydreams on their own.
    if(!near&&!moods.has(r.name)&&Math.random()<.0006)moods.set(r.name,[s.energy<=1?'zzz':['note','sun','dots','fish'][floor(Math.random()*4)],ms+2400])
@@ -16559,9 +16738,10 @@ const Harbor=(()=>{
    if(event>=0){const [a,b]=Happenings.list[event][1];at(a,b-.3,(u,v)=>Happenings.draw(event,u,v,time),70)}
    for(const [a,b,fn] of Manor.things(time))at(a,b,fn,120)
    for(const r of stops){
+    if(r.treasure!==undefined)at(r.x,r.y,(a,b)=>drawTreasure(a,b,r.treasure,still||low?0:time))
     if(r.id==='cat')at(r.x,r.y,(a,b)=>Homestead.cat(a,b,arch.homestead.cat[3],Errand.back(arch.errand,s.day)?0:Math.round(sin(time*7)),sin(time*.7)>0?1:-1,Errand.back(arch.errand,s.day),time),40)
     if(r.id==='kid')at(r.x,r.y,(a,b)=>Heir.child(a,b,arch.heir,s.day,0,time,...(Math.hypot(r.x-x,r.y-y)<3?[Math.sign(Math.round(x-r.x)),1]:[sin(time*.5)>0?1:-1,1]),Math.hypot(r.x-x,r.y-y)<3?null:{name:'cheer',t:(time%1.6)/1.6}),40)
-    if(typeof r.id==='string'&&(r.id.startsWith('trail')||r.near))at(r.x,r.y+.2,(a,b)=>Trail.mark(a,b,time,r.near),50)
+    if(typeof r.id==='string'&&(r.id.startsWith('trail')||r.near&&r.treasure===undefined))at(r.x,r.y+.2,(a,b)=>Trail.mark(a,b,time,r.near),50)
    }
    if(built[2])at(132,127.4,longTable,60)
    if(built[1])at(126.5,134,(a,b)=>boat(a,b+Math.round(sin(time*1.5))))
@@ -16578,7 +16758,12 @@ const Harbor=(()=>{
    const mound=stops[stopOf('dig')]
    if(mound)at(mound.x,mound.y-.2,(a,b)=>{oval(a,b-1,7,3,'#8a5a3a');oval(a,b-3,5,2,'#a5714a');if(sin(time*4)>0){box(a-1,b-9,3,1,'#fff7cf');box(a,b-10,1,3,'#fff7cf')}})
    const dark=s.end>=0||s.energy<=1
-   Wildlife.draw(sprites,{ox,oy,w,h},kind,(a,b)=>walk(a,b)&&!['road','bridge','stairs'].includes(kind(a,b)),season,dark,time)
+   Wildlife.draw(sprites,{ox,oy,w,h},kind,(a,b)=>walk(a,b)&&!['road','bridge','stairs'].includes(kind(a,b)),season,dark,low?0:time)
+   for(const [u,v] of lamps)at(u,v,(a,b)=>{
+    box(a-1,b-23,3,25,'#293849');box(a-4,b-28,9,7,'#293849')
+    box(a-3,b-27,7,5,s.energy<=2||s.end>=0?'#ffd88b':'#d8b98b')
+    box(a-5,b-29,11,2,'#374553')
+   })
    const stride2=moving?Math.round(sin(ms/1000*(fast?25:19))):0
    if(horse&&arch.hearth.pony)at(horse[0],horse[1],(a,b)=>{for(const k of [0,1])Hearth.pony(a,b,arch.hearth.pony,0,time,horse[2],0,k)})
    sprites.push([y+.01,()=>{
@@ -16632,11 +16817,11 @@ const Harbor=(()=>{
    if(!low&&(s.end>=0||s.energy<=2))seaLight(ox,oy,w,h,still?0:time,s.end>=0||s.energy<2)
    if(!low&&(s.end>=0||s.energy<=1)){skyglass(ox,oy,w,h,time,true);glints(ox,oy,w,h,time)}
    if(s.end>=0||s.energy<=2){
-    const lamps=[]
-    for(const side of [-1,1])for(const v of [-18,35])lamps.push([128*tile-ox+side*40,130*tile-oy+v-22,54])
-    for(const [i,[,a,b]] of places.entries())for(const u of i===16?[0]:[-14,14])lamps.push([a*tile-ox+u,b*tile-oy-14,34])
-    lamps.push([186*tile-ox+30,184*tile-oy-60,90,'255,226,150'])
-    Wildlife.glow(ctx,lamps.filter(([a,b,r])=>a>-r&&a<w+r&&b>-r&&b<h+r),time,s.end>=0||!s.energy?1:s.energy===1?.75:.4)
+    const lights=lamps.map(([u,v])=>[u*tile-ox,v*tile-oy-24,44,'255,205,126'])
+    for(const [i,[,a,b]] of places.entries())for(const u of i===16?[0]:[-14,14])lights.push([a*tile-ox+u,b*tile-oy-14,31,'255,186,109'])
+    lights.push([186*tile-ox+30,184*tile-oy-60,88,'255,228,158'])
+    const visible=lights.filter(([a,b,r])=>a>-r&&a<w+r&&b>-r&&b<h+r)
+    Wildlife.glow(ctx,visible,low?0:time,s.end>=0||!s.energy?1:s.energy===1?.78:.42)
    }
    Breeze.air(box,{w,h,sky,season,time,still,low,storm:season===1||s.day%2===0,rainbow:sun>0&&Happenings.list[event]?.[0]==='雨後的彩虹'})
    if(hidden){Motion.tint(ctx,w,h,studio.look);if(!bare)Motion.border(ctx,w,h,studio.frame,1,studio.title())}
@@ -16871,7 +17056,7 @@ const Harbor=(()=>{
  function update(){tally();if(active){root.classList.toggle('left',arch.journey.flip);refreshHud()}}
  // Step ashore at the end of the south pier.
  function dock(){halt();[x,y]=safe(128,213);remember();if(active)refreshHud()}
- return {ahead,atlas,get bike(){return bike},profile,get gesture(){return gesture},numberTools,goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
+ return {ahead,atlas,beachStops,findTreasure,get bike(){return bike},profile,get gesture(){return gesture},numberTools,goTo,mount,get riding(){return riding},grounds,perform,rest,emote,photo,shore,wander,dock,happen,size,places,spots,secrets,portal,walk,river,route,roster,safe,works,kind,house,ground,mill,open:show,hide,boot,update,key,keyup,halt,home,lesson,
   get active(){return active},get spot(){return [x,y]}}
 })()
 if(typeof module!=='undefined')module.exports=Harbor
@@ -17091,6 +17276,7 @@ function refresh(){
 }
 function commit(action,i,v){
  if(!Tide.act(s,action,i,v))return false
+ DailyLife.track(arch,s,action)
  if(action==='land')Arch.rescue(arch,s.day,i)
  const skill=['farm','fish','wood','bake','land'].indexOf(action)
  if(skill>=0)arch.home.xp[skill]=Math.min(1e9,arch.home.xp[skill]+5)

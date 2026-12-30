@@ -95,6 +95,7 @@ const Breeze=(()=>{
     const flip=Math.sin(t*3+j)>0
     rect(x,y,flip?2:1,1,['#ffb1c9','#98d759','#e57835'][season])
     rect(x+Number(flip),y+1,1,1,['#ffe8ed','#cde978','#ffd376'][season])
+    if(season===2&&!low)rect(x-1,y+1,2,1,'#f2a858b0')
    }
   }
  }
@@ -113,6 +114,10 @@ const Breeze=(()=>{
     const color=base?'#58e2cb99':'#eaffefa8'
     if(d%2)rect(x+k,y+j,thick,len,color)
     else rect(x+j,y+k,len,thick,color)
+    if(!base&&d===2&&j%8===0){
+     rect(x+j+1,y+k-2,2,1,'#f4fff398')
+     rect(x+j+3,y+k-3,1,1,'#d5f8ee90')
+    }
    }
   }
  }
