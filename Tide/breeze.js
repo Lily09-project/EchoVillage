@@ -136,6 +136,22 @@ const Breeze=(()=>{
    rect(a,b,4,1,'#a47766');rect(a+1,b-1,2,1,'#fff1ce');rect(a+2,b-2,1,1,'#ffdbc4')
   }
  }
- return {air,coast,surf,cast,governor,facade,wrack}
+ // Only fade roofs that are between the player and the camera.
+ const behind=(dx,dy,tall)=>Math.abs(dx)<2&&dy<-.4&&dy>(tall?-5:-3.5)
+ function flutter(rect,w,h,time,season){
+  const count=Math.min(8,Math.ceil(w/160))
+  for(let i=0;i<count;i++){
+   const t=time+i*19,x=Math.round((t*14+i*117)%(w+16))-8
+   const y=Math.round((season===2?t*17:35+i*77+Math.sin(t*1.6)*11)%h)
+   if(season===2){
+    rect(x,y,4,2,'#d97238');rect(x+1,y-1,2,1,'#ffbd5e')
+   }else{
+    const wing=Math.sin(t*12)>0?2:1
+    rect(x,y,1,3,'#533646')
+    for(const d of [-1,1])rect(x+d*wing-(d<0?1:0),y-1,2,wing+1,i%2?'#fffbbb':'#ffd7ec')
+   }
+  }
+ }
+ return {behind,flutter,air,coast,surf,cast,governor,facade,wrack}
 })()
 if(typeof module!=='undefined')module.exports=Breeze
