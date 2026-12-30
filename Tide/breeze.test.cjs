@@ -83,3 +83,18 @@ test('the cached wet-sand edge paints only the sea-facing sides and stays in its
   assert.ok(x>=64&&y>=80&&x+w<=80&&y+h<=96)
  }
 })
+
+test('only roofs between the player and camera fade',()=>{
+ assert.equal(B.behind(0,-1,false),true)
+ for(const [x,y] of [[2,-1],[-2,-1],[0,-.4],[0,1],[0,-3.5]])assert.equal(B.behind(x,y,false),false)
+ assert.equal(B.behind(0,-4,true),true)
+ assert.equal(B.behind(0,-5,true),false)
+})
+test('butterflies and leaves use a bounded number of pixels even on wide displays',()=>{
+ for(const season of [0,1,2]){
+  const pixels=[]
+  B.flutter((...row)=>pixels.push(row),3840,2160,500,season)
+  assert.equal(pixels.length,season===2?16:24)
+  assert.ok(pixels.every(p=>p.slice(0,4).every(Number.isFinite)))
+ }
+})

@@ -179,7 +179,7 @@ const Harbor=(()=>{
   return path.reverse()
  }
  const roofs=[['#9f4244','#d96242','#ffb15c'],['#235865','#277b83','#79d8ba'],['#66406a','#a95879','#f8a075']]
- const colors={sea:'#237ea0',river:'#37adbf',bridge:'#b47247',sand:'#ffe1a4',road:'#efc789',snow:'#ecf5ea',pine:'#619c70',
+ const colors={sea:'#237ea0',river:'#37adbf',bridge:'#b47247',sand:'#ffe1a4',road:'#d39765',snow:'#ecf5ea',pine:'#619c70',
   falls:'#8fdcea',cliff:'#8b7f86',stairs:'#d9c4a0',hedge:'#2f7050',garden:'#8fd08a',ruin:'#c9c0a8',pillar:'#c9c0a8',trail:'#cda878'}
  function ground(x,y,kind,n,season,below='',above=''){
   const col=colors[kind]||['#9fce72','#7ac577','#deb155','#c4deda'][season]
@@ -187,10 +187,17 @@ const Harbor=(()=>{
   if(kind==='bridge'){
    for(let j=0;j<16;j+=4){box(x+j,y,1,16,wood);box(x+j+1,y,1,16,'#eeb672')}
   }else if(kind==='road'){
-   for(let j=0;j<16;j+=8){
-    box(x,y+j,16,1,'#daae77')
-    box(x+(j?4:12),y+j,1,8,'#daae77')
-    box(x+2,y+j+1,10,1,'#ffe1a4')
+   // Staggered sandstone pavers. The tile cache owns all static detail.
+   for(let j=0;j<2;j++){
+    const b=y+8*j,k=j?5:11
+    box(x,b,16,7,['#efc186','#f3c98f','#f4cf98'][(n+j)%3])
+    box(x,b,16,1,'#ffdda5');box(x+k,b,1,7,'#dba470')
+    box(x+k+1,b+1,1,5,'#ffe3ae')
+    if(n%3===j)box(x+2+n%9,b+5,3,1,'#eab57a')
+    if((j?below:above)==='grass'){
+     box(x,b+(j?6:0),16,2,'#bd995b')
+     box(x+n%11,b+(j?5:0),4,2,'#85af59')
+    }
    }
    if(season===3&&n%3){oval(x+4+n%8,y+4+n%7,3+n%5,2,'#eef6f8');if(n%2)oval(x+3+n%10,y+12,4,2,'#ffffff')}
   }else if(kind==='cliff'){
@@ -221,9 +228,16 @@ const Harbor=(()=>{
    box(x,y,16,16,season===3?'#e4dccb':'#cda878')
    for(let j=0;j<3;j++)box(x+(n+j*6)%14,y+(n+j*5)%14,2,1,'#a67d55')
   }else if(kind==='river'||kind==='sea'){
-   box(x+n%8,y+n%13,7,1,'#a9f5ee')
+   const ripple=n%7
+   box(x+ripple,y+n%13,7,1,'#a9f5ee')
+   if(n%3===0)box(x+ripple+3,y+n%13+2,6,1,'#166a8b77')
+   if(n%7===2)box(x+3,y+7,8,2,'#5fd9cd70')
   }else{
    for(let j=0;j<4;j++)box(x+(n+j*7)%13,y+(n+j*9)%15,3,1,j%2?'#ffffd339':'#365c5324')
+   if(n%13===3){
+    box(x+5,y+9,7,2,'#496f5259');box(x+6,y+7,5,3,'#899483')
+    box(x+7,y+7,3,1,'#d9d5b3');box(x+3,y+10,2,1,'#658853')
+   }
    if(n%5===0){
     box(x+8,y+6,1,5,'#468055')
     box(x+7,y+6,3,2,season===3?cream:n%3?'#fff6b1':'#ff7775')
@@ -245,6 +259,17 @@ const Harbor=(()=>{
  function house(x,y,i,time){
   const roof=i?roofs[i%3]:Homestead.roof()
   cottage(x,y-4,roof)
+  box(x-29,y-24,59,2,'#552b3c72')
+  for(let j=0;j<3;j++){
+   for(let k=-2;k<=2;k++){
+    box(x+k*8-j,y-47+j*6,5,1,'#fff6cb55')
+    box(x+k*8-j+1,y-44+j*6,6,1,'#45253f40')
+   }
+  }
+  for(const side of [-1,1]){
+   box(x+side*22,y-22,2,15,'#783c32')
+   box(x+side*22,y-21,1,12,'#efa66b')
+  }
   for(const dir of [-1,1]){
    const a=x+dir*26
    box(a-7,y-8,15,7,wood);box(a-6,y-7,13,3,'#eda661')
@@ -917,6 +942,10 @@ const Harbor=(()=>{
   const e=document.createElement('canvas'),g=e.getContext('2d')
   e.width=e.height=12;e.setAttribute('aria-hidden','true')
   emblems[name].split('/').forEach((row,j)=>[...row].forEach((k,i)=>{if(paints[k]){g.fillStyle=paints[k];g.fillRect(i,j,1,1)}}))
+  // Highlights are aligned to the icon, not the size of the CSS button.
+  g.fillStyle='#fff2b0'
+  const gleams={hoe:[7,1],can:[3,5],rod:[9,1],axe:[6,2],food:[4,4],coat:[5,3],pony:[5,3],journal:[4,1],camera:[5,4],bag:[5,5]}
+  g.fillRect(...gleams[name],2,1)
   return e
  }
  function numberTools(){
@@ -1402,10 +1431,13 @@ const Harbor=(()=>{
     if(!shown(px,py,60))continue
     if(!low)Breeze.cast(box,px,py,25,sun)
     sprites.push([b-.4,()=>{
-     if(i===16)return mill(px,py,time)
+     const behind=Breeze.behind(x-a,y-b,i===1||i===16)
+     if(behind){c.save();c.globalAlpha=.38}
+     if(i===16){mill(px,py,time);if(behind)c.restore();return}
      house(px,py,i,time)
      if(season===3||kind(a,b)==='snow')snowcap(px,py,i)
      Breeze.facade(box,px,py,{distance:Math.hypot(x-a,y-b),still,time:time+i*.37,low,wind})
+     if(behind)c.restore()
     }])
    }
    const at=(a,b,fn,r)=>{const px=a*tile-ox,py=b*tile-oy;if(shown(px,py,r))sprites.push([b,()=>fn(px,py)])}
@@ -1440,6 +1472,8 @@ const Harbor=(()=>{
     box(a-1,b-23,3,25,'#293849');box(a-4,b-28,9,7,'#293849')
     box(a-3,b-27,7,5,s.energy<=2||s.end>=0?'#ffd88b':'#d8b98b')
     box(a-5,b-29,11,2,'#374553')
+    box(a-2,b-31,5,2,'#216664');box(a,b-33,1,2,'#ffdc89')
+    box(a-2,b-26,2,3,'#fff6cd');box(a-3,b,7,2,'#253c45')
    })
    const stride2=moving?Math.round(sin(ms/1000*(fast?25:19))):0
    if(horse&&arch.hearth.pony)at(horse[0],horse[1],(a,b)=>{for(const k of [0,1])Hearth.pony(a,b,arch.hearth.pony,0,time,horse[2],0,k)})
@@ -1482,6 +1516,7 @@ const Harbor=(()=>{
    waterway(ox,oy,w,h,time)
    square(ox,oy,w,h)
    Chronicle.draw(ox,oy,w,h,time)
+   if(!low&&!still&&season!==3)Breeze.flutter(box,w,h,time,season)
    if(!still)Motion.paint(ox,oy)
    if(!hidden||studio.people)for(const r of everyone()){
     const say=moods.get(r.name)
