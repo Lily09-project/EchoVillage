@@ -79,6 +79,18 @@ with sync_playwright() as pw:
         page.wait_for_function('arch.district.plots[0]===2')
         tile(3,2)
         page.wait_for_function('arch.district.water===1')
+        farm=panel.locator('.farm-strip')
+        for n in (1,2):
+            for stage in ('hoe','seed'):
+                field=farm.locator('button[data-stage]').nth(n)
+                assert field.get_attribute('data-stage')==stage
+                field.click()
+                page.wait_for_function('(n)=>arch.district.plots[n]==='+('1' if stage=='hoe' else '2'),arg=n)
+        press('一起澆水 · 2 格')
+        assert page.evaluate('arch.district.water===7')
+        assert farm.locator('[data-stage=rest]').count()==3
+        assert panel.evaluate('d=>d.scrollWidth<=d.clientWidth+1')
+        page.screenshot(path=out/f'{w}-seedlings.png')
         tile(2,4)
         page.wait_for_function('arch.life.stock[5]===1')
         visit('小賣店')
@@ -100,8 +112,23 @@ with sync_playwright() as pw:
         assert page.evaluate('arch.district.meet===1')
         press('關閉')
         page.reload()
-        page.wait_for_function('arch.district.rep===1 && arch.district.water===1 && arch.life.sale===1')
+        page.wait_for_function('arch.district.rep===1 && arch.district.water===7 && arch.life.sale===1')
         assert page.evaluate('arch.district.story.join() === "1,0,2" && arch.district.gate===2')
+        page.keyboard.press('n')
+        visit('風鈴屋')
+        tile(2,2)
+        press('睡到明天')
+        page.wait_for_function('s.day===2')
+        page.keyboard.press('n')
+        visit('溪畔田')
+        assert farm.locator('[data-stage=pick]').count()==3
+        page.screenshot(path=out/f'{w}-harvest.png')
+        assert page.evaluate('arch.life.stock[0]===1 && arch.life.ledger[0][1]===0')  # picnic gift
+        press('全部收成 · 6 份')
+        assert page.evaluate('arch.life.stock[0]===7 && arch.life.ledger[0][1]===6')
+        assert panel.get_by_role('button',name='全部收成 · 0 份').is_disabled()
+        page.reload()
+        page.wait_for_function('arch.life.stock[0]===7 && arch.life.ledger[0][1]===6 && arch.district.plots.every(v=>v===0)')
         assert not errors,errors
         print('PASS',w,h,flush=True)
         ctx.close()

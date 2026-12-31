@@ -67,6 +67,14 @@ const District=(()=>{
  const quality=(a,i)=>i<5?a.life.grade:i>=7?3:1
  const bonus=(a,i)=>Math.floor(a.district.rep/5)+quality(a,i)+a.district.upgrade
  const ready=(v,t)=>v>1&&v<=t
+ function fields(d,t){
+  const L=life()
+  return d.plots.map((v,i)=>{
+   const watered=!!(d.water>>i&1),crop=L.season(v>1?v-1:t)
+   const op=!v?'hoe':v===1?'seed':ready(v,t)?'pick':watered?'rest':'water'
+   return {i,crop,op,name:L.crops[crop],units:v>1?1+Number(watered):0}
+  })
+ }
  function act(a,s,op,i=0,j=0){
   if(s.end!==-1||!num(i,116)||!num(j,30))return false
   const L=life(),t=s.day,d=structuredClone(a.district),h={...a,life:structuredClone(a.life),home:{...a.home}},b={...s}
@@ -78,12 +86,17 @@ const District=(()=>{
     d.plots[i]=1;break
    case 'seed':if(d.plots[i]!==1)return false
     d.plots[i]=t+1;break
-   case 'water':if(i>2||d.plots[i]<2||d.water>>i&1||ready(d.plots[i],t))return false
-    d.water|=1<<i;break
-   case 'pick':{
-    if(i>2||!ready(d.plots[i],t))return false
-    const crop=L.season(d.plots[i]-1)
-    l.grade=1+((d.water>>i)&1);l.stock[crop]+=l.grade;d.plots[i]=0;d.water&=~(1<<i);break
+   case 'water':case 'pick':case 'waterAll':case 'pickAll':{
+    const all=op.endsWith('All'),task=all?op.slice(0,-3):op
+    const batch=fields(d,t).filter(p=>p.op===task&&(all||p.i===i))
+    if(!batch.length)return false
+    for(const plot of batch){
+     if(task==='water'){d.water|=1<<plot.i;continue}
+     l.grade=plot.units;l.stock[plot.crop]+=plot.units
+     L.annual(l,t)[1]+=plot.units
+     d.plots[plot.i]=0;d.water&=~(1<<plot.i)
+    }
+    break
    }
    case 'feed':if(d.feed===t)return false
     d.feed=t;l.stock[5]++;break
@@ -153,6 +166,6 @@ const District=(()=>{
   }
   return {zone,tile:'LQN'[i],label:names[zone]+' · 找信'}
  }
- return {trail,entry,names,maps,start,valid,low,scene,path,near,act,ready,bonus,visitor,surprise}
+ return {fields,trail,entry,names,maps,start,valid,low,scene,path,near,act,ready,bonus,visitor,surprise}
 })()
 if(typeof module!=='undefined')module.exports=District
