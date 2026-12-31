@@ -3,6 +3,7 @@
 const IslandLife=(()=>{
  const zero=n=>Array(n).fill(0)
  const names=['小禾','阿湊','桑婆婆'], birthdays=[3,36,87]
+ const untilBirthday=(t,i)=>(birthdays[i]+112-t%112)%112
  const rooms=['客廳','臥室','廚房','工作室']
  const paths=['松林小徑','退潮洞','螢光林','守燈人家']
  const crops='櫻蘿蔔 蜜瓜 楓薯 雪梨 星豆'.split(' ')
@@ -80,7 +81,7 @@ const IslandLife=(()=>{
     if(j===2)d.stock[7+i]--
     d.bonds[i]+=j===2?3:j===i?2:1;d.met[i]=t;d.last[i]=j+1;row[3]++;break
    case 'birthday':
-    if(i>2||d.birth[i]===t||(t-1)%112+1!==birthdays[i])return false
+    if(i>2||d.birth[i]===t||untilBirthday(t,i)!==0)return false
     d.birth[i]=t;d.seeds+=2;break
    case 'visit':
     if(i>2||d.visit===t||!d.met[i]||d.met[i]>=t)return false
@@ -172,6 +173,6 @@ const IslandLife=(()=>{
   a.life=d;a.home={...a.home,coins:cash};s.energy=energy
   return true
  }
- return {annual,start,valid,act,season,year,names,birthdays,rooms,paths,crops,goods,wildlife,parties,bit,count,titles,openPath,solution,guest,demand,ready,fish,target,sky}
+ return {untilBirthday,annual,start,valid,act,season,year,names,birthdays,rooms,paths,crops,goods,wildlife,parties,bit,count,titles,openPath,solution,guest,demand,ready,fish,target,sky}
 })()
 if(typeof module!=='undefined')module.exports=IslandLife

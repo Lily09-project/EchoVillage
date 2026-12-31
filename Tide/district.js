@@ -149,8 +149,8 @@ const District=(()=>{
     d.story[i]=j;h.home.coins+=j===1?4:2;if(j===2)l.seeds++;break
    case 'gate':if(i>2||d.gate>=3||i===2&&!low(s))return false
     d.gate=i===d.gate?d.gate+1:0;break
-   case 'visit':
-    if(!L.act(h,b,'visit',i))return false
+   case 'birthday':case 'visit':
+    if(!L.act(h,b,op,i))return false
     break
    case 'picnic':case 'meet':
     if(d.meet===t||op==='picnic'&&!L.act(h,b,'invite',i,j))return false

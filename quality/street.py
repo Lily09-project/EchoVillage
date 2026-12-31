@@ -177,6 +177,25 @@ with sync_playwright() as pw:
         press('居民')
         press('小禾')
         assert not panel.get_by_role('button',name='迎接回訪').count()
+        press('居民')
+        assert panel.locator('.birthday-tag').inner_text()=='今天生日'
+        assert '生日還有 33 天' in panel.locator('.neighbors').inner_text()
+        press('小禾')
+        press('祝你生日快樂')
+        assert panel.evaluate('d=>d.scrollWidth<=d.clientWidth+1')
+        page.screenshot(path=out/f'{w}-birthday.png')
+        assert page.evaluate('arch.life.seeds===2')  # initial seed and public exhibition
+        press('一起吹蠟燭')
+        assert page.evaluate('arch.life.seeds===4 && arch.life.birth[0]===3 && arch.life.visit===3')
+        page.reload()
+        page.wait_for_function('arch.life.birth[0]===3 && arch.life.seeds===4')
+        page.keyboard.press('n')
+        press('居民')
+        assert panel.locator('.birthday-tag').inner_text()=='已慶生'
+        press('小禾')
+        press('回看生日卡')
+        assert not panel.get_by_role('button',name='一起吹蠟燭').count()
+        assert '螢火蟲' in panel.locator('.notice').inner_text()
         assert not errors,errors
         print('PASS',w,h,flush=True)
         ctx.close()

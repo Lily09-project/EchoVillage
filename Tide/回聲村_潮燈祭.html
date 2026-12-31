@@ -799,7 +799,7 @@ body:not(.contrast) .sheet .journeys button:first-child{background:linear-gradie
 body:not(.contrast) .sheet .journeys button::before{content:'';background:#ffda87;display:inline-block;width:.45em;height:.45em;transform:rotate(45deg);margin-right:.6em}
 /* Pier brass and letterpress paper */
 #splash{background:radial-gradient(ellipse at 50% 70%,#297478,#133650 60%,#101d34)}
-#splash::before{content:"◆  12.4  ◆";font:bold 13px monospace;color:#ffd489;letter-spacing:4px}
+#splash::before{content:"◆  12.5  ◆";font:bold 13px monospace;color:#ffd489;letter-spacing:4px}
 #splash span{border-block:1px solid #eab868;padding:6px 1em}
 dialog.sheet,dialog[open]:not(.sheet){outline:2px solid #dca760;outline-offset:-3px}
 dialog button:focus-visible,#harbor button:focus-visible{outline:3px solid #e38236;outline-offset:-4px}
@@ -830,6 +830,8 @@ dialog[data-id=street] .neighbors{display:grid;grid-template-columns:repeat(3,mi
 dialog[data-id=street] .neighbors button{display:grid;justify-items:center;min-width:0;padding:4px 1px;background:#ffefcd;color:#583622;border:2px solid #b08252}
 dialog[data-id=street] .neighbors .face{width:36px;grid-row:1}
 dialog[data-id=street] .neighbors small:first-of-type{color:#a23d3d}
+dialog[data-id=street] .neighbors .birthday-tag{background:#973c48;color:#fff1c9;padding:1px 6px;border-radius:4px}
+dialog[data-id=street] .choices .birthday-card{width:min(100%,360px);border:3px solid #c8884c;border-radius:6px;image-rendering:pixelated}
 dialog[data-id=street] .neighbors .calling{background:#ccefdc;color:#174b40;border-color:#368474}
 dialog[data-id=street] .tray{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
 dialog[data-id=street] .tray button{min-width:0;padding:6px;white-space:normal}
@@ -13481,6 +13483,7 @@ if(typeof module!=='undefined')module.exports=Cove
 const IslandLife=(()=>{
  const zero=n=>Array(n).fill(0)
  const names=['小禾','阿湊','桑婆婆'], birthdays=[3,36,87]
+ const untilBirthday=(t,i)=>(birthdays[i]+112-t%112)%112
  const rooms=['客廳','臥室','廚房','工作室']
  const paths=['松林小徑','退潮洞','螢光林','守燈人家']
  const crops='櫻蘿蔔 蜜瓜 楓薯 雪梨 星豆'.split(' ')
@@ -13558,7 +13561,7 @@ const IslandLife=(()=>{
     if(j===2)d.stock[7+i]--
     d.bonds[i]+=j===2?3:j===i?2:1;d.met[i]=t;d.last[i]=j+1;row[3]++;break
    case 'birthday':
-    if(i>2||d.birth[i]===t||(t-1)%112+1!==birthdays[i])return false
+    if(i>2||d.birth[i]===t||untilBirthday(t,i)!==0)return false
     d.birth[i]=t;d.seeds+=2;break
    case 'visit':
     if(i>2||d.visit===t||!d.met[i]||d.met[i]>=t)return false
@@ -13650,7 +13653,7 @@ const IslandLife=(()=>{
   a.life=d;a.home={...a.home,coins:cash};s.energy=energy
   return true
  }
- return {annual,start,valid,act,season,year,names,birthdays,rooms,paths,crops,goods,wildlife,parties,bit,count,titles,openPath,solution,guest,demand,ready,fish,target,sky}
+ return {untilBirthday,annual,start,valid,act,season,year,names,birthdays,rooms,paths,crops,goods,wildlife,parties,bit,count,titles,openPath,solution,guest,demand,ready,fish,target,sky}
 })()
 if(typeof module!=='undefined')module.exports=IslandLife
 
@@ -13822,7 +13825,7 @@ const LifeView=(()=>{
     const pair=t%3
     p(friends[pair]+'和'+friends[(pair+1)%3]+['正在一起掛魚網。「今天把第一尾送給誰？」','在果園野餐。「坐這裡，風很涼。」','正提燈散步。「橋那邊的燈亮了！」'][period])
     friends.forEach((name,i)=>{
-     const ann=(t-1)%112+1===L.birthdays[i],date=d.last[i]
+     const ann=L.untilBirthday(t,i)===0,date=d.last[i]
      p(name+' · '+[['田邊','碼頭','廚房'],['海堤','樹下','客廳'],['風車','茶桌','燈塔']][i][period]+'　♥ '+d.bonds[i]+'　生日第 '+L.birthdays[i]+' 天'+(date?'　記得第 '+d.met[i]+' 天和你'+dates[date-1]+'。':''))
      if(d.bonds[i]>=3)p(['小禾翻出爺爺留下的種子袋。「陪我把它種到橋邊吧。」','阿湊攤開一張舊海圖。「那個小點是我第一次出海的地方。」','桑婆婆把燈芯剪短。「我和你一樣大的時候，每晚都等船回來。」'][i])
      const r=row()
@@ -14109,8 +14112,8 @@ const District=(()=>{
     d.story[i]=j;h.home.coins+=j===1?4:2;if(j===2)l.seeds++;break
    case 'gate':if(i>2||d.gate>=3||i===2&&!low(s))return false
     d.gate=i===d.gate?d.gate+1:0;break
-   case 'visit':
-    if(!L.act(h,b,'visit',i))return false
+   case 'birthday':case 'visit':
+    if(!L.act(h,b,op,i))return false
     break
    case 'picnic':case 'meet':
     if(d.meet===t||op==='picnic'&&!L.act(h,b,'invite',i,j))return false
@@ -14312,7 +14315,10 @@ const Street=(()=>{
     const ready=l.met[i]&&l.met[i]<s.day&&l.visit!==s.day
     if(ready)b.classList.add('calling')
     const status=panel.el(b,'small',ready?'可回訪':l.met[i]===s.day?'今日已約':l.met[i]?'上次'+outings[l.last[i]-1]:'初次邀約')
-    b.setAttribute('aria-description',bond.textContent+'，'+status.textContent)
+    const days=L.untilBirthday(s.day,i)
+    const label=days?'生日還有 '+days+' 天':l.birth[i]===s.day?'已慶生':'今天生日'
+    panel.el(b,'small',label,days?'':'birthday-tag')
+    b.setAttribute('aria-description',bond.textContent+'，'+status.textContent+'，'+label)
    })
   }
   function picnic(n){
@@ -14323,6 +14329,35 @@ const Street=(()=>{
     panel.el(b,'small',j===2?'消耗'+dish+' ×1':n===j?'最喜歡':'不需食材')
     b.disabled=j===2&&!arch.life.stock[7+n]
    })
+   action('返回對話',()=>talk(n))
+  }
+  function birthday(n){
+   const done=arch.life.birth[n]===s.day
+   const reply=['等星豆發芽了，我帶你去田邊看螢火蟲。','我許了個願，明年也要和你一起聽潮。','這兩顆星豆留給你，等收成再來做糕吧。'][n]
+   popup(L.names[n]+(done?'說：「'+reply+'」':'的生日 · 一起吹蠟燭，收下星豆種子 ×2。'))
+   const card=panel.canvas(buttons,144,36,()=>{
+    box(0,0,144,36,'#22455d')
+    box(0,29,144,7,'#42716c')
+    for(let x=4;x<144;x+=9){
+     const y=2+Math.round(4*Math.sin(x/144*Math.PI))
+     box(x,y,9,1,cream);box(x+1,y+1,6,2,colors[(x-4)/9%4]);box(x+3,y+3,2,2,sun)
+    }
+    for(const x of [9,23,54,89,121,134]){
+     const y=13+x%11
+     box(x-2,y,5,1,sun);box(x,y-2,1,5,cream)
+    }
+    sprite(39,32,0,1,0);sprite(105,32,n+1,-1,0)
+    box(56,31,32,2,sea);box(59,21,26,10,'#d88968')
+    box(59,26,26,2,cream);box(58,20,28,4,cream)
+    for(const x of [63,71,79]){
+     box(x,15,2,5,red);box(x-1,21,4,2,red)
+     if(!done){box(x-1,12,4,3,sun);box(x,10,2,4,cream)}
+    }
+   },done?'吹熄蠟燭的生日蛋糕':'點上三支蠟燭的生日蛋糕')
+   card.className='birthday-card'
+   if(done)panel.el(buttons,'strong','已收下星豆種子 ×2')
+   else if(arch.life.seeds>9997)panel.el(buttons,'strong','種子空間不足，請先使用種子再回來。')
+   else action('一起吹蠟燭',()=>{if(perform('birthday',n))birthday(n)})
    action('返回對話',()=>talk(n))
   }
   function talk(n){
@@ -14336,6 +14371,7 @@ const Street=(()=>{
     action('公開展覽',()=>perform('story',n,2,'自然館展出信件。得到星豆和 2 貝。'))
    }
    const l=arch.life
+   if(!L.untilBirthday(s.day,n))action(l.birth[n]===s.day?'回看生日卡':'祝你生日快樂',()=>birthday(n))
    if(l.met[n])info.textContent+='　♥ '+l.bonds[n]+' · 第 '+l.met[n]+' 天一起'+outings[l.last[n]-1]
    if(l.met[n]&&l.met[n]<s.day&&l.visit!==s.day)
     action('迎接回訪',()=>perform('visit',n,0,L.names[n]+'帶來雞蛋 ×1，好感增加了。'))
