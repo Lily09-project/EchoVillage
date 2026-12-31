@@ -165,7 +165,7 @@ const LifeView=(()=>{
     const pair=t%3
     p(friends[pair]+'和'+friends[(pair+1)%3]+['正在一起掛魚網。「今天把第一尾送給誰？」','在果園野餐。「坐這裡，風很涼。」','正提燈散步。「橋那邊的燈亮了！」'][period])
     friends.forEach((name,i)=>{
-     const ann=(t-1)%112+1===L.birthdays[i],date=d.last[i]
+     const ann=L.untilBirthday(t,i)===0,date=d.last[i]
      p(name+' · '+[['田邊','碼頭','廚房'],['海堤','樹下','客廳'],['風車','茶桌','燈塔']][i][period]+'　♥ '+d.bonds[i]+'　生日第 '+L.birthdays[i]+' 天'+(date?'　記得第 '+d.met[i]+' 天和你'+dates[date-1]+'。':''))
      if(d.bonds[i]>=3)p(['小禾翻出爺爺留下的種子袋。「陪我把它種到橋邊吧。」','阿湊攤開一張舊海圖。「那個小點是我第一次出海的地方。」','桑婆婆把燈芯剪短。「我和你一樣大的時候，每晚都等船回來。」'][i])
      const r=row()

@@ -167,7 +167,10 @@ const Street=(()=>{
     const ready=l.met[i]&&l.met[i]<s.day&&l.visit!==s.day
     if(ready)b.classList.add('calling')
     const status=panel.el(b,'small',ready?'可回訪':l.met[i]===s.day?'今日已約':l.met[i]?'上次'+outings[l.last[i]-1]:'初次邀約')
-    b.setAttribute('aria-description',bond.textContent+'，'+status.textContent)
+    const days=L.untilBirthday(s.day,i)
+    const label=days?'生日還有 '+days+' 天':l.birth[i]===s.day?'已慶生':'今天生日'
+    panel.el(b,'small',label,days?'':'birthday-tag')
+    b.setAttribute('aria-description',bond.textContent+'，'+status.textContent+'，'+label)
    })
   }
   function picnic(n){
@@ -178,6 +181,35 @@ const Street=(()=>{
     panel.el(b,'small',j===2?'消耗'+dish+' ×1':n===j?'最喜歡':'不需食材')
     b.disabled=j===2&&!arch.life.stock[7+n]
    })
+   action('返回對話',()=>talk(n))
+  }
+  function birthday(n){
+   const done=arch.life.birth[n]===s.day
+   const reply=['等星豆發芽了，我帶你去田邊看螢火蟲。','我許了個願，明年也要和你一起聽潮。','這兩顆星豆留給你，等收成再來做糕吧。'][n]
+   popup(L.names[n]+(done?'說：「'+reply+'」':'的生日 · 一起吹蠟燭，收下星豆種子 ×2。'))
+   const card=panel.canvas(buttons,144,36,()=>{
+    box(0,0,144,36,'#22455d')
+    box(0,29,144,7,'#42716c')
+    for(let x=4;x<144;x+=9){
+     const y=2+Math.round(4*Math.sin(x/144*Math.PI))
+     box(x,y,9,1,cream);box(x+1,y+1,6,2,colors[(x-4)/9%4]);box(x+3,y+3,2,2,sun)
+    }
+    for(const x of [9,23,54,89,121,134]){
+     const y=13+x%11
+     box(x-2,y,5,1,sun);box(x,y-2,1,5,cream)
+    }
+    sprite(39,32,0,1,0);sprite(105,32,n+1,-1,0)
+    box(56,31,32,2,sea);box(59,21,26,10,'#d88968')
+    box(59,26,26,2,cream);box(58,20,28,4,cream)
+    for(const x of [63,71,79]){
+     box(x,15,2,5,red);box(x-1,21,4,2,red)
+     if(!done){box(x-1,12,4,3,sun);box(x,10,2,4,cream)}
+    }
+   },done?'吹熄蠟燭的生日蛋糕':'點上三支蠟燭的生日蛋糕')
+   card.className='birthday-card'
+   if(done)panel.el(buttons,'strong','已收下星豆種子 ×2')
+   else if(arch.life.seeds>9997)panel.el(buttons,'strong','種子空間不足，請先使用種子再回來。')
+   else action('一起吹蠟燭',()=>{if(perform('birthday',n))birthday(n)})
    action('返回對話',()=>talk(n))
   }
   function talk(n){
@@ -191,6 +223,7 @@ const Street=(()=>{
     action('公開展覽',()=>perform('story',n,2,'自然館展出信件。得到星豆和 2 貝。'))
    }
    const l=arch.life
+   if(!L.untilBirthday(s.day,n))action(l.birth[n]===s.day?'回看生日卡':'祝你生日快樂',()=>birthday(n))
    if(l.met[n])info.textContent+='　♥ '+l.bonds[n]+' · 第 '+l.met[n]+' 天一起'+outings[l.last[n]-1]
    if(l.met[n]&&l.met[n]<s.day&&l.visit!==s.day)
     action('迎接回訪',()=>perform('visit',n,0,L.names[n]+'帶來雞蛋 ×1，好感增加了。'))

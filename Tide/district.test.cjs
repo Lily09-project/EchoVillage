@@ -41,6 +41,39 @@ test('nine maps spawn on open tiles with paths to all usable fixtures in both ti
   })
  })
 })
+test('birthdays repeat every 112 days, with one shared gift per resident and year',()=>{
+ for(const [i,day] of [3,36,87].entries()){
+  const {a,s,go,deny,read}=world()
+  s.day=day-1
+  assert.equal(L.untilBirthday(s.day,i),1)
+  deny('birthday',i)
+  s.day++
+  assert.equal(L.untilBirthday(s.day,i),0)
+  go('birthday',i)
+  assert.equal(read().arch.life.seeds,3)
+  assert.equal(read().arch.life.birth[i],day)
+  deny('birthday',i)
+  assert.equal(L.act(a,s,'birthday',i),false)
+  s.day++
+  assert.equal(L.untilBirthday(s.day,i),111)
+  deny('birthday',i)
+  s.day=112
+  assert.equal(L.untilBirthday(s.day,i),day)
+  s.day=day+112
+  assert.ok(L.act(a,s,'birthday',i))
+  deny('birthday',i)
+  assert.equal(a.life.seeds,5)
+ }
+})
+test('birthday gift fails atomically at capacity without losing the claim',()=>{
+ const {a,s,go,deny}=world()
+ s.day=3;a.life.seeds=9998
+ deny('birthday',0)
+ a.life.seeds=9997
+ deny('birthday',3)
+ go('birthday',0)
+ assert.equal(a.life.seeds,9999)
+})
 test('picnic invitations use the shared memories, diary and daily visit cap',()=>{
  const {a,s,go,deny,read}=world()
  deny('picnic',3,0);deny('picnic',0,3);deny('visit',0)
