@@ -1,0 +1,82 @@
+'use strict'
+const test=require('node:test'),assert=require('node:assert/strict')
+const D=require('./district.js'),A=require('./arch.js'),T=require('./rules.js'),H=require('./home.js'),L=require('./islandlife.js')
+function world(){
+ const a=A.start(H),s=T.start()
+ const read=(version=20)=>A.read(JSON.stringify({version,rev:3,arch:a,base:s}),T,H)
+ function go(...args){
+  assert.ok(D.act(a,s,...args),args.join())
+  assert.deepEqual(read()?.arch.district,a.district)
+ }
+ function deny(...args){
+  const before=structuredClone([s,a])
+  assert.equal(D.act(a,s,...args),false)
+  assert.deepEqual([s,a],before)
+ }
+ return {a,s,read,go,deny}
+}
+test('19 imports the real household without creating balances, 20 requires complete records',()=>{
+ const {a,read}=world()
+ a.life.stock[1]=12
+ delete a.district
+ assert.deepEqual(read(19).arch,{...a,district:D.start()})
+ assert.equal(read(),null)
+ for(const bad of [{rep:1},{yard:[84]},{yard:[14,14]},{water:1},{pet:4},{upgrade:1},{story:[1,0,0]},{letters:2},{gate:4},{played:2},{shelves:[1,2,-1]},{plots:[0,0,3]},{assist:2},{x:1}]){
+  a.district={...D.start(),...bad};assert.equal(read(),null,JSON.stringify(bad))
+ }
+})
+test('nine maps spawn on open tiles with paths to all usable fixtures in both tides',()=>{
+ for(const gate of [0,3])for(const energy of [5,6])D.maps.forEach((rows,z)=>{
+  assert.ok(rows.every(row=>row.length===13))
+  const m=D.scene(z,{...D.start(),gate},{day:1,energy}),start=D.entry(z)
+  assert.equal(m[start],'.')
+  m.forEach((v,k)=>{
+   if(['#','.','~'].includes(v))return
+   const p=D.path(m,start,k,1)
+   if(v==='Q'&&!gate){assert.equal(p,null);return}
+   assert.ok(p,z+' '+k)
+   let at=start
+   for(const step of p){assert.equal(D.near(at,step),1);assert.equal(m[step],'.');at=step}
+   assert.equal(D.near(at,k),1)
+  })
+ })
+})
+test('soil remembers planting season and gives one harvest, pet and yard persist',()=>{
+ const {a,s,go,deny}=world()
+ s.day=28;deny('seed');go('hoe');go('seed');go('water');deny('water');deny('pick')
+ s.day++;go('pick');deny('pick');assert.equal(a.life.stock[0],2)
+ go('feed');deny('feed');go('cook');assert.equal(a.life.stock[7],1)
+ go('play');deny('play');go('yard',14);assert.equal(D.scene(2,a.district,s)[14],'f')
+ go('yard',14);deny('yard',84);deny('yard',0)
+})
+test('street and old shop share one sale, stock, ledger and transactional bounds',()=>{
+ const {a,s,go,deny}=world()
+ deny('hire',3);go('hire',1);deny('hire',1);deny('upgrade')
+ deny('rack',84);deny('rack',32);go('rack',18);assert.equal(D.scene(3,a.district,s)[18],'R');assert.equal(D.scene(3,a.district,s)[29],'.')
+ for(let t=1;t<=2;t++){
+  s.day=t;go('feed');go('shelf',0,6)
+  const price=L.demand(t,5,a.life)+D.bonus(a,5),cash=a.home.coins
+  deny('sale',0,price+1);go('sale',0,price);deny('sale',0,price)
+  assert.equal(a.home.coins,cash+price);assert.equal(a.life.stock[5],0)
+  assert.equal(a.life.income,price);assert.equal(a.life.ledger[0][4],a.life.total)
+  assert.equal(L.act(a,s,'sell'),false)
+ }
+ go('upgrade');deny('upgrade');a.home.coins=1e12;deny('wood')
+})
+test('gate sequence, tide lock, permanent choices and no repeat rewards',()=>{
+ const {a,s,go,deny}=world()
+ deny('letter',1);go('gate',0);go('gate',0);assert.equal(a.district.gate,0)
+ go('gate',0);go('gate',1);deny('gate',2);s.energy=5;go('gate',2);deny('gate',2)
+ for(let i=0;i<3;i++){
+  deny('story',i,1);go('letter',i);go('story',i,i%2+1);deny('story',i,2)
+ }
+ go('dig',D.surprise(1));deny('dig',D.surprise(1))
+ go('meet');deny('meet');go('catch');deny('catch')
+})
+test('skill games cannot bypass the shared daily limits',()=>{
+ const {s,go,deny}=world()
+ go('assist');go('fish',0,L.target(s,0,0));deny('fish',0,L.target(s,0,0))
+ go('net',1);deny('net',1);go('wood');deny('wood');deny('party')
+ s.day=22;go('party');deny('party')
+ s.end=1;deny('assist')
+})

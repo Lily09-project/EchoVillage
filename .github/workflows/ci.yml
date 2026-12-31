@@ -217,6 +217,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           py -3.12 -X utf8 -m unittest discover -s quality -p '*_test.py'
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          py -3.12 -X utf8 quality/street.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           py -3.12 -X utf8 quality/islandlife.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           py -3.12 -X utf8 quality/final_acceptance.py --web-only
