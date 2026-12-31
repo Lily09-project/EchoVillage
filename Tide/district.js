@@ -149,8 +149,12 @@ const District=(()=>{
     d.story[i]=j;h.home.coins+=j===1?4:2;if(j===2)l.seeds++;break
    case 'gate':if(i>2||d.gate>=3||i===2&&!low(s))return false
     d.gate=i===d.gate?d.gate+1:0;break
-   case 'meet':if(d.meet===t)return false
-    d.meet=t;l.stock[surprise(t)]++;break
+   case 'visit':
+    if(!L.act(h,b,'visit',i))return false
+    break
+   case 'picnic':case 'meet':
+    if(d.meet===t||op==='picnic'&&!L.act(h,b,'invite',i,j))return false
+    d.meet=t;h.life.stock[surprise(t)]++;break
    case 'catch':if(d.catch===t)return false
     d.catch=t;h.home.coins+=2;break
    case 'party':if(!L.act(h,b,'party',L.season(t)))return false

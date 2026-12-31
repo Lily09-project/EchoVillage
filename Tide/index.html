@@ -799,7 +799,7 @@ body:not(.contrast) .sheet .journeys button:first-child{background:linear-gradie
 body:not(.contrast) .sheet .journeys button::before{content:'';background:#ffda87;display:inline-block;width:.45em;height:.45em;transform:rotate(45deg);margin-right:.6em}
 /* Pier brass and letterpress paper */
 #splash{background:radial-gradient(ellipse at 50% 70%,#297478,#133650 60%,#101d34)}
-#splash::before{content:"◆  12.3  ◆";font:bold 13px monospace;color:#ffd489;letter-spacing:4px}
+#splash::before{content:"◆  12.4  ◆";font:bold 13px monospace;color:#ffd489;letter-spacing:4px}
 #splash span{border-block:1px solid #eab868;padding:6px 1em}
 dialog.sheet,dialog[open]:not(.sheet){outline:2px solid #dca760;outline-offset:-3px}
 dialog button:focus-visible,#harbor button:focus-visible{outline:3px solid #e38236;outline-offset:-4px}
@@ -826,6 +826,11 @@ dialog[data-id=street] .street-bar button{min-width:0;flex:1;padding:4px;min-hei
 dialog[data-id=street] .pad button{background:#21575b;color:#fff4d5;font-size:18px}
 dialog[data-id=street] .notice{font-weight:700;min-height:26px}
 dialog[data-id=street] .face{width:54px}
+dialog[data-id=street] .neighbors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:5px}
+dialog[data-id=street] .neighbors button{display:grid;justify-items:center;min-width:0;padding:4px 1px;background:#ffefcd;color:#583622;border:2px solid #b08252}
+dialog[data-id=street] .neighbors .face{width:36px;grid-row:1}
+dialog[data-id=street] .neighbors small:first-of-type{color:#a23d3d}
+dialog[data-id=street] .neighbors .calling{background:#ccefdc;color:#174b40;border-color:#368474}
 dialog[data-id=street] .tray{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
 dialog[data-id=street] .tray button{min-width:0;padding:6px;white-space:normal}
 @media(orientation:landscape) and (max-height:540px){
