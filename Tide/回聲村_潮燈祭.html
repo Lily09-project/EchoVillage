@@ -799,7 +799,7 @@ body:not(.contrast) .sheet .journeys button:first-child{background:linear-gradie
 body:not(.contrast) .sheet .journeys button::before{content:'';background:#ffda87;display:inline-block;width:.45em;height:.45em;transform:rotate(45deg);margin-right:.6em}
 /* Pier brass and letterpress paper */
 #splash{background:radial-gradient(ellipse at 50% 70%,#297478,#133650 60%,#101d34)}
-#splash::before{content:"◆  12.0  ◆";font:bold 13px monospace;color:#ffd489;letter-spacing:4px}
+#splash::before{content:"◆  12.1  ◆";font:bold 13px monospace;color:#ffd489;letter-spacing:4px}
 #splash span{border-block:1px solid #eab868;padding:6px 1em}
 dialog.sheet,dialog[open]:not(.sheet){outline:2px solid #dca760;outline-offset:-3px}
 dialog button:focus-visible,#harbor button:focus-visible{outline:3px solid #e38236;outline-offset:-4px}
@@ -837,12 +837,17 @@ dialog[data-id=street] .tray button{min-width:0;padding:6px;white-space:normal}
 @keyframes sea-dawn{to{transform:translateY(-6px);filter:brightness(1.18)}}}
 dialog[data-id=street] .street-frame{position:relative;width:min(100%,65dvh);justify-self:center}
 dialog[data-id=street] .street-frame canvas{width:100%}
-dialog[data-id=street] .signboard{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:#172c3c;color:#ffeeb5;font:bold clamp(10px,2vw,14px) system-ui;padding:1px 3px;border:1px solid #b48a52;border-radius:3px;pointer-events:none}
+dialog[data-id=street] .signboard{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:#172c3c;color:#ffeeb5;font:bold clamp(10px,2vw,14px) system-ui;padding:1px 3px;border:1px solid #b48a52;border-radius:3px;cursor:pointer;min-height:22px;min-width:0;line-height:1;padding:1px 2px;box-shadow:0 2px #34222d66}
 @media(orientation:landscape) and (max-height:540px){dialog[data-id=street] .street-frame{grid-row:1/5;width:100%}}
 dialog[data-id=street] button.thumb{touch-action:none;user-select:none;border-radius:50%;background:radial-gradient(circle,#ffde88 12%,#ad603a 15%,#1c4053 56%);color:#fff6d0}
 dialog[data-id=street] .pad button{font-size:clamp(14px,3vw,18px);padding:1px}
 dialog[data-id=street] .pad button:last-child{flex:1.4}
 dialog[data-id=street] header span{border-bottom:2px solid #f3c365;font-variant-numeric:tabular-nums}
+dialog[data-id=street] .postlist{display:grid;gap:6px;width:100%}
+dialog[data-id=street] .postlist button{text-align:left;padding:9px 14px;border-left:5px solid #bd5140}
+dialog[data-id=street] .postlist button:disabled{opacity:1;background:#e1ddcc;color:#56564c;border-left-color:#818379}
+@media(max-width:430px){dialog[data-id=street] .street-bar:not(.pad) button{flex:1 0 29%}}
+dialog[data-id=street] .street-title .signboard{display:none}
 </style>
 <div id="splash" aria-hidden="true"><i></i><b>回聲村</b><span>島嶼日常</span></div>
 <main>
@@ -14076,7 +14081,19 @@ const District=(()=>{
   return true
  }
  const entry=z=>z===5||z===6?83:84
- return {entry,names,maps,start,valid,low,scene,path,near,act,ready,bonus,visitor,surprise}
+ // Read-only hints derived from v20. Never award a letter while navigating.
+ function trail(d,s,i){
+  if(!num(i,2))return null
+  const zone=5+i
+  if(d.story[i])return {label:d.story[i]===1?'已交還本人':'已公開展覽'}
+  if(d.letters>>i&1)return {label:'帶信交談',talk:true}
+  if(i===1&&d.gate<3){
+   if(d.gate===2&&!low(s))return {label:'漲潮 · 等待退潮'}
+   return {zone,tile:'abc'[d.gate],label:'潮窟 · '+['月','浪','星'][d.gate]+'機關'}
+  }
+  return {zone,tile:'LQN'[i],label:names[zone]+' · 找信'}
+ }
+ return {trail,entry,names,maps,start,valid,low,scene,path,near,act,ready,bonus,visitor,surprise}
 })()
 if(typeof module!=='undefined')module.exports=District
 
@@ -14175,7 +14192,7 @@ const Street=(()=>{
    z=i;at=D.entry(i);pet=at;route=[];goal=-1;dir=-13;step=0
    rebuild()
    view.parentNode.querySelectorAll('.signboard').forEach(e=>e.remove())
-   if(!z)grid.forEach((v,k)=>{if(Number(v)){const el=panel.el(view.parentNode,'span',tag(v),'signboard');el.style.left=(k%13+.5)*100/13+'%';el.style.top=(Math.floor(k/13)-1.2)*100/9+'%'}})
+   if(!z)grid.forEach((v,k)=>{if(Number(v)){const el=panel.el(view.parentNode,'button',tag(v),'signboard');el.onclick=()=>walk(k);el.setAttribute('aria-label','走進'+tag(v));el.style.left=(k%13+.5)*100/13+'%';el.style.top=(Math.floor(k/13)-1.2)*100/9+'%'}})
    const floor=grid.flatMap((v,k)=>v==='.'?[k]:[])
    actors=[0,1,2].map((n)=>({at:floor[Math.floor((n+1)*floor.length/4)],dir:13,n,job:'散步',to:-1}))
    clear(D.names[i]+' · 點地面走路，點物件自動走近。')
@@ -14183,7 +14200,10 @@ const Street=(()=>{
    Sound.work('latch');panel.dialog.scrollTop=0;draw()
   }
   const action=(label,fn,parent=buttons)=>panel.button(parent,label,fn)
+  let pin=-1
   function clear(text=''){
+   pin=-1;goal=-1;route=[]
+   view.parentNode.classList.remove('street-title')
    for(const a of actors){a.to=-1;a.pay=null}
    mode='';buttons.replaceChildren();info.textContent=text
   }
@@ -14288,7 +14308,7 @@ const Street=(()=>{
      if(v==='Q'&&d().gate!==3)return popup('先解開石門。')
      if(!(d().letters>>n&1)&&!perform('letter',n))return
      popup(['一封寫著「給未來農人的種子」的信。','渡船的最後一班乘客留下了一張航圖。','瓶中有一封寄給海的童年來信。'][n]+'　去找'+L.names[n]+'。')
-     mode='letter';startTick=tick;action('略過演出',()=>clear());break
+     mode='letter';startTick=tick;action('找'+L.names[n],()=>talk(n));action('略過演出',()=>clear());break
     }
     case 'E':popup(L.parties[L.season(s.day)]+' · 每季最後七天開場。')
      action('參加活動',()=>perform('party'));break
@@ -14307,18 +14327,44 @@ const Street=(()=>{
    if(!route.length&&goal>=0&&D.near(at,k)===1){goal=-1;use(k)}
   }
   function move(n){
+   if(mode==='trail')clear()
    dir=n;goal=-1;route=[]
    if(grid[at+n]==='.'){clear();pet=at;at+=n;step++;Sound.foot('grass',L.season(s.day),false)}
    draw()
   }
+  function post(){
+   const completed=d().story.filter(Boolean).length
+   popup('南街尋信 · '+completed+' / 3　'+(D.low(s)?'退潮中':'漲潮中，天數與體力合計為 3 的倍數時退潮。'))
+   const list=panel.el(buttons,'div','','postlist')
+   L.names.forEach((name,i)=>{
+    const hint=D.trail(d(),s,i)
+    const b=action(name+'　'+hint.label,()=>{
+     if(hint.talk)return talk(i)
+     if(z!==hint.zone)enter(hint.zone)
+     clear('沿著金色路標前進，到達後按互動。')
+     pin=grid.indexOf(hint.tile)
+     const steps=D.path(grid,at,pin,1)
+     if(!steps)return clear('目前無法抵達，試試其他入口。')
+     mode='trail';route=steps;arrive()
+    },list)
+    b.disabled=!hint.tile&&!hint.talk
+   })
+  }
+  function arrive(){
+   if(pin>=0&&!route.length&&D.near(at,pin)===1){
+    dir=pin-at
+    info.textContent='到達「'+tag(grid[pin])+'」，按互動或 E。'
+   }
+  }
   function interact(){
+   if(mode==='trail'&&route.length)return
    const next=[dir,...[13,-13,1,-1].filter(v=>v!==dir)].find(j=>tag(grid[at+j]))
    if(next)use(at+next)
    else popup('走近有標記的物件，或直接點選。')
   }
   function welcome(){
    popup('島嶼日常 · 從南街開始，選一段今天的旅程。')
-   mode='welcome'
+   mode='welcome';view.parentNode.classList.add('street-title')
    action('回到南街',()=>enter(0))
    action('前往農田',()=>enter(2))
    action('探索杉林',()=>enter(5))
@@ -14416,6 +14462,11 @@ const Street=(()=>{
     if(z===8)for(let i=0;i<12;i++){
      box(i*17,17+i%3*2,8,9,[red,sun,cream][i%3]);box(i*17+3,26+i%3*2,2,4,sun)
     }
+    if(pin>=0){
+     const [x,y]=xy(pin)
+     for(let j=0;j<4;j++)box(x-4+j,y-22+j,9-j*2,1,sun)
+     box(x-7,y+1,15,2,sun)
+    }
     for(const k of route){const [a,b]=xy(k);box(a,b-3,2,2,cream)}
     if(r.pet){
      const [x,y]=xy(pet)
@@ -14460,6 +14511,7 @@ const Street=(()=>{
    tick++
    if(route.length){
     const n=route.shift();dir=n-at;pet=at;at=n;step++
+    arrive()
     if(!route.length&&goal>=0){const k=goal;goal=-1;use(k)}
    }
    if(tick%4===0&&mode!=='welcome'){
@@ -14485,7 +14537,7 @@ const Street=(()=>{
    info=sh.el(sh.body,'div','','notice');info.setAttribute('role','status')
    buttons=sh.row('choices')
    const bar=sh.row('street-bar')
-   action('首頁',welcome,bar);action('地圖',mapMenu,bar);action('背包',bag,bar)
+   action('首頁',welcome,bar);action('尋信',post,bar);action('地圖',mapMenu,bar);action('背包',bag,bar)
    action('居民',()=>{popup('找誰聊聊？');L.names.forEach((name,i)=>action(name,()=>talk(i)))},bar)
    action('輔助',()=>perform('assist',0,0,d().assist?'恢復一般難度。':'輔助模式：一次命中即可完成。'),bar)
    const pad=sh.row('street-bar pad')
@@ -14507,8 +14559,10 @@ const Street=(()=>{
     if(n){e.preventDefault();move(n)}
     else if(e.key==='e')interact()
     else if(e.key==='m')mapMenu()
+    else if(e.key==='l')post()
    }
    view.onclick=e=>{
+    if(mode==='welcome')return
     const r=view.getBoundingClientRect(),k=Math.floor((e.clientX-r.left)*13/r.width)+13*Math.floor((e.clientY-r.top)*9/r.height)
     if(!z&&grid[k]==='.'&&Number(grid[k+13]))return walk(k+13)
     const who=actors.find(a=>a.at===k)

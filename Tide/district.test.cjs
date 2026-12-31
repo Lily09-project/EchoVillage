@@ -73,6 +73,25 @@ test('gate sequence, tide lock, permanent choices and no repeat rewards',()=>{
  go('dig',D.surprise(1));deny('dig',D.surprise(1))
  go('meet');deny('meet');go('catch');deny('catch')
 })
+test('letter guide follows all tide and gate states without granting rewards',()=>{
+ const {a,s,go}=world()
+ for(let n=0;n<=3;n++)for(const energy of [5,6]){
+  const d={...a.district,gate:n},before=structuredClone(d)
+  for(let i=0;i<3;i++){
+   const hint=D.trail(d,{day:1,energy},i)
+   if(i===1&&n===2&&energy===6){assert.equal(hint.tile,undefined);continue}
+   assert.equal(hint.tile,i===1?'abcQ'[n]:i===0?'L':'N')
+   const m=D.scene(hint.zone,d,{day:1,energy})
+   assert.ok(m.includes(hint.tile))
+   assert.ok(D.path(m,D.entry(hint.zone),m.indexOf(hint.tile),1))
+  }
+  assert.deepEqual(d,before)
+ }
+ assert.equal(D.trail(a.district,s,3),null)
+ go('letter',0);assert.ok(D.trail(a.district,s,0).talk)
+ go('story',0,1);assert.deepEqual(D.trail(a.district,s,0),{label:'已交還本人'})
+ go('letter',2);go('story',2,2);assert.deepEqual(D.trail(a.district,s,2),{label:'已公開展覽'})
+})
 test('skill games cannot bypass the shared daily limits',()=>{
  const {s,go,deny}=world()
  go('assist');go('fish',0,L.target(s,0,0));deny('fish',0,L.target(s,0,0))
