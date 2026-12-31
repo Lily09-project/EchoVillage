@@ -41,6 +41,42 @@ test('nine maps spawn on open tiles with paths to all usable fixtures in both ti
   })
  })
 })
+test('picnic invitations use the shared memories, diary and daily visit cap',()=>{
+ const {a,s,go,deny,read}=world()
+ deny('picnic',3,0);deny('picnic',0,3);deny('visit',0)
+ go('picnic',0,0)
+ assert.equal(a.life.stock[0],1)
+ assert.equal(a.life.bonds[0],2)
+ assert.equal(a.life.ledger[0][3],1)
+ assert.equal(read().arch.life.last[0],1)
+ deny('meet');deny('picnic',1,1);deny('visit',0)
+ assert.equal(L.act(a,s,'invite',0,1),false)
+ s.day++
+ go('visit',0)
+ assert.equal(a.life.bonds[0],3)
+ assert.equal(a.life.stock[5],1)
+ assert.equal(L.act(a,s,'visit',0),false)
+ go('picnic',1,1)
+ assert.equal(a.life.bonds[1],2)
+ s.day++
+ assert.ok(L.act(a,s,'visit',1))
+ deny('visit',0)
+ assert.ok(L.act(a,s,'invite',1,0))
+ deny('picnic',1,0)
+ go('meet')
+})
+test('picnic rolls back meal, diary and bond on failure and never charges twice',()=>{
+ const {a,go,deny}=world()
+ deny('picnic',2,2)
+ a.life.stock[9]=1;a.life.stock[0]=99999
+ deny('picnic',2,2)
+ a.life.stock[0]--
+ go('picnic',2,2)
+ assert.equal(a.life.stock[9],0)
+ assert.equal(a.life.stock[0],99999)
+ assert.equal(a.life.bonds[2],3)
+ deny('picnic',2,2)
+})
 test('soil remembers planting season and gives one harvest, pet and yard persist',()=>{
  const {a,s,go,deny}=world()
  s.day=28;deny('seed');go('hoe');go('seed');go('water');deny('water');deny('pick')

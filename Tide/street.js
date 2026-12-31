@@ -153,6 +153,33 @@ const Street=(()=>{
    route=[];goal=-1;clear(text);mode='talk'
    action('繼續走',()=>clear())
   }
+  const outings=['釣魚','散步','用餐']
+  function residents(){
+   const l=arch.life
+   popup(d().meet===s.day?'今天已野餐，明天再約吧。':'選一位居民野餐，每天一次。')
+   const row=panel.el(buttons,'div','','neighbors')
+   L.names.forEach((name,i)=>{
+    const b=action(name,()=>talk(i),row)
+    b.setAttribute('aria-label',name)
+    const face=panel.canvas(b,24,28,()=>sprite(12,25,i+1,13,0))
+    face.className='face'
+    const bond=panel.el(b,'small','♥ '+l.bonds[i])
+    const ready=l.met[i]&&l.met[i]<s.day&&l.visit!==s.day
+    if(ready)b.classList.add('calling')
+    const status=panel.el(b,'small',ready?'可回訪':l.met[i]===s.day?'今日已約':l.met[i]?'上次'+outings[l.last[i]-1]:'初次邀約')
+    b.setAttribute('aria-description',bond.textContent+'，'+status.textContent)
+   })
+  }
+  function picnic(n){
+   const gift=L.goods[D.surprise(s.day)],dish=L.goods[7+n]
+   popup('和'+L.names[n]+'野餐 · 帶回'+gift+' ×1。與群島物語共用今日邀約。')
+   outings.forEach((name,j)=>{
+    const b=action(name,()=>perform('picnic',n,j,'和'+L.names[n]+name+'，帶回'+gift+' ×1。明天可迎接回訪。'))
+    panel.el(b,'small',j===2?'消耗'+dish+' ×1':n===j?'最喜歡':'不需食材')
+    b.disabled=j===2&&!arch.life.stock[7+n]
+   })
+   action('返回對話',()=>talk(n))
+  }
   function talk(n){
    const ending=d().story[n]
    const speech=['風鈴屋的地板下，還藏著我們小時候的菜籽。','潮水退去時，聽得見老渡船的鈴聲。','孩子們寫給海的信，終於漂回來了。'][n]
@@ -163,7 +190,15 @@ const Street=(()=>{
     action('交還本人',()=>perform('story',n,1,'南街亮起一盞燈。得到 4 貝。'))
     action('公開展覽',()=>perform('story',n,2,'自然館展出信件。得到星豆和 2 貝。'))
    }
-   if(d().meet!==s.day)action('一起野餐',()=>perform('meet',0,0,'一起分享今日採收的蔬果。'))
+   const l=arch.life
+   if(l.met[n])info.textContent+='　♥ '+l.bonds[n]+' · 第 '+l.met[n]+' 天一起'+outings[l.last[n]-1]
+   if(l.met[n]&&l.met[n]<s.day&&l.visit!==s.day)
+    action('迎接回訪',()=>perform('visit',n,0,L.names[n]+'帶來雞蛋 ×1，好感增加了。'))
+   if(d().meet!==s.day){
+    info.textContent+=l.met[n]===s.day?'　今天已邀約，還可一起野餐收蔬果。':'　一起野餐收蔬果，野餐邀約另加好感。每天二選一。'
+    action('一起野餐',()=>perform('meet',0,0,'收到'+L.goods[D.surprise(s.day)]+' ×1。'))
+    if(l.met[n]!==s.day)action('野餐邀約',()=>picnic(n))
+   }
   }
   let rack=0,progress=0,mark=0,startTick=0,tension=0,stealth=false
   function game(type,idx=0){
@@ -497,7 +532,7 @@ const Street=(()=>{
    buttons=sh.row('choices')
    const bar=sh.row('street-bar')
    action('首頁',welcome,bar);action('尋信',post,bar);action('地圖',mapMenu,bar);action('背包',bag,bar)
-   action('居民',()=>{popup('找誰聊聊？');L.names.forEach((name,i)=>action(name,()=>talk(i)))},bar)
+   action('居民',residents,bar)
    action('輔助',()=>perform('assist',0,0,d().assist?'恢復一般難度。':'輔助模式：一次命中即可完成。'),bar)
    const pad=sh.row('street-bar pad')
    const stick=panel.el(pad,'button','✥','thumb')
