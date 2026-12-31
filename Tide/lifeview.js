@@ -117,9 +117,9 @@ const LifeView=(()=>{
    if(L.bit(d.museum,i))critter(x+15,y+20,i)
   }
  }
- function open(){
+ function open(tab=0){
   let area=arch.life.mark,step=0,code=[],k=0,item=0,turn=0,spot=0,bait=0,hook=0,net=false
-  return Sheet.open({id:'life',title:'群島物語',tabs,paint(sh){
+  return Sheet.open({id:'life',tab,title:'群島物語',tabs,paint(sh){
    const d=arch.life,t=s.day,q=L.season(t),bit=L.bit
    const p=text=>sh.el(sh.body,'p',text),row=()=>sh.row('row')
    const btn=(r,text,fn,off=false,on)=>sh.button(r,text,fn,{off,on})

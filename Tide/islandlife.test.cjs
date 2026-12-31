@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict')
 const A=require('./arch.js'),L=require('./islandlife.js'),T=require('./rules.js'),H=require('./home.js')
 function world(){
  const a=A.start(H),s=T.start()
- const read=(version=19)=>A.read(JSON.stringify({version,base:s,arch:a,rev:1}),T,H)
+ const read=(version=20)=>A.read(JSON.stringify({version,base:s,arch:a,rev:1}),T,H)
  const go=(...args)=>{assert.equal(L.act(a,s,...args),true,args.join());assert.deepEqual(read().arch.life,a.life)}
  const deny=(...args)=>{const before=structuredClone([a,s]);assert.equal(L.act(a,s,...args),false,args.join());assert.deepEqual([a,s],before)}
  return {a,s,read,go,deny}

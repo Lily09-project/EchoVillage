@@ -84,7 +84,7 @@ const Sound=(()=>{
   if(!on('ambient')||!ready())return
   noise('ambient',420,context.currentTime,3.4,.05,1.4,.4)
  }
- const works={stamp:[[270,.12,.085],[1100,.06,.035]],wood:[[520,.09,.16],[180,.14,.12]],soil:[[430,.16,.1]],swish:[[2600,.16,.06]],water:[[1500,.24,.07],[2600,.16,.03]],shutter:[[3200,.03,.12],[1800,.05,.1]],splash:[[900,.3,.12]]}
+ const works={bough:[[660,.36,.035],[1250,.28,.025]],latch:[[210,.09,.12],[800,.06,.05]],stamp:[[270,.12,.085],[1100,.06,.035]],wood:[[520,.09,.16],[180,.14,.12]],soil:[[430,.16,.1]],swish:[[2600,.16,.06]],water:[[1500,.24,.07],[2600,.16,.03]],shutter:[[3200,.03,.12],[1800,.05,.1]],splash:[[900,.3,.12]]}
  function work(kind){
   if(!works[kind]||!on('sfx')||!ready())return
   works[kind].forEach(([hz,length,level],i)=>noise('sfx',hz*(.92+Math.random()*.16),context.currentTime+(kind==='shutter'?i*.09:0),length,level))

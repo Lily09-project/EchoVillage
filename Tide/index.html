@@ -799,7 +799,7 @@ body:not(.contrast) .sheet .journeys button:first-child{background:linear-gradie
 body:not(.contrast) .sheet .journeys button::before{content:'';background:#ffda87;display:inline-block;width:.45em;height:.45em;transform:rotate(45deg);margin-right:.6em}
 /* Pier brass and letterpress paper */
 #splash{background:radial-gradient(ellipse at 50% 70%,#297478,#133650 60%,#101d34)}
-#splash::before{content:"◆  11.0  ◆";font:bold 13px monospace;color:#ffd489;letter-spacing:4px}
+#splash::before{content:"◆  12.0  ◆";font:bold 13px monospace;color:#ffd489;letter-spacing:4px}
 #splash span{border-block:1px solid #eab868;padding:6px 1em}
 dialog.sheet,dialog[open]:not(.sheet){outline:2px solid #dca760;outline-offset:-3px}
 dialog button:focus-visible,#harbor button:focus-visible{outline:3px solid #e38236;outline-offset:-4px}
@@ -818,8 +818,33 @@ body.quiet-hud #harbor :is(.quest,.hint,.fresh){display:none!important}
  dialog.sheet[data-id=life] nav button{padding:3px;min-width:0}
 }
 @media(max-height:510px){dialog.sheet[data-id=life] .life-scene{width:min(65vw,360px)!important}}
+dialog.sheet[data-id=street]{max-width:690px;background:linear-gradient(#fff4d8,#ebd59d);color:#29394a}
+dialog[data-id=street] section{display:grid;gap:7px;grid-template-columns:minmax(0,1fr)}
+dialog[data-id=street] .street-view{width:min(100%,65dvh);justify-self:center;cursor:pointer;touch-action:manipulation;outline:2px solid #765341}
+dialog[data-id=street] .street-bar,dialog[data-id=street] .choices{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+dialog[data-id=street] .street-bar button{min-width:0;flex:1;padding:4px;min-height:44px}
+dialog[data-id=street] .pad button{background:#21575b;color:#fff4d5;font-size:18px}
+dialog[data-id=street] .notice{font-weight:700;min-height:26px}
+dialog[data-id=street] .face{width:54px}
+dialog[data-id=street] .tray{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+dialog[data-id=street] .tray button{min-width:0;padding:6px;white-space:normal}
+@media(orientation:landscape) and (max-height:540px){
+ dialog.sheet[data-id=street]{max-width:100vw}
+ dialog[data-id=street] section{grid-template-columns:50% 1fr;align-items:center}
+ dialog[data-id=street] .street-view{grid-row:1/5}
+}
+@media(prefers-reduced-motion:no-preference){#splash i{animation:sea-dawn 3s ease-in-out infinite alternate}
+@keyframes sea-dawn{to{transform:translateY(-6px);filter:brightness(1.18)}}}
+dialog[data-id=street] .street-frame{position:relative;width:min(100%,65dvh);justify-self:center}
+dialog[data-id=street] .street-frame canvas{width:100%}
+dialog[data-id=street] .signboard{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:#172c3c;color:#ffeeb5;font:bold clamp(10px,2vw,14px) system-ui;padding:1px 3px;border:1px solid #b48a52;border-radius:3px;pointer-events:none}
+@media(orientation:landscape) and (max-height:540px){dialog[data-id=street] .street-frame{grid-row:1/5;width:100%}}
+dialog[data-id=street] button.thumb{touch-action:none;user-select:none;border-radius:50%;background:radial-gradient(circle,#ffde88 12%,#ad603a 15%,#1c4053 56%);color:#fff6d0}
+dialog[data-id=street] .pad button{font-size:clamp(14px,3vw,18px);padding:1px}
+dialog[data-id=street] .pad button:last-child{flex:1.4}
+dialog[data-id=street] header span{border-bottom:2px solid #f3c365;font-variant-numeric:tabular-nums}
 </style>
-<div id="splash" aria-hidden="true"><i></i><b>回聲村</b><span>群島物語</span></div>
+<div id="splash" aria-hidden="true"><i></i><b>回聲村</b><span>島嶼日常</span></div>
 <main>
 <canvas width="480" height="270" aria-label="回聲村海島"></canvas>
 <div id="tags"></div>
@@ -838,5 +863,5 @@ body.quiet-hud #harbor :is(.quest,.hint,.fresh){display:none!important}
 <div id="chartView" hidden></div><div id="voyage" hidden></div><div id="fish" hidden><i></i></div><div id="choices"></div>
 </article></div>
 </main>
-<script src="rules.js"></script><script src="calling.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="isles.js"></script><script src="happenings.js"></script><script src="wildlife.js"></script><script src="motion.js"></script><script src="wardrobe.js"></script><script src="homestead.js"></script><script src="seafaring.js"></script><script src="people.js"></script><script src="townsfolk.js"></script><script src="hundred.js"></script><script src="saga.js"></script><script src="arcade.js"></script><script src="album.js"></script><script src="stroll.js"></script><script src="deep.js"></script><script src="counter.js"></script><script src="hearth.js"></script><script src="annals.js"></script><script src="derby.js"></script><script src="manor.js"></script><script src="errand.js"></script><script src="cabin.js"></script><script src="parlor.js"></script><script src="exhibit.js"></script><script src="trail.js"></script><script src="ripple.js"></script><script src="heir.js"></script><script src="diary.js"></script><script src="menu.js"></script><script src="snaps.js"></script><script src="shores.js"></script><script src="reserve.js"></script><script src="expedition.js"></script><script src="chronicle.js"></script><script src="sanctuary.js"></script><script src="enterprise.js"></script><script src="harborlife.js"></script><script src="dailylife.js"></script><script src="allotment.js"></script><script src="cove.js"></script><script src="islandlife.js"></script><script src="lifeview.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="sound.js"></script><script src="news.js"></script><script src="sheet.js"></script><script src="satchel.js"></script><script src="breeze.js"></script><script src="harbor.js"></script><script src="game.js"></script>
+<script src="rules.js"></script><script src="calling.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="isles.js"></script><script src="happenings.js"></script><script src="wildlife.js"></script><script src="motion.js"></script><script src="wardrobe.js"></script><script src="homestead.js"></script><script src="seafaring.js"></script><script src="people.js"></script><script src="townsfolk.js"></script><script src="hundred.js"></script><script src="saga.js"></script><script src="arcade.js"></script><script src="album.js"></script><script src="stroll.js"></script><script src="deep.js"></script><script src="counter.js"></script><script src="hearth.js"></script><script src="annals.js"></script><script src="derby.js"></script><script src="manor.js"></script><script src="errand.js"></script><script src="cabin.js"></script><script src="parlor.js"></script><script src="exhibit.js"></script><script src="trail.js"></script><script src="ripple.js"></script><script src="heir.js"></script><script src="diary.js"></script><script src="menu.js"></script><script src="snaps.js"></script><script src="shores.js"></script><script src="reserve.js"></script><script src="expedition.js"></script><script src="chronicle.js"></script><script src="sanctuary.js"></script><script src="enterprise.js"></script><script src="harborlife.js"></script><script src="dailylife.js"></script><script src="allotment.js"></script><script src="cove.js"></script><script src="islandlife.js"></script><script src="lifeview.js"></script><script src="district.js"></script><script src="street.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="sound.js"></script><script src="news.js"></script><script src="sheet.js"></script><script src="satchel.js"></script><script src="breeze.js"></script><script src="harbor.js"></script><script src="game.js"></script>
 </html>

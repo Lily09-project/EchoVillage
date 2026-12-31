@@ -633,6 +633,7 @@ const Harbor=(()=>{
   spots.forEach(([name,a,b,site],i)=>stops.push({name:name+' · '+jobs[i],verb:'',x:a,y:b,fn:()=>interact(site),id:'site'+site,up:[26,-22,52][i]}))
   residents.forEach(({name,x:a,y:b,id,kin,job,at})=>stops.push({name:name+' · '+job,verb:'拜訪',x:a,y:b,at,id:kin?'kin'+id:'site'+(5+id),
    fn:()=>kin?Kin.resident(id):id<3?interact(5+id):Tales.resident(id),person:true}))
+  stops.push({name:'南街漫遊',verb:'走進',x:128,y:135,id:'district',fn:()=>Street.open()})
   stops.push({name:'別院庭門',verb:'走進',x:118,y:129,id:'yardgate',fn:()=>Estate.open(true)})
   for(const {id,x,y} of beachStops(arch,s)){
    stops.push({name:DailyLife.treasures[id].name,verb:'撿起',x,y,id:'beach'+id,treasure:id,near:true,up:25,fn:()=>pickTreasure(id)})
@@ -1202,6 +1203,7 @@ const Harbor=(()=>{
    if(hidden)photo();else if(!menu.hidden)menu.hidden=true;else $('menu').click()
    return true
   }
+  if(!action&&k==='n'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){Street.open();return true}
   if(action==='photo'){photo();return true}
   if(hidden)return true
   if(action==='guide'){halt();menu.hidden=!menu.hidden;if(!menu.hidden)menu.firstChild.focus();return true}
