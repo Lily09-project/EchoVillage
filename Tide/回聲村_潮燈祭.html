@@ -799,7 +799,7 @@ body:not(.contrast) .sheet .journeys button:first-child{background:linear-gradie
 body:not(.contrast) .sheet .journeys button::before{content:'';background:#ffda87;display:inline-block;width:.45em;height:.45em;transform:rotate(45deg);margin-right:.6em}
 /* Pier brass and letterpress paper */
 #splash{background:radial-gradient(ellipse at 50% 70%,#297478,#133650 60%,#101d34)}
-#splash::before{content:"◆  12.2  ◆";font:bold 13px monospace;color:#ffd489;letter-spacing:4px}
+#splash::before{content:"◆  12.3  ◆";font:bold 13px monospace;color:#ffd489;letter-spacing:4px}
 #splash span{border-block:1px solid #eab868;padding:6px 1em}
 dialog.sheet,dialog[open]:not(.sheet){outline:2px solid #dca760;outline-offset:-3px}
 dialog button:focus-visible,#harbor button:focus-visible{outline:3px solid #e38236;outline-offset:-4px}
@@ -850,7 +850,11 @@ dialog[data-id=street] .postlist button:disabled{opacity:1;background:#e1ddcc;co
 dialog[data-id=street] .street-title .signboard{display:none}
 dialog[data-id=street] .farm-strip:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 dialog[data-id=street] .farm-strip button{font-size:14px;min-width:0;white-space:normal;padding:5px 2px;min-height:44px}
-dialog[data-id=street] .farm-strip small{display:block;font-size:13px;font-weight:600}
+dialog[data-id=street] .choices small,dialog[data-id=street] .farm-strip small{display:block;font-size:13px;font-weight:600}
+dialog[data-id=street] .shop-note{grid-column:1/-1;background:#234b50;color:#ffe5a9;text-align:center;font-weight:bold;padding:4px;border-radius:5px;box-shadow:inset 0 -3px #19383b}
+dialog[data-id=street] .shop-strip [data-state=ready]{background:#ffe598;color:#55331b;border-color:#ac703a}
+dialog[data-id=street] .shop-strip [data-state=sold]{background:#ffdbc6;color:#713722}
+dialog[data-id=street] .shop-strip [data-state=closed]{background:#d9edd6;color:#22514a}
 dialog[data-id=street] .farm-strip [data-stage=pick]{background:#ffe598;color:#5e341d;border-color:#ac703a}
 dialog[data-id=street] .farm-strip [data-stage=water]{background:#ccecee;color:#10445d}
 dialog[data-id=street] .farm-strip [data-stage=rest]{background:#d9edd6;color:#22514a}
@@ -14017,6 +14021,13 @@ const District=(()=>{
  const surprise=t=>((Math.imul(t,2654435761)>>>16)%3)
  const quality=(a,i)=>i<5?a.life.grade:i>=7?3:1
  const bonus=(a,i)=>Math.floor(a.district.rep/5)+quality(a,i)+a.district.upgrade
+ function quote(a,t,k){
+  const l=a.life
+  if(!Number.isInteger(k)||k<0||k>=l.stock.length)return null
+  const stock=l.stock[k],units=Math.min(stock,l.shop+1)
+  const price=Math.min(30,life().demand(t,k,l)+bonus(a,k))
+  return {stock,units,price,total:units*price,closed:l.sale===t}
+ }
  const ready=(v,t)=>v>1&&v<=t
  function fields(d,t){
   const L=life()
@@ -14077,7 +14088,8 @@ const District=(()=>{
     d.helper=i+1;break
    case 'sale':{
     const k=d.shelves[i]-1
-    if(i>2||!l.stock[k]||!j||j>L.demand(t,k,l)+bonus(a,k)||l.sale===t)return false
+    const offer=quote(a,t,k)
+    if(!offer?.units||!j||j>offer.price||offer.closed)return false
     const price=Math.min(j,L.demand(t,k,l))
     if(!L.act(h,b,'list',k,price)||!L.act(h,b,'sell'))return false
     const after=h.life,delta=(j-price)*after.units
@@ -14117,7 +14129,7 @@ const District=(()=>{
   }
   return {zone,tile:'LQN'[i],label:names[zone]+' · 找信'}
  }
- return {fields,trail,entry,names,maps,start,valid,low,scene,path,near,act,ready,bonus,visitor,surprise}
+ return {quote,fields,trail,entry,names,maps,start,valid,low,scene,path,near,act,ready,bonus,visitor,surprise}
 })()
 if(typeof module!=='undefined')module.exports=District
 
@@ -14209,7 +14221,20 @@ const Street=(()=>{
   let z=0,at=84,dir=-13,pet=85,route=[],goal=-1,tick=0,step=0,mode='',grid,background,actors=[],panel,view,info,buttons
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   const d=()=>arch.district
-  let farm,plots
+  let farm,plots,shop
+  function shopPanel(){
+   shop.replaceChildren()
+   shop.hidden=z!==3
+   if(shop.hidden)return
+   const l=arch.life,closed=l.sale===s.day
+   panel.el(shop,'div',closed?'今日收據 · '+l.units+' 份入帳 '+l.income+' 貝':'今日可成交一筆 · 點貨架看報價','shop-note')
+   d().shelves.forEach((id,i)=>{
+    const q=D.quote(arch,s.day,id-1)
+    const b=action((i+1)+' · '+(q?L.goods[id-1]+' ×'+q.stock:'空架'),()=>walk(d().racks[i]),shop)
+    b.dataset.state=!q?'empty':!q.stock?'sold':closed?'closed':'ready'
+    panel.el(b,'small',!q?'選商品':!q.stock?'缺貨':closed?'明日再售':q.units+' 份共 '+q.total+' 貝')
+   })
+  }
   function farmPanel(){
    farm.replaceChildren()
    farm.hidden=z!==2
@@ -14233,7 +14258,7 @@ const Street=(()=>{
    }
   }
   function rebuild(){
-   grid=D.scene(z,d(),s);background=base(grid,z,L.season(s.day));farmPanel()
+   grid=D.scene(z,d(),s);background=base(grid,z,L.season(s.day));farmPanel();shopPanel()
   }
   function enter(i){
    z=i;at=D.entry(i);pet=at;route=[];goal=-1;dir=-13;step=0
@@ -14302,18 +14327,24 @@ const Street=(()=>{
    const k=d().shelves[i]-1,l=arch.life
    popup('貨架 '+(i+1)+' · '+(k<0?'尚未陳列':L.goods[k]+' × '+l.stock[k])+'　口碑 '+d().rep)
    action('移動貨架',()=>{rack=i;popup('點選空地重新擺放，請保留入口與通道。');mode='rack'})
-   l.stock.forEach((v,n)=>{if(v)action('擺上'+L.goods[n],()=>{if(perform('shelf',i,n+1))sell(i)})})
+   if(k>=0)action('撤下',()=>perform('shelf',i,0))
+   l.stock.forEach((v,n)=>{
+    if(!v)return
+    const q=D.quote(arch,s.day,n),label='擺上'+L.goods[n]
+    const b=action(label,()=>{if(perform('shelf',i,n+1))sell(i)})
+    if(!q.closed)panel.el(b,'small',q.units+' 份共 '+q.total+' 貝')
+   })
+   if(l.sale===s.day){info.textContent+=' · 今日已結帳，可先整理明天的貨架。';return}
    if(k<0||!l.stock[k]){info.textContent+=' · 可先到田裡餵雞取蛋。';return}
-   const n=D.visitor(s.day,i),max=Math.min(30,L.demand(s.day,k,l)+D.bonus(arch,k))
+   const n=D.visitor(s.day,i),{price:max,units,total}=D.quote(arch,s.day,k)
    const buyer=actors[n]
    buyer.to=d().racks[i];buyer.job='挑選'
-   info.textContent+='　'+L.names[n]+'來過 '+d().visits[n]+' 次，願出 '+max+' 貝。'
+   info.textContent+='　'+L.names[n]+'來過 '+d().visits[n]+' 次，每份 '+max+' 貝，'+units+' 份共 '+total+' 貝。'
    buyer.pay=action('按預算結帳',()=>{
     if(!d().helper&&D.near(buyer.at,buyer.to)>1){info.textContent='客人還在走來，請等他走到貨架旁。';return}
     if(perform('sale',i,max,'成交！今日已結帳。'))buyer.to=-1
    })
    buyer.pay.disabled=!d().helper&&D.near(buyer.at,buyer.to)>1
-   action('撤下',()=>perform('shelf',i,0))
   }
   function use(k){
    const v=grid[k],ordinal=grid.slice(0,k).filter(c=>c===v).length
@@ -14596,6 +14627,7 @@ const Street=(()=>{
    panel=sh
    const frame=sh.el(sh.body,'div','','street-frame')
    view=sh.canvas(frame,208,144,()=>{},'南街步行地圖');view.className='street-view'
+   shop=sh.el(sh.body,'div','','farm-strip shop-strip')
    farm=sh.el(sh.body,'div','','farm-strip')
    info=sh.el(sh.body,'div','','notice');info.setAttribute('role','status')
    buttons=sh.row('choices')

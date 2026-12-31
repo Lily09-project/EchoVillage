@@ -49,6 +49,24 @@ test('soil remembers planting season and gives one harvest, pet and yard persist
  go('play');deny('play');go('yard',14);assert.equal(D.scene(2,a.district,s)[14],'f')
  go('yard',14);deny('yard',84);deny('yard',0)
 })
+test('quotes match actual payout at stock and price limits without reserving goods',()=>{
+ const {a,s,go,deny,read}=world()
+ assert.equal(D.quote(a,s.day,-1),null)
+ s.day=103;a.life.shop=2;a.life.stock[5]=2;a.district.rep=100;a.district.visits[0]=100
+ go('shelf',0,6);go('shelf',1,6)
+ const before=structuredClone(a),cash=a.home.coins
+ const q=D.quote(a,s.day,5)
+ assert.deepEqual(a,before)
+ assert.deepEqual(q,{stock:2,units:2,price:30,total:60,closed:false})
+ deny('sale',0,31)
+ go('sale',1,q.price)
+ assert.equal(a.home.coins,cash+60)
+ assert.equal(read().arch.life.income,60)
+ assert.equal(D.quote(a,s.day,5).stock,0)
+ assert.equal(D.quote(a,s.day,5).closed,true)
+ go('shelf',0,0)
+ assert.equal(D.quote(a,s.day+1,5).closed,false)
+})
 test('street and old shop share one sale, stock, ledger and transactional bounds',()=>{
  const {a,s,go,deny}=world()
  deny('hire',3);go('hire',1);deny('hire',1);deny('upgrade')

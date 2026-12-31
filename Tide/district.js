@@ -66,6 +66,13 @@ const District=(()=>{
  const surprise=t=>((Math.imul(t,2654435761)>>>16)%3)
  const quality=(a,i)=>i<5?a.life.grade:i>=7?3:1
  const bonus=(a,i)=>Math.floor(a.district.rep/5)+quality(a,i)+a.district.upgrade
+ function quote(a,t,k){
+  const l=a.life
+  if(!Number.isInteger(k)||k<0||k>=l.stock.length)return null
+  const stock=l.stock[k],units=Math.min(stock,l.shop+1)
+  const price=Math.min(30,life().demand(t,k,l)+bonus(a,k))
+  return {stock,units,price,total:units*price,closed:l.sale===t}
+ }
  const ready=(v,t)=>v>1&&v<=t
  function fields(d,t){
   const L=life()
@@ -126,7 +133,8 @@ const District=(()=>{
     d.helper=i+1;break
    case 'sale':{
     const k=d.shelves[i]-1
-    if(i>2||!l.stock[k]||!j||j>L.demand(t,k,l)+bonus(a,k)||l.sale===t)return false
+    const offer=quote(a,t,k)
+    if(!offer?.units||!j||j>offer.price||offer.closed)return false
     const price=Math.min(j,L.demand(t,k,l))
     if(!L.act(h,b,'list',k,price)||!L.act(h,b,'sell'))return false
     const after=h.life,delta=(j-price)*after.units
@@ -166,6 +174,6 @@ const District=(()=>{
   }
   return {zone,tile:'LQN'[i],label:names[zone]+' · 找信'}
  }
- return {fields,trail,entry,names,maps,start,valid,low,scene,path,near,act,ready,bonus,visitor,surprise}
+ return {quote,fields,trail,entry,names,maps,start,valid,low,scene,path,near,act,ready,bonus,visitor,surprise}
 })()
 if(typeof module!=='undefined')module.exports=District

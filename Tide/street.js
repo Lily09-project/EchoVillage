@@ -85,7 +85,20 @@ const Street=(()=>{
   let z=0,at=84,dir=-13,pet=85,route=[],goal=-1,tick=0,step=0,mode='',grid,background,actors=[],panel,view,info,buttons
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   const d=()=>arch.district
-  let farm,plots
+  let farm,plots,shop
+  function shopPanel(){
+   shop.replaceChildren()
+   shop.hidden=z!==3
+   if(shop.hidden)return
+   const l=arch.life,closed=l.sale===s.day
+   panel.el(shop,'div',closed?'今日收據 · '+l.units+' 份入帳 '+l.income+' 貝':'今日可成交一筆 · 點貨架看報價','shop-note')
+   d().shelves.forEach((id,i)=>{
+    const q=D.quote(arch,s.day,id-1)
+    const b=action((i+1)+' · '+(q?L.goods[id-1]+' ×'+q.stock:'空架'),()=>walk(d().racks[i]),shop)
+    b.dataset.state=!q?'empty':!q.stock?'sold':closed?'closed':'ready'
+    panel.el(b,'small',!q?'選商品':!q.stock?'缺貨':closed?'明日再售':q.units+' 份共 '+q.total+' 貝')
+   })
+  }
   function farmPanel(){
    farm.replaceChildren()
    farm.hidden=z!==2
@@ -109,7 +122,7 @@ const Street=(()=>{
    }
   }
   function rebuild(){
-   grid=D.scene(z,d(),s);background=base(grid,z,L.season(s.day));farmPanel()
+   grid=D.scene(z,d(),s);background=base(grid,z,L.season(s.day));farmPanel();shopPanel()
   }
   function enter(i){
    z=i;at=D.entry(i);pet=at;route=[];goal=-1;dir=-13;step=0
@@ -178,18 +191,24 @@ const Street=(()=>{
    const k=d().shelves[i]-1,l=arch.life
    popup('貨架 '+(i+1)+' · '+(k<0?'尚未陳列':L.goods[k]+' × '+l.stock[k])+'　口碑 '+d().rep)
    action('移動貨架',()=>{rack=i;popup('點選空地重新擺放，請保留入口與通道。');mode='rack'})
-   l.stock.forEach((v,n)=>{if(v)action('擺上'+L.goods[n],()=>{if(perform('shelf',i,n+1))sell(i)})})
+   if(k>=0)action('撤下',()=>perform('shelf',i,0))
+   l.stock.forEach((v,n)=>{
+    if(!v)return
+    const q=D.quote(arch,s.day,n),label='擺上'+L.goods[n]
+    const b=action(label,()=>{if(perform('shelf',i,n+1))sell(i)})
+    if(!q.closed)panel.el(b,'small',q.units+' 份共 '+q.total+' 貝')
+   })
+   if(l.sale===s.day){info.textContent+=' · 今日已結帳，可先整理明天的貨架。';return}
    if(k<0||!l.stock[k]){info.textContent+=' · 可先到田裡餵雞取蛋。';return}
-   const n=D.visitor(s.day,i),max=Math.min(30,L.demand(s.day,k,l)+D.bonus(arch,k))
+   const n=D.visitor(s.day,i),{price:max,units,total}=D.quote(arch,s.day,k)
    const buyer=actors[n]
    buyer.to=d().racks[i];buyer.job='挑選'
-   info.textContent+='　'+L.names[n]+'來過 '+d().visits[n]+' 次，願出 '+max+' 貝。'
+   info.textContent+='　'+L.names[n]+'來過 '+d().visits[n]+' 次，每份 '+max+' 貝，'+units+' 份共 '+total+' 貝。'
    buyer.pay=action('按預算結帳',()=>{
     if(!d().helper&&D.near(buyer.at,buyer.to)>1){info.textContent='客人還在走來，請等他走到貨架旁。';return}
     if(perform('sale',i,max,'成交！今日已結帳。'))buyer.to=-1
    })
    buyer.pay.disabled=!d().helper&&D.near(buyer.at,buyer.to)>1
-   action('撤下',()=>perform('shelf',i,0))
   }
   function use(k){
    const v=grid[k],ordinal=grid.slice(0,k).filter(c=>c===v).length
@@ -472,6 +491,7 @@ const Street=(()=>{
    panel=sh
    const frame=sh.el(sh.body,'div','','street-frame')
    view=sh.canvas(frame,208,144,()=>{},'南街步行地圖');view.className='street-view'
+   shop=sh.el(sh.body,'div','','farm-strip shop-strip')
    farm=sh.el(sh.body,'div','','farm-strip')
    info=sh.el(sh.body,'div','','notice');info.setAttribute('role','status')
    buttons=sh.row('choices')

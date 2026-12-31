@@ -799,7 +799,7 @@ body:not(.contrast) .sheet .journeys button:first-child{background:linear-gradie
 body:not(.contrast) .sheet .journeys button::before{content:'';background:#ffda87;display:inline-block;width:.45em;height:.45em;transform:rotate(45deg);margin-right:.6em}
 /* Pier brass and letterpress paper */
 #splash{background:radial-gradient(ellipse at 50% 70%,#297478,#133650 60%,#101d34)}
-#splash::before{content:"◆  12.2  ◆";font:bold 13px monospace;color:#ffd489;letter-spacing:4px}
+#splash::before{content:"◆  12.3  ◆";font:bold 13px monospace;color:#ffd489;letter-spacing:4px}
 #splash span{border-block:1px solid #eab868;padding:6px 1em}
 dialog.sheet,dialog[open]:not(.sheet){outline:2px solid #dca760;outline-offset:-3px}
 dialog button:focus-visible,#harbor button:focus-visible{outline:3px solid #e38236;outline-offset:-4px}
@@ -850,7 +850,11 @@ dialog[data-id=street] .postlist button:disabled{opacity:1;background:#e1ddcc;co
 dialog[data-id=street] .street-title .signboard{display:none}
 dialog[data-id=street] .farm-strip:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 dialog[data-id=street] .farm-strip button{font-size:14px;min-width:0;white-space:normal;padding:5px 2px;min-height:44px}
-dialog[data-id=street] .farm-strip small{display:block;font-size:13px;font-weight:600}
+dialog[data-id=street] .choices small,dialog[data-id=street] .farm-strip small{display:block;font-size:13px;font-weight:600}
+dialog[data-id=street] .shop-note{grid-column:1/-1;background:#234b50;color:#ffe5a9;text-align:center;font-weight:bold;padding:4px;border-radius:5px;box-shadow:inset 0 -3px #19383b}
+dialog[data-id=street] .shop-strip [data-state=ready]{background:#ffe598;color:#55331b;border-color:#ac703a}
+dialog[data-id=street] .shop-strip [data-state=sold]{background:#ffdbc6;color:#713722}
+dialog[data-id=street] .shop-strip [data-state=closed]{background:#d9edd6;color:#22514a}
 dialog[data-id=street] .farm-strip [data-stage=pick]{background:#ffe598;color:#5e341d;border-color:#ac703a}
 dialog[data-id=street] .farm-strip [data-stage=water]{background:#ccecee;color:#10445d}
 dialog[data-id=street] .farm-strip [data-stage=rest]{background:#d9edd6;color:#22514a}
