@@ -106,6 +106,7 @@ const Diary=(()=>{
    sh.el(sh.body,'p','第一次來？先到四季小院播種，三天後回來收成。想解謎就去暗礁郵路，第一張藏寶圖不需要船。','say')
   }
   const sideTrips=sh.row('row journeys')
+  sh.button(sideTrips,'群島物語',()=>{sh.close();LifeView.open()},{cls:'main'})
   sh.button(sideTrips,'暗礁郵路',()=>{sh.close();Cove.show()})
   sh.button(sideTrips,'四季小院',()=>{sh.close();Allotment.show()},{cls:'main'})
   const paper=bulletin(arch,s.day)

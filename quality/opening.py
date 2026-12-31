@@ -519,7 +519,7 @@ def town(page):
     page.wait_for_function('arch.album.days.some(Boolean)')
     shut()
     kept = page.evaluate(SAVED)
-    assert kept['version'] == 18
+    assert kept['version'] == 19
     page.reload()
     g.check()
     after = page.evaluate('JSON.parse(exportVoyage())')
@@ -1571,7 +1571,7 @@ def audit_version_update(page):
         assert page.evaluate('commitVoyage()')
         assert page.evaluate("localStorage.getItem(saveKey+'.legacy')") == legacy
         current = page.evaluate('localStorage.getItem(saveKey)')
-        assert json.loads(current)['version'] == 18
+        assert json.loads(current)['version'] == 19
         assert not stale.evaluate('commitVoyage()')
         assert stale.evaluate('localStorage.getItem(saveKey)') == current
 
@@ -1996,7 +1996,7 @@ def daily_life(page):
     page.wait_for_function("!document.querySelector('#harbor output').textContent.startsWith('前往')",timeout=25000)
     find.click(timeout=25000)
     assert '貝幣 +' in page.locator('#body').inner_text()
-    assert page.evaluate(SAVED)['version']==18
+    assert page.evaluate(SAVED)['version']==19
     assert page.evaluate("localStorage.getItem(saveKey+'.legacy')")==old
     g.back()
     page.reload()
@@ -2089,7 +2089,7 @@ def drift_letter(page):
     letter.get_by_role('button',name='船帆',exact=True).tap()
     assert '裁縫' in letter.inner_text()
     kept = page.evaluate(SAVED)
-    assert kept['version']==18
+    assert kept['version']==19
     assert kept['arch']['dailyLife']['finds']==2
     assert kept['arch']['home']['coins']==saved_before['arch']['home']['coins']+1
     page.reload()

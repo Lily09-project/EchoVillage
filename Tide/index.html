@@ -797,8 +797,29 @@ body:not(.contrast) .week-challenge{background:#f9efd2;border:1px solid #d99d55;
 body:not(.contrast) .sheet .journeys button{flex:1;border-radius:8px;border:2px solid #8fcabc;background:linear-gradient(#367a69,#17534f);color:#fff9df}
 body:not(.contrast) .sheet .journeys button:first-child{background:linear-gradient(#286689,#174363);border-color:#86bcd2}
 body:not(.contrast) .sheet .journeys button::before{content:'';background:#ffda87;display:inline-block;width:.45em;height:.45em;transform:rotate(45deg);margin-right:.6em}
+/* Pier brass and letterpress paper */
+#splash{background:radial-gradient(ellipse at 50% 70%,#297478,#133650 60%,#101d34)}
+#splash::before{content:"◆  11.0  ◆";font:bold 13px monospace;color:#ffd489;letter-spacing:4px}
+#splash span{border-block:1px solid #eab868;padding:6px 1em}
+dialog.sheet,dialog[open]:not(.sheet){outline:2px solid #dca760;outline-offset:-3px}
+dialog button:focus-visible,#harbor button:focus-visible{outline:3px solid #e38236;outline-offset:-4px}
+dialog.sheet button{border-radius:5px;box-shadow:0 2px 0 #48303240;touch-action:manipulation}
+dialog.sheet nav{flex-wrap:wrap;gap:5px}
+dialog.sheet[data-id=life] section{display:block}
+.life-scene{display:block!important;width:min(100%,560px)!important;max-width:100%!important;height:auto!important;margin:8px auto;image-rendering:pixelated;border:3px solid #573d3e;outline:2px solid #f4be68;cursor:pointer;touch-action:manipulation}
+dialog.sheet[data-id=life] .row{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0;align-items:center}
+dialog.sheet[data-id=life] p{line-height:1.65;margin:8px 0}
+body.ink-large dialog.sheet :is(button,p,span,strong){font-size:1.14rem;line-height:1.55;overflow-wrap:anywhere}
+body.ink-small dialog.sheet :is(button,p){font-size:.9rem}
+body.quiet-hud #harbor :is(.quest,.hint,.fresh){display:none!important}
+@media(pointer:coarse),(max-width:540px){
+ dialog.sheet[data-id=life] button{min-height:44px;max-width:100%;white-space:normal}
+ dialog.sheet[data-id=life] nav{display:grid;grid-template-columns:repeat(3,1fr)}
+ dialog.sheet[data-id=life] nav button{padding:3px;min-width:0}
+}
+@media(max-height:510px){dialog.sheet[data-id=life] .life-scene{width:min(65vw,360px)!important}}
 </style>
-<div id="splash" aria-hidden="true"><i></i><b>回聲村</b><span>群島來信</span></div>
+<div id="splash" aria-hidden="true"><i></i><b>回聲村</b><span>群島物語</span></div>
 <main>
 <canvas width="480" height="270" aria-label="回聲村海島"></canvas>
 <div id="tags"></div>
@@ -817,5 +838,5 @@ body:not(.contrast) .sheet .journeys button::before{content:'';background:#ffda8
 <div id="chartView" hidden></div><div id="voyage" hidden></div><div id="fish" hidden><i></i></div><div id="choices"></div>
 </article></div>
 </main>
-<script src="rules.js"></script><script src="calling.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="isles.js"></script><script src="happenings.js"></script><script src="wildlife.js"></script><script src="motion.js"></script><script src="wardrobe.js"></script><script src="homestead.js"></script><script src="seafaring.js"></script><script src="people.js"></script><script src="townsfolk.js"></script><script src="hundred.js"></script><script src="saga.js"></script><script src="arcade.js"></script><script src="album.js"></script><script src="stroll.js"></script><script src="deep.js"></script><script src="counter.js"></script><script src="hearth.js"></script><script src="annals.js"></script><script src="derby.js"></script><script src="manor.js"></script><script src="errand.js"></script><script src="cabin.js"></script><script src="parlor.js"></script><script src="exhibit.js"></script><script src="trail.js"></script><script src="ripple.js"></script><script src="heir.js"></script><script src="diary.js"></script><script src="menu.js"></script><script src="snaps.js"></script><script src="shores.js"></script><script src="reserve.js"></script><script src="expedition.js"></script><script src="chronicle.js"></script><script src="sanctuary.js"></script><script src="enterprise.js"></script><script src="harborlife.js"></script><script src="dailylife.js"></script><script src="allotment.js"></script><script src="cove.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="sound.js"></script><script src="news.js"></script><script src="sheet.js"></script><script src="satchel.js"></script><script src="breeze.js"></script><script src="harbor.js"></script><script src="game.js"></script>
+<script src="rules.js"></script><script src="calling.js"></script><script src="island.js"></script><script src="fields.js"></script><script src="tales.js"></script><script src="reef.js"></script><script src="almanac.js"></script><script src="story.js"></script><script src="fair.js"></script><script src="gallery.js"></script><script src="galley.js"></script><script src="kin.js"></script><script src="orchard.js"></script><script src="estate.js"></script><script src="journey.js"></script><script src="village.js"></script><script src="courier.js"></script><script src="isles.js"></script><script src="happenings.js"></script><script src="wildlife.js"></script><script src="motion.js"></script><script src="wardrobe.js"></script><script src="homestead.js"></script><script src="seafaring.js"></script><script src="people.js"></script><script src="townsfolk.js"></script><script src="hundred.js"></script><script src="saga.js"></script><script src="arcade.js"></script><script src="album.js"></script><script src="stroll.js"></script><script src="deep.js"></script><script src="counter.js"></script><script src="hearth.js"></script><script src="annals.js"></script><script src="derby.js"></script><script src="manor.js"></script><script src="errand.js"></script><script src="cabin.js"></script><script src="parlor.js"></script><script src="exhibit.js"></script><script src="trail.js"></script><script src="ripple.js"></script><script src="heir.js"></script><script src="diary.js"></script><script src="menu.js"></script><script src="snaps.js"></script><script src="shores.js"></script><script src="reserve.js"></script><script src="expedition.js"></script><script src="chronicle.js"></script><script src="sanctuary.js"></script><script src="enterprise.js"></script><script src="harborlife.js"></script><script src="dailylife.js"></script><script src="allotment.js"></script><script src="cove.js"></script><script src="islandlife.js"></script><script src="lifeview.js"></script><script src="arch.js"></script><script src="home.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="letters.js"></script><script src="online.js"></script><script src="controls.js"></script><script src="sound.js"></script><script src="news.js"></script><script src="sheet.js"></script><script src="satchel.js"></script><script src="breeze.js"></script><script src="harbor.js"></script><script src="game.js"></script>
 </html>

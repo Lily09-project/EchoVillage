@@ -114,6 +114,11 @@ const Breeze=(()=>{
     const color=base?'#58e2cb99':'#eaffefa8'
     if(d%2)rect(x+k,y+j,thick,len,color)
     else rect(x+j,y+k,len,thick,color)
+    if(base){
+     const inner=d===1||d===2?8:5
+     if(d%2)rect(x+inner,y+j,3,4,'#75f4cd47')
+     else rect(x+j,y+inner,4,3,'#75f4cd47')
+    }else if(j%8===0)rect(x+(d%2?k:j+2),y+(d%2?j+2:k),1,1,'#fffee0')
     if(!base&&d===2&&j%8===0){
      rect(x+j+1,y+k-2,2,1,'#f4fff398')
      rect(x+j+3,y+k-3,1,1,'#d5f8ee90')
@@ -154,9 +159,12 @@ const Breeze=(()=>{
  }
  // Atmospheric layers follow the same clock as the existing sky and water.
  function veil(rect,w,h,energy,sky,t){
-  const hue=energy<=0?'#1d245c':energy===1?'#ff8157':energy>=5?'#ffd483':'#85d4ea'
+  const hue=energy<=0?'#343776':energy===1?'#f47568':energy>=5?'#ffbf74':'#85d4ea'
   const alpha=energy===1||energy===6?['24','20','1c','18','14','10','0c','08']:['12','10','0e','0c','0a','08','06','04']
   for(let i=0;i<8;i++)rect(0,Math.floor(h*i/8),w,Math.ceil(h/8),hue+alpha[i])
+  if(energy<=1||energy===6){
+   for(let j=0;j<4;j++)rect(0,h-1-Math.floor((j+1)*h/12),w,Math.ceil(h/12),energy===0?'#5e8cff0a':'#ffb5570e')
+  }
   if(energy>1&&sky!=='海霧'){
    for(let i=0;i<4;i++){
     const x=wrap(t*6+i*173,w+190)-180,y=wrap(i*87+40,h)

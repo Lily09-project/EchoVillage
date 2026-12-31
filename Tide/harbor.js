@@ -190,6 +190,9 @@ const Harbor=(()=>{
  function ground(x,y,kind,n,season,below='',above=''){
   const col=colors[kind]||['#9fce72','#7ac577','#deb155','#c4deda'][season]
   box(x,y,tile,tile,col)
+  if(kind==='sand'||kind==='grass'||kind==='trail'||kind==='road'){
+   box(x+2+n%9,y+3+n%10,4,1,'#523e4826')
+  }
   if(kind==='bridge'){
    for(let j=0;j<16;j+=4){box(x+j,y,1,16,wood);box(x+j+1,y,1,16,'#eeb672')}
   }else if(kind==='road'){
@@ -197,6 +200,7 @@ const Harbor=(()=>{
    for(let j=0;j<2;j++){
     const b=y+8*j,k=j?5:11
     box(x,b,16,7,['#efc186','#f3c98f','#f4cf98'][(n+j)%3])
+    if(n%4===j)box(x+2,b+2,3,1,'#fff2c9')
     box(x,b,16,1,'#ffdda5');box(x+k,b,1,7,'#dba470')
     box(x+k+1,b+1,1,5,'#ffe3ae')
     if(n%3===j)box(x+2+n%9,b+5,3,1,'#eab57a')
@@ -235,11 +239,15 @@ const Harbor=(()=>{
    for(let j=0;j<3;j++)box(x+(n+j*6)%14,y+(n+j*5)%14,2,1,'#a67d55')
   }else if(kind==='river'||kind==='sea'){
    const ripple=n%7
+   if(n%4===0)box(x+4,y+7,6,2,'#74e8df45')
    box(x+ripple,y+n%13,7,1,'#a9f5ee')
    if(n%3===0)box(x+ripple+3,y+n%13+2,6,1,'#166a8b77')
    if(n%7===2)box(x+3,y+7,8,2,'#5fd9cd70')
   }else{
    for(let j=0;j<4;j++)box(x+(n+j*7)%13,y+(n+j*9)%15,3,1,j%2?'#ffffd339':'#365c5324')
+   if(kind==='sand'&&n%5===1){
+    box(x+6,y+9,5,2,'#cd8c65');box(x+7,y+8,3,2,'#fff8dc');box(x+8,y+9,1,1,'#f8a582')
+   }
    if(n%23===4){
     box(x+3,y+10,8,2,['#749e49','#359554','#ac6935','#8ab5c2'][season])
     for(let k=0;k<3;k++)box(x+3+k*3,y+7+k%2,2,3,['#ffbbce','#fff5a6','#ec7640','#ffffff'][season])
@@ -270,6 +278,9 @@ const Harbor=(()=>{
   const roof=i?roofs[i%3]:Homestead.roof()
   cottage(x,y-4,roof)
   box(x-29,y-24,59,2,'#552b3c72')
+  box(x-5,y-23,11,5,'#643e39');box(x-4,y-22,9,3,'#d5914e')
+  box(x-2,y-21,5,1,'#fff0b3')
+  for(const k of [-18,18]){box(x+k-5,y-7,11,2,'#693f41');box(x+k-4,y-8,9,1,'#ffdb94')}
   for(let j=0;j<3;j++){
    for(let k=-2;k<=2;k++){
     box(x+k*8-j,y-47+j*6,5,1,'#fff6cb55')
@@ -680,6 +691,7 @@ const Harbor=(()=>{
  }
  function refreshHud(){
   if(!root)return
+  LifeView.preferences()
   const old=dest===null?null:stops[dest]?.id
   survey()
   populate()
@@ -1411,8 +1423,18 @@ const Harbor=(()=>{
    if(moving&&!low)prefetch(ox,oy,w,h,season)
    if(!low&&s.end<0&&s.energy>1)skyglass(ox,oy,w,h,time,false)
    footprints(ox,oy,ms,season)
-   for(const [u,v] of course){
-    if(Math.abs(u-x)<w/32&&Math.abs(v-y)<h/32)oval(u*tile-ox,v*tile-oy,2,2,cream)
+   if(course.length&&!hidden){
+    const [u,v]=course[0],r=Math.atan2(v-y,u-x)
+    for(let k=-3;k<=3;k++){
+     const along=22-Math.abs(k)
+     box(Math.round(w*.5+along*Math.cos(r)-k*Math.sin(r)),Math.round(h*.58+along*Math.sin(r)+k*Math.cos(r)),2,2,'#ffdc67')
+    }
+   }
+   // Use viewport bounds once per frame without allocating point iterators.
+   const rx=w/32,ry=h/32
+   for(let j=0;j<course.length;j++){
+    const point=course[j],u=point[0],v=point[1]
+    if(Math.abs(u-x)<rx&&Math.abs(v-y)<ry)oval(u*tile-ox,v*tile-oy,2,2,cream)
    }
    falls(ox,oy,w,h,time)
    const shown=(a,b,r=40)=>a>-r&&a<w+r&&b>-20&&b<h+90
@@ -1425,7 +1447,7 @@ const Harbor=(()=>{
    for(let v=Math.max(0,floor(oy/tile));v<=Math.min(size-1,(oy+h)/tile+5);v++)for(let u=Math.max(0,floor(x-w/32)-1);u<=Math.min(size-1,x+w/32+1);u++){
     if(!woods[u+size*v])continue
     if(!low)Breeze.cast(box,u*tile-ox,v*tile-oy,10,sun)
-    const sway=still||low?0:Math.round(sin(time*1.9+u*.47+v*.08)*.78)+wind
+    const sway=still||low?0:Math.round(sin(time*1.9+u*.47+v*.08)*(.85+.45*sin(time*.8+u*.1)))+wind
     sprites.push([v,()=>{
      const n=1+u*43+v*79,type=season===3||kind(u,v)==='snow'?3:season===0&&u%3===0?2:Number(season===2),paint=(a,b)=>{seed=n;tree(a,b,11,type,sway)}
      if(Math.abs(x-u)<1.5&&v>=y&&v-y<3){c.globalAlpha=.35;paint(u*tile-ox,v*tile-oy);c.globalAlpha=1}
@@ -1437,7 +1459,7 @@ const Harbor=(()=>{
     if(!low&&season!==3&&n%17===0&&kind(u,v)==='grass'&&!woods[u+size*v]){
      const lean=still?0:Math.round(sin(time*2+u*.5+v*.12)+wind*.5)
      const a=u*tile-ox+5,b=v*tile-oy+7
-     box(a,b,1,4,'#448554');box(a+lean,b-2,1,3,'#539859')
+     box(a-2+lean,b+1,2,2,'#609751');box(a+1+lean,b,2,1,'#e5ee8a');box(a,b,1,4,'#448554');box(a+lean,b-2,1,3,'#539859')
      if(n%2)box(a+lean-1,b-3,3,2,season===0?'#ffc9dd':'#fff3ac')
     }
     if(!low&&n%13===0&&kind(u,v)==='sea'&&wet(u,v)&&wet(u-1,v)&&wet(u+1,v)){
@@ -1557,6 +1579,7 @@ const Harbor=(()=>{
    Chronicle.draw(ox,oy,w,h,time)
    if(!low&&!still&&!hidden&&!riding&&!bike){
     const a=w/2,b=h*.58
+    if(moving&&stride2){for(const side of [-1,1])box(a+side*5-dx*4,b-1-Math.floor(time*12)%4,2,1,'#fff2caa8')}
     if(moving&&fast&&stride2)for(let j=1;j<=3;j++)box(a-dx*(6+j*3)-j,b-dy*j*3-j,4-j,1,'#fff1ccbb')
     if(busy?.name==='fish'&&busy.line){
      const f=Math.floor(time*8)%7
@@ -1730,7 +1753,7 @@ const Harbor=(()=>{
   for(const [u,v,at,side,a,b] of prints){
    ctx.globalAlpha=.8*(1-(ms-at)/14000)
    const px=u*tile-ox+(b?side*3:0),py=v*tile-oy-1+(a&&!b?side*2:0)
-   box(px-1,py,3,3,season===3?'#5d839c':'#a87546')
+   box(px-1,py+2,3,1,'#fff6ca');box(px+side,py-2,1,1,'#785344');box(px-1,py,3,2,season===3?'#5d839c':'#a87546')
   }
   ctx.globalAlpha=1
  }

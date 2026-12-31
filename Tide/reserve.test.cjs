@@ -39,7 +39,7 @@ test('practice cannot be repeated after changing jobs or reloading, or without e
 test('safe migrations and invalid storage records',()=>{
  const a=A.start(H),s=T.start()
  delete a.chest;delete a.study
- assert.equal(A.format,18)
+ assert.equal(A.format,19)
  assert.equal(read(a,s,13),null)
  assert.equal(read(a,s),null)
  const d=read(a,s,12)
