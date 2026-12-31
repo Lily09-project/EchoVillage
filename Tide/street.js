@@ -85,8 +85,31 @@ const Street=(()=>{
   let z=0,at=84,dir=-13,pet=85,route=[],goal=-1,tick=0,step=0,mode='',grid,background,actors=[],panel,view,info,buttons
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   const d=()=>arch.district
+  let farm,plots
+  function farmPanel(){
+   farm.replaceChildren()
+   farm.hidden=z!==2
+   if(farm.hidden)return
+   plots=D.fields(d(),s.day)
+   const labels={hoe:'翻土',seed:'播種',water:'澆水',rest:'明日成熟',pick:'收成'}
+   for(const p of plots){
+    const label=p.name+(p.units?' ×'+p.units:'')
+    const b=action(label,()=>walk(29+p.i*3),farm)
+    b.dataset.stage=p.op
+    panel.el(b,'small',labels[p.op])
+   }
+   const tools=panel.el(farm,'div','','farm-actions')
+   for(const task of ['water','pick']){
+    const group=plots.filter(p=>p.op===task)
+    const total=group.reduce((sum,p)=>sum+p.units,0)
+    const water=task==='water'
+    const result=water?'澆水完成，明天每格可收兩份。':'入庫 '+group.map(p=>p.name+' ×'+p.units).join('、')+'。已計入年鑑。'
+    const button=action(water?'一起澆水 · '+group.length+' 格':'全部收成 · '+total+' 份',()=>perform(task+'All',0,0,result),tools)
+    button.disabled=!group.length
+   }
+  }
   function rebuild(){
-   grid=D.scene(z,d(),s);background=base(grid,z,L.season(s.day))
+   grid=D.scene(z,d(),s);background=base(grid,z,L.season(s.day));farmPanel()
   }
   function enter(i){
    z=i;at=D.entry(i);pet=at;route=[];goal=-1;dir=-13;step=0
@@ -183,9 +206,9 @@ const Street=(()=>{
      L.goods.slice(7).forEach((name,i)=>action(name,()=>game('cook',i)));break
     case 'K':game('wood');break
     case 'A':{
-     const n=d().plots[ordinal],op=!n?'hoe':n===1?'seed':D.ready(n,s.day)?'pick':'water'
-     if(op==='water'&&d().water>>ordinal&1)return popup('已澆水，明早可收成。')
-     perform(op,ordinal,0,{hoe:'已翻土，再點一下播種。',seed:'已播種，澆水可增加產量。',water:'幼苗喝飽了。',pick:'收成已放進農場庫存。'}[op]);break
+     const {op,name,units}=plots[ordinal]
+     if(op==='rest')return popup('已澆水，明早可收成。')
+     perform(op,ordinal,0,{hoe:'已翻土，再點一下播種。',seed:'已播種，澆水可增加產量。',water:'幼苗喝飽了。',pick:name+' ×'+units+' 已入庫並計入年鑑。'}[op]);break
     }
     case 'H':perform('feed',0,0,'餵雞後收下一顆蛋。');break
     case 'X':popup('點空地放置庭椅，點椅子收回。最多六件，不能封住路。');mode='yard';break
@@ -309,7 +332,22 @@ const Street=(()=>{
       const n=(i-29)/3,a=r.plots[n],grow=D.ready(a,s.day)
       box(x-7,y-8,15,10,!a?'#b1d37f':r.water>>n&1?'#70402e':'#a0623d')
       for(let k=0;k<3;k++)box(x-6,y-7+k*3,12,1,'#57333777')
-      if(a>1){box(x-2,y-11,5,9,leaf);box(x-5,y-10,10,4,'#81e056');if(grow)box(x-4,y-7,9,7,sun)}
+      if(a>1){
+       const {crop,units}=plots[n]
+       box(x-1,y-10,2,7,leaf);box(x-5,y-11,4,3,'#abe16b');box(x+1,y-12,4,3,'#62a345')
+       if(units===2){box(x+5,y-10,2,3,'#6ce3ff');box(x+5,y-11,1,1,cream)}
+       if(grow){
+        const color=['#ed6675','#78bf62','#ac608b','#ffdf75'][crop]
+        const w=[4,6,5,4][crop]
+        box(x-w,y-8,w*2,6,ink);box(x-w+1,y-8,w*2-2,5,color)
+        box(x-2,y-7,2,1,cream)
+        if(crop===0)box(x-1,y-3,2,3,cream)
+        if(crop===1)for(const j of [-3,0,3])box(x+j,y-8,1,5,leaf)
+        if(crop===2)box(x-3,y-3,5,2,color)
+        if(crop===3)box(x-2,y-10,4,3,color)
+        box(x-7,y,14,1,sun)
+       }
+      }
      }
      if(v==='f'||v==='S'||v==='T'){
       box(x-6,y-13,13,6,'#713c37');box(x-5,y-12,11,4,v==='T'?sun:'#ea9677')
@@ -320,7 +358,7 @@ const Street=(()=>{
       if(v==='M'?l.museum>>index&1:r.shelves[index])box(x-4,y-8,8,4,sun)
      }
      if(v==='0'||v==='E'||v==='V'||v==='Z'||v==='I'||v==='A'||v==='R'){
-      const text=tag(v)
+      const text=v==='A'?({hoe:'翻土',seed:'播種',water:'澆水',rest:'幼苗',pick:'成熟'})[plots[(i-29)/3].op]:tag(v)
       c.font='bold 8px sans-serif';c.textAlign='center'
       const b=y-(v==='0'?2:v==='A'?13:v==='E'||!z?30:17)
       box(x-text.length*4-2,b-8,text.length*8+4,10,ink)
@@ -423,9 +461,9 @@ const Street=(()=>{
      const hop=D.path(space,a.at,dest,1)?.[0]
      if(hop!==undefined&&hop!==at&&(a.to>=0||!actors.some(b=>b.at===hop))){a.dir=hop-a.at;a.at=hop}
      if(a.pay&&a.to>=0)a.pay.disabled=!d().helper&&D.near(a.at,a.to)>1
-     if(a.to<0&&D.near(at,a.at)===1&&!mode&&!route.length)info.textContent=L.names[i]+'來打招呼了！點人物交談。'
+     if(z!==2&&a.to<0&&D.near(at,a.at)===1&&!mode&&!route.length)info.textContent=L.names[i]+'來打招呼了！點人物交談。'
     })
-    if(tick%40===0&&!mode&&D.near(actors[0].at,actors[1].at)<=3)info.textContent='小禾分給阿湊半塊麵包，兩人約好明天再聚。'
+    if(z!==2&&tick%40===0&&!mode&&D.near(actors[0].at,actors[1].at)<=3)info.textContent='小禾分給阿湊半塊麵包，兩人約好明天再聚。'
    }
    if(tick%100===0&&(z===5||z===7))Sound.work(z===5?'bough':'splash')
    draw()
@@ -434,6 +472,7 @@ const Street=(()=>{
    panel=sh
    const frame=sh.el(sh.body,'div','','street-frame')
    view=sh.canvas(frame,208,144,()=>{},'南街步行地圖');view.className='street-view'
+   farm=sh.el(sh.body,'div','','farm-strip')
    info=sh.el(sh.body,'div','','notice');info.setAttribute('role','status')
    buttons=sh.row('choices')
    const bar=sh.row('street-bar')

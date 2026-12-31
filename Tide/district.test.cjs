@@ -92,6 +92,38 @@ test('letter guide follows all tide and gate states without granting rewards',()
  go('story',0,1);assert.deepEqual(D.trail(a.district,s,0),{label:'已交還本人'})
  go('letter',2);go('story',2,2);assert.deepEqual(D.trail(a.district,s,2),{label:'已公開展覽'})
 })
+test('mixed seasonal harvest rolls back on a full basket, records the actual harvest year only once',()=>{
+ const {a,s,go,deny,read}=world()
+ s.day=112
+ go('hoe',0);go('seed',0);go('water',0)
+ s.day=113
+ go('hoe',1);go('seed',1);go('hoe',2);go('seed',2)
+ assert.deepEqual(D.fields(a.district,s.day).map(p=>p.op),['pick','water','water'])
+ go('waterAll');deny('waterAll')
+ assert.equal(a.district.water,7)
+ s.day=114
+ assert.deepEqual(D.fields(a.district,s.day).map(p=>p.crop),[3,0,0])
+ a.life.stock[0]=99996
+ deny('pickAll')
+ a.life.stock[0]=99995
+ go('pickAll');deny('pickAll')
+ assert.deepEqual(a.life.stock.slice(0,4),[99999,0,0,2])
+ assert.deepEqual(read().arch.life.ledger,[[2,6,0,0,0]])
+ assert.equal(a.district.water,0)
+})
+test('one dry field can be picked without clearing other plots or resetting annual sales',()=>{
+ const {a,s,go,deny}=world()
+ go('hoe',0);go('seed',0);go('hoe',1)
+ s.day=2
+ go('seed',1);go('hoe',2)
+ go('feed');go('shelf',0,6);go('sale',0,2)
+ go('pickAll');deny('pickAll')
+ assert.deepEqual(a.district.plots,[0,3,1])
+ assert.deepEqual(a.life.ledger,[[1,1,0,0,2]])
+ go('waterAll');s.day=3;go('pick',1)
+ assert.deepEqual(a.life.ledger,[[1,3,0,0,2]])
+ assert.equal(a.life.stock[0],3)
+})
 test('skill games cannot bypass the shared daily limits',()=>{
  const {s,go,deny}=world()
  go('assist');go('fish',0,L.target(s,0,0));deny('fish',0,L.target(s,0,0))

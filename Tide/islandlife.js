@@ -55,16 +55,19 @@ const IslandLife=(()=>{
  const fish=(s,spot,bait)=>spot&&bait&&s.energy<=1?5:spot&&['海霧','陣雨'].includes(sky(s.day))?4:season(s.day)
  const target=(s,spot,bait)=>(s.day+spot*2+bait+s.energy)%5
  const goodsFor=[[0,5],[1,6],[4,5]]
+ function annual(d,t){
+  if(d.ledger.at(-1)?.[0]!==year(t)){
+   d.ledger.push([year(t),0,0,0,0])
+   if(d.ledger.length>10)d.ledger.shift()
+  }
+  return d.ledger.at(-1)
+ }
  function act(a,s,op,i=0,j=0){
   if(s.end!==-1||!num(i,128)||!num(j,128))return false
   const d=structuredClone(a.life),t=s.day,q=season(t)
   let cash=a.home.coins,energy=s.energy
   const spend=n=>cash>=n&&(cash-=n,true)
-  let row=d.ledger.at(-1)
-  if(!row||row[0]!==year(t)){
-   row=[year(t),0,0,0,0];d.ledger.push(row)
-   if(d.ledger.length>10)d.ledger.shift()
-  }
+  const row=annual(d,t)
   switch(op){
    case 'scale':d.scale=i;break
    case 'quiet':d.quiet^=1;break
@@ -169,6 +172,6 @@ const IslandLife=(()=>{
   a.life=d;a.home={...a.home,coins:cash};s.energy=energy
   return true
  }
- return {start,valid,act,season,year,names,birthdays,rooms,paths,crops,goods,wildlife,parties,bit,count,titles,openPath,solution,guest,demand,ready,fish,target,sky}
+ return {annual,start,valid,act,season,year,names,birthdays,rooms,paths,crops,goods,wildlife,parties,bit,count,titles,openPath,solution,guest,demand,ready,fish,target,sky}
 })()
 if(typeof module!=='undefined')module.exports=IslandLife
