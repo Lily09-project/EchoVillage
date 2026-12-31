@@ -23,7 +23,7 @@ const Satchel=(()=>{
  }
  function view(rows,{kind=0,text='',sort='name',stars=[],favorites=false}={}){
   const word=text.trim().toLowerCase()
-  const order={name:(a,b)=>a.name.localeCompare(b.name,'zh-Hant'),count:(a,b)=>b.count-a.count,price:(a,b)=>b.price-a.price}[sort]
+  const order={group:(a,b)=>kinds.indexOf(a.kind)-kinds.indexOf(b.kind)||b.count-a.count,name:(a,b)=>a.name.localeCompare(b.name,'zh-Hant'),count:(a,b)=>b.count-a.count,price:(a,b)=>b.price-a.price}[sort]
   return rows.filter(r=>(!kind||r.kind===kinds[kind])&&(!favorites||stars.includes(r.id))&&(!word||[r.name,r.source,r.kind].some(field=>field?.toLowerCase().includes(word))))
    .sort((a,b)=>stars.includes(b.id)-stars.includes(a.id)||order(a,b)||a.id.localeCompare(b.id))
  }
@@ -64,7 +64,7 @@ const Satchel=(()=>{
   const brush=icon.getContext('2d'),[color,mask]=badges[r.name]||badges[r.kind]
   mask.forEach((line,y)=>{
    for(let x=0;x<8;x++)if(line&(128>>x)){
-    brush.fillStyle=y<2&&r.kind==='花果'?'#51844c':y>=6?'#704735':color
+    brush.fillStyle=y===3&&x===3?'#fff3ba':y<2&&r.kind==='花果'?'#51844c':y>=6?'#704735':color
     brush.fillRect(x,y,1,1)
    }
   })
@@ -83,8 +83,8 @@ const Satchel=(()=>{
     if(!picked.size)return open('先點物品勾選數量。')
     panel('確認出售',rows.filter(r=>picked.has(r.id)).map(r=>r.name+' ×'+picked.get(r.id)+'　+'+r.price*picked.get(r.id)).join('\n')+'\n合計 +'+total(rows)+' 貝幣',[['確定出售',checkout]],'取消')
    }],
-   ['依'+{name:'名稱',count:'數量',price:'單價'}[sort]+'排序',()=>{sort={name:'count',count:'price',price:'name'}[sort];again()}],
-   ['家園收納箱',chest],['清除勾選',()=>{picked.clear();again()}]])
+   ['依'+{group:'分類',name:'名稱',count:'數量',price:'單價'}[sort]+'排序',()=>{sort={group:'name',name:'count',count:'price',price:'name'}[sort];again()}],
+   ['依類整理',()=>{sort='group';kind=0;text='';favorites=false;again()}],['家園收納箱',chest],['清除勾選',()=>{picked.clear();again()}]])
   const list=document.createElement('div')
   list.className='satchel'
   const search=document.createElement('input')
