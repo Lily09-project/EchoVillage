@@ -92,7 +92,7 @@ const Street=(()=>{
    z=i;at=D.entry(i);pet=at;route=[];goal=-1;dir=-13;step=0
    rebuild()
    view.parentNode.querySelectorAll('.signboard').forEach(e=>e.remove())
-   if(!z)grid.forEach((v,k)=>{if(Number(v)){const el=panel.el(view.parentNode,'span',tag(v),'signboard');el.style.left=(k%13+.5)*100/13+'%';el.style.top=(Math.floor(k/13)-1.2)*100/9+'%'}})
+   if(!z)grid.forEach((v,k)=>{if(Number(v)){const el=panel.el(view.parentNode,'button',tag(v),'signboard');el.onclick=()=>walk(k);el.setAttribute('aria-label','走進'+tag(v));el.style.left=(k%13+.5)*100/13+'%';el.style.top=(Math.floor(k/13)-1.2)*100/9+'%'}})
    const floor=grid.flatMap((v,k)=>v==='.'?[k]:[])
    actors=[0,1,2].map((n)=>({at:floor[Math.floor((n+1)*floor.length/4)],dir:13,n,job:'散步',to:-1}))
    clear(D.names[i]+' · 點地面走路，點物件自動走近。')
@@ -100,7 +100,10 @@ const Street=(()=>{
    Sound.work('latch');panel.dialog.scrollTop=0;draw()
   }
   const action=(label,fn,parent=buttons)=>panel.button(parent,label,fn)
+  let pin=-1
   function clear(text=''){
+   pin=-1;goal=-1;route=[]
+   view.parentNode.classList.remove('street-title')
    for(const a of actors){a.to=-1;a.pay=null}
    mode='';buttons.replaceChildren();info.textContent=text
   }
@@ -205,7 +208,7 @@ const Street=(()=>{
      if(v==='Q'&&d().gate!==3)return popup('先解開石門。')
      if(!(d().letters>>n&1)&&!perform('letter',n))return
      popup(['一封寫著「給未來農人的種子」的信。','渡船的最後一班乘客留下了一張航圖。','瓶中有一封寄給海的童年來信。'][n]+'　去找'+L.names[n]+'。')
-     mode='letter';startTick=tick;action('略過演出',()=>clear());break
+     mode='letter';startTick=tick;action('找'+L.names[n],()=>talk(n));action('略過演出',()=>clear());break
     }
     case 'E':popup(L.parties[L.season(s.day)]+' · 每季最後七天開場。')
      action('參加活動',()=>perform('party'));break
@@ -224,18 +227,44 @@ const Street=(()=>{
    if(!route.length&&goal>=0&&D.near(at,k)===1){goal=-1;use(k)}
   }
   function move(n){
+   if(mode==='trail')clear()
    dir=n;goal=-1;route=[]
    if(grid[at+n]==='.'){clear();pet=at;at+=n;step++;Sound.foot('grass',L.season(s.day),false)}
    draw()
   }
+  function post(){
+   const completed=d().story.filter(Boolean).length
+   popup('南街尋信 · '+completed+' / 3　'+(D.low(s)?'退潮中':'漲潮中，天數與體力合計為 3 的倍數時退潮。'))
+   const list=panel.el(buttons,'div','','postlist')
+   L.names.forEach((name,i)=>{
+    const hint=D.trail(d(),s,i)
+    const b=action(name+'　'+hint.label,()=>{
+     if(hint.talk)return talk(i)
+     if(z!==hint.zone)enter(hint.zone)
+     clear('沿著金色路標前進，到達後按互動。')
+     pin=grid.indexOf(hint.tile)
+     const steps=D.path(grid,at,pin,1)
+     if(!steps)return clear('目前無法抵達，試試其他入口。')
+     mode='trail';route=steps;arrive()
+    },list)
+    b.disabled=!hint.tile&&!hint.talk
+   })
+  }
+  function arrive(){
+   if(pin>=0&&!route.length&&D.near(at,pin)===1){
+    dir=pin-at
+    info.textContent='到達「'+tag(grid[pin])+'」，按互動或 E。'
+   }
+  }
   function interact(){
+   if(mode==='trail'&&route.length)return
    const next=[dir,...[13,-13,1,-1].filter(v=>v!==dir)].find(j=>tag(grid[at+j]))
    if(next)use(at+next)
    else popup('走近有標記的物件，或直接點選。')
   }
   function welcome(){
    popup('島嶼日常 · 從南街開始，選一段今天的旅程。')
-   mode='welcome'
+   mode='welcome';view.parentNode.classList.add('street-title')
    action('回到南街',()=>enter(0))
    action('前往農田',()=>enter(2))
    action('探索杉林',()=>enter(5))
@@ -333,6 +362,11 @@ const Street=(()=>{
     if(z===8)for(let i=0;i<12;i++){
      box(i*17,17+i%3*2,8,9,[red,sun,cream][i%3]);box(i*17+3,26+i%3*2,2,4,sun)
     }
+    if(pin>=0){
+     const [x,y]=xy(pin)
+     for(let j=0;j<4;j++)box(x-4+j,y-22+j,9-j*2,1,sun)
+     box(x-7,y+1,15,2,sun)
+    }
     for(const k of route){const [a,b]=xy(k);box(a,b-3,2,2,cream)}
     if(r.pet){
      const [x,y]=xy(pet)
@@ -377,6 +411,7 @@ const Street=(()=>{
    tick++
    if(route.length){
     const n=route.shift();dir=n-at;pet=at;at=n;step++
+    arrive()
     if(!route.length&&goal>=0){const k=goal;goal=-1;use(k)}
    }
    if(tick%4===0&&mode!=='welcome'){
@@ -402,7 +437,7 @@ const Street=(()=>{
    info=sh.el(sh.body,'div','','notice');info.setAttribute('role','status')
    buttons=sh.row('choices')
    const bar=sh.row('street-bar')
-   action('首頁',welcome,bar);action('地圖',mapMenu,bar);action('背包',bag,bar)
+   action('首頁',welcome,bar);action('尋信',post,bar);action('地圖',mapMenu,bar);action('背包',bag,bar)
    action('居民',()=>{popup('找誰聊聊？');L.names.forEach((name,i)=>action(name,()=>talk(i)))},bar)
    action('輔助',()=>perform('assist',0,0,d().assist?'恢復一般難度。':'輔助模式：一次命中即可完成。'),bar)
    const pad=sh.row('street-bar pad')
@@ -424,8 +459,10 @@ const Street=(()=>{
     if(n){e.preventDefault();move(n)}
     else if(e.key==='e')interact()
     else if(e.key==='m')mapMenu()
+    else if(e.key==='l')post()
    }
    view.onclick=e=>{
+    if(mode==='welcome')return
     const r=view.getBoundingClientRect(),k=Math.floor((e.clientX-r.left)*13/r.width)+13*Math.floor((e.clientY-r.top)*9/r.height)
     if(!z&&grid[k]==='.'&&Number(grid[k+13]))return walk(k+13)
     const who=actors.find(a=>a.at===k)

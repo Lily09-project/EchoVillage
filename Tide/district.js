@@ -141,6 +141,18 @@ const District=(()=>{
   return true
  }
  const entry=z=>z===5||z===6?83:84
- return {entry,names,maps,start,valid,low,scene,path,near,act,ready,bonus,visitor,surprise}
+ // Read-only hints derived from v20. Never award a letter while navigating.
+ function trail(d,s,i){
+  if(!num(i,2))return null
+  const zone=5+i
+  if(d.story[i])return {label:d.story[i]===1?'已交還本人':'已公開展覽'}
+  if(d.letters>>i&1)return {label:'帶信交談',talk:true}
+  if(i===1&&d.gate<3){
+   if(d.gate===2&&!low(s))return {label:'漲潮 · 等待退潮'}
+   return {zone,tile:'abc'[d.gate],label:'潮窟 · '+['月','浪','星'][d.gate]+'機關'}
+  }
+  return {zone,tile:'LQN'[i],label:names[zone]+' · 找信'}
+ }
+ return {trail,entry,names,maps,start,valid,low,scene,path,near,act,ready,bonus,visitor,surprise}
 })()
 if(typeof module!=='undefined')module.exports=District
